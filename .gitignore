@@ -1,0 +1,76 @@
+# ==============================================================================
+# Reto Iguana ITNN — Blindaje de Seguridad Git y Kit Agéntico v4.3 (SPEC-001)
+# ==============================================================================
+
+# 1. Variables de entorno, llaves criptográficas y secretos
+.env
+.env.*
+!.env.example
+!api/.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*AccessKey*.csv
+
+# 2. Dumps, respaldos de BD y bases locales
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.sqlite
+*.sqlite-*
+/respaldos/
+
+# 3. Sesión activa de navegador CDP (9222) y estados autenticados
+.agent/browser-profile/
+storageState.json
+
+# 4. Dependencias, artefactos compilados y runtime Laravel
+*.log
+.phpunit.result.cache
+.phpunit.cache
+/api/vendor/
+/api/node_modules/
+/api/public/build/
+/api/public/hot
+/api/public/storage/
+/api/storage/framework/cache/
+/api/storage/framework/sessions/
+/api/storage/framework/views/
+/api/storage/logs/
+
+# 5. Áreas temporales, scratch, bytecode Python y metadatos OS/Office
+**/scratch/
+**/brain/
+__pycache__/
+*.py[cod]
+~$*
+Thumbs.db
+.DS_Store
+
+# 6. Paquetes comprimidos pesados y subproyectos fuera de alcance
+*.zip
+/ejemplo/
+/docs/main
+/docs/main/
+/docs/CPdescargatxt/
+/docs/CPdescargaxls/
+/docs/CPdescargaxml/
+
+# 7. Secreto académico, documentos de credenciales, firmas reales y código obsoleto
+/docs/credenciales*.docx
+/docs/*credencial*
+/docs/*Rectivos*constestados*
+/docs/olds/Reactivos*.pdf
+/api/database/migrations_olds/
+/api/public/images/firmas/
+/api/public/img/firmas/
+/api/public/img/firma_director*.png
+/api/public/images/directores/
+/api/public/images/institucional/
+/api/public/images/teki/*_backup.*
+/docs/Instrec/
+/docs/Plantillas oficiales/
+/docs/genenerador de reconocimientos/

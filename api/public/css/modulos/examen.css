@@ -1,0 +1,298 @@
+/**
+ * =============================================================================
+ * Plataforma Reto Iguana ITNN - Estilos Modulares del Examen en Vivo
+ * Archivo: public/css/modulos/examen.css
+ * =============================================================================
+ * Estilos para la interfaz de aplicación del examen: temporizador institucional,
+ * barra de progreso general, pestañas wizard por disciplina, tarjetas de
+ * reactivos, botones de opción y drop-box para subida de justificaciones.
+ * =============================================================================
+ */
+
+.timer-card {
+    background: var(--ri-marino-900);
+    color: var(--ri-text-inverse);
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.timer-card span {
+    display: block;
+    font-size: 28px;
+    font-weight: 800;
+    font-family: monospace;
+}
+
+.timer-card small {
+    font-size: 10px;
+    opacity: 0.6;
+    letter-spacing: 1px;
+}
+
+.wizard-steps {
+    display: flex;
+    background: var(--ri-surface);
+    border-radius: 12px;
+    border: 1px solid var(--ri-border);
+    overflow: hidden;
+    margin-bottom: 25px;
+}
+
+.wizard-step {
+    flex: 1;
+    padding: 18px 10px;
+    text-align: center;
+    border-right: 1px solid var(--ri-border);
+    transition: all 0.3s ease;
+    position: relative;
+    opacity: 0.5;
+}
+
+.wizard-step:last-child {
+    border-right: none;
+}
+
+.wizard-step.active {
+    opacity: 1;
+    background: var(--ri-surface-muted);
+}
+
+.wizard-step.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: var(--ri-accent);
+}
+
+.wizard-step i {
+    font-size: 18px;
+    margin-bottom: 6px;
+    display: block;
+    color: var(--ri-text-secondary);
+}
+
+.wizard-step.active i {
+    color: var(--ri-accent);
+}
+
+.wizard-step.completed i {
+    color: var(--ri-accent);
+}
+
+.wizard-step span {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ri-marino-700);
+}
+
+.wizard-step small {
+    display: block;
+    font-size: 11px;
+    color: var(--ri-text-soft);
+    font-weight: 600;
+}
+
+.question-view-card {
+    background: var(--ri-surface);
+    padding: 40px;
+    border-radius: 16px;
+    border: 1px solid var(--ri-border);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    min-height: 500px;
+    display: flex;
+    flex-direction: column;
+}
+
+.category-tag {
+    background: color-mix(in srgb, var(--ri-accent) 12%, transparent);
+    color: var(--ri-accent);
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 25px;
+    display: inline-block;
+}
+
+.option-btn {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px 25px;
+    border: 2px solid var(--ri-border-subtle);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 12px;
+}
+
+.option-btn:hover {
+    border-color: var(--ri-accent);
+    background: var(--ri-surface-muted);
+}
+
+.option-btn.selected {
+    border-color: var(--ri-accent);
+    background: color-mix(in srgb, var(--ri-accent) 6%, transparent);
+}
+
+.option-btn input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--ri-accent);
+}
+
+.option-btn span {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ri-marino-700);
+}
+
+.drop-box {
+    border: 2px dashed var(--ri-border-strong);
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+    background: var(--ri-surface-muted);
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 10px;
+}
+
+.drop-box:hover {
+    border-color: var(--ri-accent);
+    background: var(--ri-surface);
+}
+
+.drop-box.has-files {
+    border-style: solid;
+    border-color: var(--ri-accent);
+    background: color-mix(in srgb, var(--ri-accent) 4%, transparent);
+}
+
+.drop-box i {
+    font-size: 20px;
+    color: var(--ri-accent);
+    margin-bottom: 5px;
+}
+
+.drop-box p {
+    font-size: 13px;
+    margin: 0;
+}
+
+.nav-panel {
+    margin-top: auto;
+    padding-top: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--ri-border-subtle);
+}
+
+.step-indicator {
+    font-weight: 700;
+    color: var(--ri-text-soft);
+    font-size: 15px;
+}
+
+.previews {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+}
+
+.thumb-wrapper {
+    position: relative;
+    width: 70px;
+    height: 70px;
+    border-radius: 10px;
+    overflow: visible;
+    border: 1px solid var(--ri-border);
+    background: var(--ri-surface-subtle);
+}
+
+.thumb-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 9px;
+}
+
+.thumb-del {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 22px;
+    height: 22px;
+    background: var(--ri-danger);
+    color: var(--ri-text-inverse);
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    transition: all 0.2s;
+}
+
+.thumb-del:hover {
+    transform: scale(1.1);
+    background: var(--ri-danger);
+}
+
+@media (max-width: 1024px) {
+    .wizard-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .wizard-steps {
+        overflow-x: auto;
+        padding: 5px;
+    }
+    .wizard-step {
+        min-width: 160px;
+        border-right: 1px solid var(--ri-border) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .question-view-card {
+        padding: 25px 20px;
+    }
+    .nav-panel {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 20px;
+        text-align: center;
+    }
+    .nav-panel .btn,
+    .nav-panel .ri-btn {
+        width: 100%;
+        padding: 18px;
+    }
+    .step-indicator {
+        order: 3;
+        margin-top: 10px;
+    }
+    .option-card {
+        padding: 16px;
+        font-size: 14px;
+    }
+    .drop-box {
+        padding: 20px;
+    }
+    .timer-card {
+        padding: 15px;
+    }
+    .timer-card span {
+        font-size: 24px;
+    }
+}

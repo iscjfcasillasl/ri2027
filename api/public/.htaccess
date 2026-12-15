@@ -1,0 +1,50 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# =============================================================================
+# CABECERAS DE SEGURIDAD Y MITIGACIÓN DE RIESGOS (CIBERSEGURIDAD OWASP TOP 10)
+# =============================================================================
+<IfModule mod_headers.c>
+    # Prevención estricta de MIME-Sniffing
+    Header always set X-Content-Type-Options "nosniff"
+
+    # Prevención de ataques de Clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+
+    # Filtro XSS legacy para compatibilidad
+    Header always set X-XSS-Protection "1; mode=block"
+
+    # Política de Referrer para privacidad
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Política de Permisos del Navegador
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+
+    # Estrategia de Caché Eficiente para Recursos Estáticos Compilados
+    <FilesMatch "\.(css|js|woff2|woff|ttf|svg|webp|png|jpg|jpeg|ico)$">
+        Header set Cache-Control "max-age=2592000, public"
+    </FilesMatch>
+</IfModule>

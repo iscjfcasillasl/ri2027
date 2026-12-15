@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="storm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b1d2e"/>
+      <stop offset="65%" stop-color="#133346"/>
+      <stop offset="100%" stop-color="#092431"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#storm)"/>
+  <!-- Nubes densas -->
+  <path d="M50 110 Q110 70 190 95 Q250 65 320 100 Q370 120 310 140 L70 140 Z" fill="#1e3a4c" opacity="0.6"/>
+  <path d="M580 95 Q660 55 750 85 Q830 55 900 95 Q940 120 880 135 L600 135 Z" fill="#1e3a4c" opacity="0.6"/>
+  <!-- Estación comunitaria con techo solar y torre -->
+  <polygon points="160,295 360,235 560,295" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <rect x="190" y="295" width="340" height="175" fill="#0f293a" stroke="#334155" stroke-width="2"/>
+  <!-- Torre de radio -->
+  <path d="M740 450 L770 170 L800 450 M752 330 L788 330 M760 250 L780 250" stroke="#64748b" stroke-width="3" fill="none"/>
+  <circle cx="770" cy="165" r="8" fill="#f59e0b" opacity="0.85"/>
+  <!-- Agua creciente -->
+  <path d="M0 445 Q120 425 240 445 T480 445 T720 445 T960 445 L960 540 L0 540 Z" fill="#0c4a6e" opacity="0.7"/>
+  <path d="M0 475 Q160 455 320 475 T640 475 T960 475 L960 540 L0 540 Z" fill="#082f49" opacity="0.9"/>
+</svg>

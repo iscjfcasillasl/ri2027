@@ -1,0 +1,10 @@
+{
+    "lora": {
+        "normal": "C:\\xampp\\htdocs\\ciencias-basicas\\api\\storage\\fonts\/lora_normal_180f053c4f55704f18e17243d61595bf",
+        "bold": "lora_bold_2da762745e921ac521de045485091b99"
+    },
+    "montserrat": {
+        "normal": "C:\\xampp\\htdocs\\ciencias-basicas\\api\\storage\\fonts\/montserrat_normal_13c88078721cc77512c00693b5686de4",
+        "bold": "montserrat_bold_fff44d247ccf3fd8ab2b394917777cc3"
+    }
+}

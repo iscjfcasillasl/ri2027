@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#071a2f"/>
+      <stop offset="55%" stop-color="#0d3b46"/>
+      <stop offset="100%" stop-color="#08242b"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="60%" r="45%">
+      <stop offset="0%" stop-color="#facc15" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#14b8a6" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#08242b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="480" cy="310" r="310" fill="url(#sun)"/>
+  <!-- Montañas de Nayarit -->
+  <path d="M0 370 L140 270 L280 350 L430 245 L610 355 L770 260 L960 365 L960 540 L0 540 Z" fill="#062129" opacity="0.8"/>
+  <path d="M0 415 Q190 360 360 410 T720 395 T960 420 L960 540 L0 540 Z" fill="#051821"/>
+  <!-- Siluetas de palmas / selva -->
+  <path d="M70 430 Q80 360 110 315 Q70 330 45 350 M110 315 Q130 335 160 330 M110 315 Q100 285 65 295 M110 315 Q135 285 165 300" stroke="#0f4c45" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M875 440 Q860 365 835 320 Q805 335 785 330 M835 320 Q865 340 895 350 M835 320 Q845 290 880 295" stroke="#0f4c45" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- Estrellas suaves -->
+  <g fill="#fde68a" opacity="0.55">
+    <circle cx="120" cy="70" r="1.5"/><circle cx="230" cy="110" r="2"/><circle cx="380" cy="55" r="1.5"/>
+    <circle cx="620" cy="80" r="2"/><circle cx="790" cy="60" r="1.5"/><circle cx="880" cy="120" r="2"/>
+  </g>
+</svg>

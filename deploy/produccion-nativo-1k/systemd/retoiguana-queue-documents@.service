@@ -1,0 +1,41 @@
+# ==============================================================================
+# Systemd Worker Template — Cola `documents` (Chromium + QPDF + Ghostscript)
+# Ruta destino Ubuntu: /etc/systemd/system/retoiguana-queue-documents@.service
+# Activar 2-4 instancias aisladas según núcleos/RAM:
+#   systemctl enable --now retoiguana-queue-documents@{1..3}.service
+# ==============================================================================
+
+[Unit]
+Description=Reto Iguana ITNN — Worker Cola de Documentos DRM (%i)
+After=network.target mysql.service redis-server.service
+Wants=mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/retoiguana/api
+ExecStart=/usr/bin/php /var/www/retoiguana/api/artisan queue:work redis --queue=documents --sleep=2 --tries=3 --timeout=180 --max-jobs=200 --max-time=3600 --memory=512
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+# Aislamiento estricto de recursos por worker (Chromium headless + QPDF + GS)
+MemoryHigh=1200M
+MemoryMax=1536M
+CPUQuota=100%
+TasksMax=256
+LimitNOFILE=8192
+
+# Seguridad de proceso
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/www/retoiguana/api/storage /var/www/retoiguana/api/bootstrap/cache /tmp
+
+StandardOutput=append:/var/log/retoiguana/queue-documents-%i.log
+StandardError=append:/var/log/retoiguana/queue-documents-%i-error.log
+
+[Install]
+WantedBy=multi-user.target

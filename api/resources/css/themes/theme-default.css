@@ -1,0 +1,2292 @@
+/**
+ * Plataforma Reto Iguana ITNN — Tema Institucional Único (theme-default.css)
+ * PLA-041 · Hoja heredable por TODO el proyecto (portal público, autenticación,
+ * dashboard, sala de examen y paneles Filament, que la cargan vía HEAD_START).
+ *
+ * REGLAS DE ORO
+ *  1. Todo color sale de `resources/css/tokens.css` (var(--ri-*)). Aquí no se
+ *     declara ningún color hexadecimal suelto.
+ *  2. Los estilos de las vistas Blade deben consumir estas clases o Tailwind;
+ *     no se admiten bloques <style> con colores ad-hoc en las vistas.
+ *  3. Clases con nombre histórico (`topbar-header`, `sidebar-institucional`,
+ *     `nav-link-btn`, `theme-card`, `theme-input`, `auth-unified-*`) se
+ *     conservan por compatibilidad y ya apuntan a los tokens canónicos.
+ *  4. Modo claro: blanco limpio + acentos teal/azul. Modo oscuro: navegación
+ *     azul marino TecNM + contenido off-white (PLA-040).
+ */
+
+/* =========================================================================
+   0. BASE DOCUMENTAL Y TIPOGRAFÍA AUTOALOJADA (docs/main)
+   ========================================================================= */
+@font-face {
+    font-family: 'Montserrat';
+    src: url('/vendor/fonts/montserrat-latin-var.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: var(--ri-font-sans);
+    background-color: var(--ri-canvas);
+    color: var(--ri-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6, .ri-heading {
+    font-family: var(--ri-font-heading);
+    letter-spacing: -0.015em;
+}
+
+::selection {
+    background-color: var(--ri-gold);
+    color: var(--ri-marino-950);
+}
+
+:focus-visible {
+    outline: 2px solid var(--ri-accent);
+    outline-offset: 2px;
+}
+
+/* =========================================================================
+   1. FRANJA DE LOGOS Y BARRA DE NAVEGACIÓN PÚBLICA
+   ========================================================================= */
+.ri-logo-strip {
+    background-color: var(--ri-surface);
+    border-bottom: 1px solid var(--ri-border);
+    box-shadow: var(--shadow-subtle);
+}
+
+.ri-nav-principal {
+    background-color: var(--ri-nav-bg);
+    color: var(--ri-nav-text);
+    border-bottom: 1px solid var(--ri-amber);
+}
+
+.ri-nav-principal a {
+    color: var(--ri-nav-text);
+}
+
+.ri-nav-principal .ri-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--radius-button);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ri-nav-text);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ri-nav-principal .ri-nav-link:hover {
+    background-color: var(--ri-nav-active-bg);
+    color: var(--ri-nav-text-active);
+}
+
+.ri-nav-principal .ri-nav-link.is-active {
+    background-color: var(--ri-nav-active-bg);
+    color: var(--ri-nav-text-active);
+    box-shadow: var(--shadow-subtle);
+}
+
+.ri-nav-principal .ri-nav-icon {
+    color: var(--ri-nav-accent);
+}
+
+/* =========================================================================
+   2. HEADER GLOBAL / TOPBAR
+   ========================================================================= */
+.topbar-header {
+    background-color: var(--ri-header-bg);
+    color: var(--ri-header-text);
+    border-bottom: 0;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.header-text-main { color: var(--ri-header-text); }
+.header-text-sec { color: var(--ri-sidebar-text-muted); }
+.header-brand-title { color: var(--ri-accent); }
+html.dark .header-brand-title,
+[data-theme="dark"] .header-brand-title { color: var(--ri-gold); }
+.header-logo-chip { background-color: var(--ri-surface-muted); }
+html.dark .header-logo-chip,
+[data-theme="dark"] .header-logo-chip { background-color: rgba(255, 255, 255, 0.1); }
+.header-icon-btn { color: var(--ri-header-icon); }
+.header-icon-btn:hover { background-color: var(--ri-sidebar-hover-bg); }
+
+/* =========================================================================
+   3. SIDEBAR INSTITUCIONAL (dashboard y paneles)
+   ========================================================================= */
+.sidebar-institucional {
+    background-color: var(--ri-sidebar-bg);
+    color: var(--ri-sidebar-text);
+    border-right: 0;
+    transition: background-color 0.25s ease, border-color 0.25s ease,
+        color 0.25s ease, width 0.3s ease;
+}
+
+.sidebar-nav-container {
+    color: var(--ri-sidebar-text);
+}
+
+.sidebar-category-header span,
+.sidebar-category-header h3,
+.sidebar-category-header .sidebar-text-expand {
+    color: var(--ri-sidebar-category);
+}
+
+.sidebar-category-divider {
+    border-top: 1px solid var(--ri-sidebar-divider);
+    transition: border-color 0.25s ease;
+}
+
+.sidebar-category-header .sidebar-divider-line {
+    background-color: var(--ri-sidebar-border);
+}
+
+.sidebar-divider-line {
+    background-color: var(--ri-sidebar-border);
+}
+
+.nav-link-btn {
+    color: var(--ri-sidebar-text);
+    transition: all 0.2s ease-in-out;
+}
+
+.nav-link-btn:hover {
+    background-color: var(--ri-sidebar-hover-bg);
+    color: var(--ri-sidebar-hover-text);
+}
+
+.nav-link-btn:focus-visible {
+    outline: 2px solid var(--ri-accent);
+    outline-offset: -2px;
+}
+
+.nav-link-btn.active,
+.nav-link-btn[aria-expanded="true"],
+.nav-link-btn.is-active {
+    background-color: var(--ri-sidebar-active-bg);
+    color: var(--ri-sidebar-active-text);
+}
+
+.nav-link-btn .nav-icon-wrapper {
+    color: var(--ri-sidebar-icon);
+    transition: color 0.2s ease-in-out;
+}
+
+.nav-link-btn:hover .nav-icon-wrapper,
+.submenu-item:hover .nav-subicon-wrapper {
+    color: var(--ri-amber);
+}
+
+.submenu-accordion {
+    border-left-color: var(--ri-sidebar-category);
+}
+
+.submenu-item {
+    color: var(--ri-sidebar-text-muted);
+    transition: all 0.2s ease-in-out;
+}
+
+.submenu-item:hover {
+    background-color: var(--ri-sidebar-hover-bg);
+    color: var(--ri-sidebar-hover-text);
+    border-left-color: var(--ri-sidebar-active-border);
+}
+
+.submenu-item:focus-visible {
+    outline: 2px solid var(--ri-accent);
+    outline-offset: -2px;
+}
+
+.submenu-item.active,
+.submenu-item.is-active {
+    background-color: var(--ri-sidebar-active-bg);
+    color: var(--ri-sidebar-active-text);
+    border-left-color: var(--ri-sidebar-active-border);
+}
+
+.submenu-item .nav-subicon-wrapper {
+    color: var(--ri-sidebar-icon);
+    transition: color 0.2s ease-in-out;
+}
+
+.sidebar-institucional .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--ri-sidebar-border);
+}
+
+.sidebar-institucional .chevron-accordion {
+    color: var(--ri-sidebar-text-muted);
+}
+
+html.sidebar-is-collapsed .nav-group-item:hover .submenu-accordion {
+    background: var(--ri-sidebar-bg);
+    border: 1px solid var(--ri-sidebar-border);
+}
+
+/* =========================================================================
+   4. ÁREA DE CONTENIDO
+   ========================================================================= */
+.main-wrap,
+.main-content,
+.ri-main {
+    background-color: var(--ri-content-bg);
+    transition: background-color 0.25s ease;
+}
+
+.ri-page {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+}
+
+.ri-section {
+    margin-bottom: 2rem;
+}
+
+/* Encabezado de página / sección (reemplaza gradientes inline ad-hoc) */
+.ri-page-header {
+    background: linear-gradient(135deg, var(--ri-primary) 0%, var(--ri-primary-light) 55%, var(--ri-accent) 100%);
+    color: var(--ri-text-inverse);
+    border-radius: var(--radius-card);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow-natural);
+}
+
+.ri-page-kicker {
+    font-size: 0.625rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ri-gold);
+}
+
+.ri-page-title {
+    font-family: var(--ri-font-heading);
+    font-weight: 800;
+    font-size: 1.3rem;
+    line-height: 1.2;
+    color: var(--ri-text-inverse);
+}
+
+.ri-page-subtitle {
+    font-size: 0.8125rem;
+    color: var(--ri-cielo-100);
+}
+
+.ri-section-title {
+    font-family: var(--ri-font-heading);
+    font-weight: 800;
+    font-size: 1.125rem;
+    color: var(--ri-text);
+}
+
+.ri-section-kicker {
+    font-size: 0.6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ri-accent-ink);
+}
+
+.ri-divider {
+    height: 1px;
+    background-color: var(--ri-border);
+    border: 0;
+}
+
+/* =========================================================================
+   5. TARJETAS
+   ========================================================================= */
+.theme-card,
+.clean-card,
+.ri-card {
+    background-color: var(--ri-card-bg);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--ri-border);
+    box-shadow: var(--shadow-subtle);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.theme-card:hover,
+.clean-card:hover,
+.ri-card:hover {
+    box-shadow: var(--shadow-subtle);
+}
+
+.ri-card-flat {
+    background-color: var(--ri-card-bg);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--ri-border);
+}
+
+.ri-card-header {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--ri-border-subtle);
+    font-family: var(--ri-font-heading);
+    font-weight: 700;
+    color: var(--ri-text);
+}
+
+.ri-card-body {
+    padding: 1rem;
+}
+
+/* Métricas / estadísticas */
+.ri-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    background-color: var(--ri-card-bg);
+    border: 1px solid var(--ri-border);
+    border-radius: var(--radius-card);
+    padding: 1rem 1.125rem;
+    box-shadow: var(--shadow-subtle);
+}
+
+.ri-stat-value {
+    display: block;
+    font-family: var(--ri-font-heading);
+    font-size: 1.75rem;
+    line-height: 1.15;
+    font-weight: 800;
+    color: var(--ri-primary);
+}
+
+.ri-stat-label {
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ri-text-soft);
+}
+
+/* =========================================================================
+   6. FORMULARIOS
+   ========================================================================= */
+.theme-input,
+.clean-input,
+.ri-input,
+.ri-select,
+.ri-textarea {
+    width: 100%;
+    border-radius: var(--radius-input);
+    border: 1px solid var(--ri-border);
+    background-color: var(--ri-surface-muted);
+    color: var(--ri-text);
+    padding: 10px 14px;
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+/* Variantes con icono: reservan espacio para que el ícono no se superponga al
+   texto/placeholder (PLA-044 / PLA-120). */
+.ri-input--icon-left,
+.ri-input[class*="pl-10"],
+.ri-input.pl-10 {
+    padding-left: 2.5rem !important;
+}
+
+.ri-input[class*="pl-8"],
+.ri-input.pl-8 {
+    padding-left: 2rem !important;
+}
+
+.ri-input[class*="pl-9"],
+.ri-input.pl-9 {
+    padding-left: 2.25rem !important;
+}
+
+.ri-input[class*="pl-11"],
+.ri-input.pl-11 {
+    padding-left: 2.75rem !important;
+}
+
+.ri-input[class*="pl-12"],
+.ri-input.pl-12 {
+    padding-left: 3rem !important;
+}
+
+.ri-input--icon-right,
+.ri-input[class*="pr-10"],
+.ri-input.pr-10 {
+    padding-right: 2.5rem !important;
+}
+
+.theme-input::placeholder,
+.ri-input::placeholder,
+.ri-textarea::placeholder {
+    color: var(--ri-text-soft);
+}
+
+.theme-input:focus,
+.clean-input:focus,
+.ri-input:focus,
+.ri-select:focus,
+.ri-textarea:focus {
+    outline: none;
+    border-color: var(--ri-accent);
+    box-shadow: var(--ri-focus-ring);
+    background-color: var(--ri-surface);
+}
+
+.ri-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ri-text-secondary);
+    margin-bottom: 0.375rem;
+}
+
+.ri-error {
+    font-size: 0.75rem;
+    color: var(--ri-danger-ink);
+    margin-top: 0.25rem;
+}
+
+.ri-help {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--ri-text-soft);
+    margin-top: 0.25rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--ri-accent);
+}
+
+/* =========================================================================
+   7. BOTONES
+   ========================================================================= */
+.theme-btn,
+.clean-btn,
+.ri-btn {
+    border-radius: var(--radius-button);
+    padding: 10px 20px;
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    border: none;
+    line-height: 1.2;
+}
+
+.ri-btn:disabled,
+.theme-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.theme-btn-primary,
+.ri-btn-primary,
+.clean-btn-primary {
+    background: linear-gradient(135deg, var(--ri-accent) 0%, var(--ri-marino-700) 100%);
+    color: var(--ri-text-inverse);
+    box-shadow: var(--shadow-subtle);
+}
+
+.theme-btn-primary:hover,
+.ri-btn-primary:hover,
+.clean-btn-primary:hover {
+    background: linear-gradient(135deg, var(--ri-accent-hover) 0%, var(--ri-accent) 100%);
+    box-shadow: var(--shadow-natural);
+    transform: translateY(-1px);
+}
+
+.ri-btn-secondary {
+    background-color: var(--ri-primary);
+    color: var(--ri-text-inverse);
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-subtle);
+}
+
+.ri-btn-secondary:hover {
+    background-color: var(--ri-primary-light);
+    transform: translateY(-1px);
+}
+
+html.dark .ri-btn-secondary,
+[data-theme="dark"] .ri-btn-secondary {
+    background-color: var(--ri-primary-light);
+    color: var(--ri-text-inverse);
+    border-color: var(--ri-border-strong);
+}
+
+html.dark .ri-btn-secondary:hover,
+[data-theme="dark"] .ri-btn-secondary:hover {
+    background-color: var(--ri-rey-600);
+    border-color: var(--ri-primary-ink);
+}
+
+.ri-btn-gold {
+    background: linear-gradient(135deg, var(--ri-gold) 0%, var(--ri-oro-500) 100%);
+    color: var(--ri-marino-950);
+    box-shadow: var(--shadow-subtle);
+}
+
+.ri-btn-gold:hover {
+    background: linear-gradient(135deg, var(--ri-oro-300) 0%, var(--ri-oro-400) 100%);
+}
+
+.ri-btn-outline {
+    background-color: transparent;
+    border: 1px solid var(--ri-border-strong);
+    color: var(--ri-text-secondary);
+}
+
+.ri-btn-outline:hover {
+    border-color: var(--ri-accent-ink);
+    color: var(--ri-accent-ink);
+    background-color: var(--ri-accent-soft);
+}
+
+.ri-btn-ghost {
+    background-color: transparent;
+    color: var(--ri-accent-ink);
+    padding: 6px 10px;
+}
+
+.ri-btn-ghost:hover {
+    background-color: var(--ri-accent-soft);
+}
+
+.ri-btn-ghost-inverse {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: var(--ri-text-inverse);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 8px 14px;
+}
+
+.ri-btn-ghost-inverse:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: var(--ri-text-inverse);
+}
+
+.ri-btn-danger {
+    background-color: var(--ri-danger);
+    color: var(--ri-text-inverse);
+}
+
+.ri-btn-danger:hover {
+    filter: brightness(1.08);
+}
+
+/* =========================================================================
+   8. TARJETA UNIFICADA DE AUTENTICACIÓN
+   (login, recuperación y restablecimiento comparten la misma estructura)
+   ========================================================================= */
+.auth-unified-card,
+.ri-auth-card {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    background-color: var(--ri-surface);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    box-shadow: var(--shadow-auth);
+    border: 1px solid var(--ri-border);
+}
+
+.auth-unified-header,
+.ri-auth-header {
+    background: linear-gradient(135deg, var(--ri-marino-950) 0%, var(--ri-accent) 55%, var(--ri-accent-hover) 100%);
+    color: var(--ri-text-inverse);
+    padding: 24px 20px;
+    text-align: center;
+    position: relative;
+}
+
+.auth-unified-header img,
+.ri-auth-header img {
+    height: 72px;
+    width: auto;
+    max-width: 200px;
+    margin: 0 auto 12px auto;
+    object-fit: contain;
+}
+
+.auth-unified-header h1,
+.ri-auth-header h1 {
+    font-family: var(--ri-font-heading);
+    font-weight: 800;
+    font-size: 1.25rem;
+    color: var(--ri-text-inverse);
+    margin: 0;
+}
+
+.auth-unified-header p,
+.ri-auth-header p {
+    font-size: 0.75rem;
+    color: var(--ri-cielo-100);
+    margin-top: 4px;
+}
+
+.auth-unified-body,
+.ri-auth-body {
+    padding: 24px 28px 28px 28px;
+    background-color: var(--ri-surface);
+}
+
+.ri-auth-footer {
+    padding: 0 28px 24px 28px;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--ri-text-soft);
+}
+
+.ri-auth-footer a {
+    color: var(--ri-accent);
+    font-weight: 700;
+}
+
+/* =========================================================================
+   9. BADGES, CHIPS Y ALERTAS
+   ========================================================================= */
+.ri-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--radius-full);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.ri-badge-primary {
+    background-color: var(--ri-primary-soft);
+    color: var(--ri-primary);
+    border-color: var(--ri-marino-200);
+}
+
+.ri-badge-accent {
+    background-color: var(--ri-accent-soft);
+    color: var(--ri-accent);
+    border-color: var(--ri-iguana-200);
+}
+
+.ri-badge-gold {
+    background-color: var(--ri-oro-100);
+    color: var(--ri-oro-800);
+    border-color: var(--ri-oro-300);
+}
+
+.ri-badge-danger {
+    background-color: var(--ri-naranja-50);
+    color: var(--ri-danger);
+    border-color: var(--ri-naranja-200);
+}
+
+.ri-badge-muted {
+    background-color: var(--ri-surface-subtle);
+    color: var(--ri-text-muted);
+    border-color: var(--ri-border);
+}
+
+.ri-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-full);
+    background-color: var(--ri-surface-subtle);
+    color: var(--ri-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--ri-border);
+}
+
+.ri-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
+    border: 1px solid transparent;
+}
+
+.ri-alert-success {
+    background-color: var(--ri-accent-soft);
+    color: var(--ri-iguana-900);
+    border-color: var(--ri-iguana-200);
+}
+
+.ri-alert-warning {
+    background-color: var(--ri-amber-soft);
+    color: var(--ri-oro-900);
+    border-color: var(--ri-oro-300);
+}
+
+.ri-alert-danger {
+    background-color: var(--ri-naranja-50);
+    color: var(--ri-danger);
+    border-color: var(--ri-naranja-200);
+}
+
+.ri-alert-info {
+    background-color: var(--ri-cielo-50);
+    color: var(--ri-cielo-900);
+    border-color: var(--ri-cielo-200);
+}
+
+/* =========================================================================
+   10. TABLAS
+   ========================================================================= */
+.ri-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    color: var(--ri-text);
+}
+
+.ri-table thead th {
+    background-color: var(--ri-surface-muted);
+    color: var(--ri-text-secondary);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-bottom: 2px solid var(--ri-border);
+}
+
+.ri-table tbody td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--ri-border-subtle);
+}
+
+.ri-table tbody tr:hover {
+    background-color: var(--ri-surface-muted);
+}
+
+/* =========================================================================
+   10.1 DATA-GRIDS Y PAGINACIÓN INSTITUCIONAL (PLA-069)
+   ========================================================================= */
+.ri-datagrid-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem;
+    background-color: var(--ri-surface-muted);
+    border-top: 1px solid var(--ri-border);
+    font-size: 0.75rem;
+}
+
+.ri-datagrid-footer.hidden {
+    display: none !important;
+}
+
+.ri-situacional-hero {
+    background: linear-gradient(135deg, #0d1b33 0%, #14294d 55%, #0f766e 100%) !important;
+    color: #ffffff !important;
+}
+
+.ri-simulador-hero {
+    background: linear-gradient(135deg, #07111e 0%, #0d2744 40%, #0f766e 80%, #064e3b 100%);
+    color: #ffffff;
+}
+
+.ri-situacional-kpi-badge {
+    background-color: #f1f5f9;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+}
+
+@media (min-width: 640px) {
+    .ri-datagrid-footer {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.ri-datagrid-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ri-text-secondary);
+    font-weight: 600;
+}
+
+.ri-datagrid-per-page select,
+.ri-select-per-page {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--ri-border-strong);
+    background-color: var(--ri-surface);
+    color: var(--ri-text);
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ri-datagrid-per-page select:focus,
+.ri-select-per-page:focus {
+    border-color: var(--ri-accent);
+    box-shadow: var(--ri-focus-ring);
+}
+
+.ri-datagrid-info {
+    color: var(--ri-text-secondary);
+    font-size: 0.75rem;
+}
+
+.ri-datagrid-info strong {
+    color: var(--ri-text);
+    font-family: var(--ri-font-mono, monospace);
+    font-weight: 700;
+}
+
+.ri-datagrid-pagination {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.ri-pagination-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--ri-border-strong);
+    background-color: var(--ri-surface);
+    color: var(--ri-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ri-pagination-btn:hover:not(:disabled) {
+    background-color: var(--ri-surface-subtle);
+    border-color: var(--ri-accent);
+    color: var(--ri-accent);
+}
+
+.ri-pagination-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: var(--ri-border-subtle);
+}
+
+.ri-pagination-btn.is-active,
+.ri-pagination-current {
+    background: linear-gradient(135deg, var(--ri-accent) 0%, var(--ri-marino-700) 100%);
+    color: var(--ri-text-inverse);
+    border-color: transparent;
+    font-weight: 800;
+    font-family: var(--ri-font-mono, monospace);
+    min-width: 2.25rem;
+    height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.625rem;
+}
+
+
+/* =========================================================================
+   11. ESTADO VACÍO, TABS Y PIE
+   ========================================================================= */
+.ri-empty {
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+    border: 1px dashed var(--ri-border-strong);
+    border-radius: var(--radius-card);
+    background-color: var(--ri-surface-muted);
+    color: var(--ri-text-muted);
+}
+
+.ri-empty-title {
+    font-family: var(--ri-font-heading);
+    font-weight: 700;
+    color: var(--ri-text-secondary);
+    margin-top: 0.75rem;
+}
+
+/* =========================================================================
+   11. WIZARD & TABS EJECUTIVO v2.1 (Equivalencia global .ri-tabs / .bs-*)
+   Encapsulado en @layer components para no colisionar con app.css ni dark:*
+   ========================================================================= */
+@layer components {
+    .ri-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        background-color: var(--ri-surface-subtle);
+        border-radius: 0.5rem;
+        border: 1px solid var(--ri-border);
+    }
+
+    .ri-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.875rem;
+        border-radius: 0.375rem;
+        border: 1px solid transparent;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--ri-text-muted);
+        background-color: transparent;
+        transition: all 0.15s ease;
+        cursor: pointer;
+    }
+
+    .ri-tab:hover {
+        color: var(--ri-text);
+        background-color: var(--ri-surface);
+        border-color: var(--ri-border-strong);
+    }
+
+    .ri-tab.is-active {
+        background-color: var(--ri-card-bg);
+        border-color: var(--ri-border);
+        color: var(--ri-text);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    html.dark .ri-tabs,
+    [data-theme="dark"] .ri-tabs {
+        background-color: rgba(30, 41, 59, 0.9);
+        border-color: rgba(51, 65, 85, 0.8);
+    }
+
+    html.dark .ri-tab,
+    [data-theme="dark"] .ri-tab {
+        color: var(--ri-text-muted);
+        border-color: rgba(51, 65, 85, 0.5);
+    }
+
+    html.dark .ri-tab:hover,
+    [data-theme="dark"] .ri-tab:hover {
+        color: var(--ri-text);
+        background-color: rgba(30, 41, 59, 0.8);
+        border-color: var(--ri-border-strong);
+    }
+
+    html.dark .ri-tab.is-active,
+    [data-theme="dark"] .ri-tab.is-active {
+        background-color: var(--ri-content-bg);
+        border-color: var(--ri-border);
+        color: var(--ri-text-inverse);
+    }
+}
+
+.ri-footer {
+    background-color: var(--ri-marino-950);
+    color: var(--ri-marino-100);
+}
+
+.ri-footer a {
+    color: var(--ri-cielo-200);
+}
+
+.ri-footer a:hover {
+    color: var(--ri-gold);
+}
+
+/* =========================================================================
+   12. UTILIDADES Y COMPATIBILIDAD CON PLANES PREVIOS
+   ========================================================================= */
+.soft-shadow { box-shadow: var(--shadow-natural); }
+.soft-rounded { border-radius: var(--radius-card); }
+.soft-rounded-btn { border-radius: var(--radius-button); }
+.soft-rounded-input { border-radius: var(--radius-input); }
+
+.theme-btn-secondary { background-color: var(--ri-primary); color: var(--ri-text-inverse); }
+
+/* Barra de progreso de navegación asíncrona */
+#nprogress .bar,
+.nprogress-bar {
+    background: linear-gradient(90deg, var(--ri-amber), var(--ri-primary));
+    height: 3px;
+}
+
+/* Scrollbar institucional */
+.ri-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.ri-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--ri-border-strong);
+    border-radius: var(--radius-full);
+}
+.ri-scroll::-webkit-scrollbar-track { background-color: transparent; }
+
+/* Utilidades semánticas de texto */
+.ri-text { color: var(--ri-text); }
+.ri-text-muted { color: var(--ri-text-muted); }
+.ri-text-soft { color: var(--ri-text-soft); }
+.ri-text-accent { color: var(--ri-accent-ink); }
+.ri-text-gold { color: var(--ri-amber); }
+
+/* Modo oscuro: refuerzo de legibilidad WCAG AA en tarjetas, tablas, directorios, dropdowns, inputs, badges y modales */
+:is(html.dark, [data-theme="dark"]) .ri-card,
+:is(html.dark, [data-theme="dark"]) .theme-card,
+:is(html.dark, [data-theme="dark"]) .clean-card {
+    background-color: var(--ri-card-bg);
+    color: var(--ri-text);
+    border-color: var(--ri-border);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .theme-card, .clean-card, .ri-modal-shell, #userDropdownMenu) .text-slate-900:not([class*="dark:text-"]),
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .theme-card, .clean-card, .ri-modal-shell, #userDropdownMenu) .text-slate-800:not([class*="dark:text-"]),
+:is(html.dark, [data-theme="dark"]) .ri-section-title:not([class*="dark:text-"]) {
+    color: var(--ri-text);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .theme-card, .clean-card, .ri-modal-shell, #userDropdownMenu) .text-slate-700:not([class*="dark:text-"]),
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .theme-card, .clean-card, .ri-modal-shell, #userDropdownMenu) .text-slate-600:not([class*="dark:text-"]) {
+    color: var(--ri-text-secondary);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .theme-card, .clean-card, .ri-modal-shell, #userDropdownMenu) .text-slate-500:not([class*="dark:text-"]),
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .theme-card, .clean-card, .ri-modal-shell, #userDropdownMenu) .text-slate-400:not([class*="dark:text-"]) {
+    color: var(--ri-text-muted);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.ri-card, .ri-modal-shell, #userDropdownMenu) .bg-white:not([class*="dark:bg-"]):not(.ri-pase-carta) {
+    background-color: var(--ri-surface);
+    color: var(--ri-text);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) .bg-slate-50:not([class*="dark:bg-"]),
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) .bg-slate-100:not([class*="dark:bg-"]) {
+    background-color: var(--ri-surface-muted);
+    color: var(--ri-text);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.border-slate-100, .border-slate-200):not([class*="dark:border-"]) {
+    border-color: var(--ri-border);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) .border-slate-300:not([class*="dark:border-"]) {
+    border-color: var(--ri-border-strong);
+}
+
+/* Visibilidad de íconos, botones de acción y SVG en modo oscuro en TODO el dashboard */
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(button, a) :is(svg, i):not([class*="text-"]) {
+    color: inherit;
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.text-teal-600, .text-teal-700, .text-teal-800):not([class*="dark:text-"]) {
+    color: var(--ri-accent-ink);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.text-indigo-600, .text-indigo-700, .text-indigo-800):not([class*="dark:text-"]) {
+    color: var(--ri-primary-ink);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.text-sky-600, .text-sky-700, .text-sky-800):not([class*="dark:text-"]) {
+    color: var(--ri-info-ink);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.text-rose-600, .text-rose-700, .text-rose-800, .text-red-600, .text-red-700, .text-red-800):not([class*="dark:text-"]) {
+    color: var(--ri-danger-ink);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.text-emerald-600, .text-emerald-700, .text-emerald-800):not([class*="dark:text-"]) {
+    color: #6ee7b7;
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900):not([class*="dark:text-"]) {
+    color: #fcd34d;
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.bg-emerald-50, .bg-emerald-100):not([class*="dark:bg-"]) {
+    background-color: rgba(16, 185, 129, 0.18);
+    border-color: rgba(52, 211, 153, 0.35);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.bg-sky-50, .bg-sky-100):not([class*="dark:bg-"]) {
+    background-color: rgba(56, 189, 248, 0.18);
+    border-color: rgba(125, 211, 252, 0.35);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.bg-rose-50, .bg-rose-100, .bg-red-50, .bg-red-100):not([class*="dark:bg-"]) {
+    background-color: rgba(244, 63, 94, 0.18);
+    border-color: rgba(253, 164, 175, 0.35);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.bg-amber-50, .bg-amber-100):not([class*="dark:bg-"]) {
+    background-color: rgba(245, 158, 11, 0.18);
+    border-color: rgba(252, 211, 77, 0.35);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.bg-indigo-50, .bg-indigo-100):not([class*="dark:bg-"]) {
+    background-color: rgba(99, 102, 241, 0.2);
+    border-color: rgba(165, 180, 252, 0.35);
+}
+
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell, #userDropdownMenu) :is(.bg-teal-50, .bg-teal-100):not([class*="dark:bg-"]) {
+    background-color: var(--ri-accent-soft);
+    border-color: rgba(94, 234, 212, 0.35);
+}
+
+/* Campos readonly y disabled legibles en modo oscuro */
+:is(html.dark, [data-theme="dark"]) :where(.main-content, .ri-main, .ri-card, .ri-modal-shell) :is(.ri-input, .ri-select, .ri-textarea, input, select, textarea):is([readonly], :disabled) {
+    background-color: var(--ri-surface-muted);
+    color: var(--ri-text-secondary);
+    border-color: var(--ri-border-strong);
+    opacity: 0.92;
+}
+
+/* Garantía anti texto claro sobre superficie explícitamente clara */
+.bg-white:not([class*="dark:bg-"]) {
+    color: #0f172a;
+}
+html.dark .bg-white:not(.ri-card):not(.ri-modal-shell):not([class*="dark:bg-"]) :is(.dark\:text-white, .dark\:text-slate-100, .dark\:text-slate-200),
+[data-theme="dark"] .bg-white:not(.ri-card):not(.ri-modal-shell):not([class*="dark:bg-"]) :is(.dark\:text-white, .dark\:text-slate-100, .dark\:text-slate-200) {
+    color: #0f172a;
+}
+html.dark .ri-card.bg-white:not([class*="dark:bg-"]),
+[data-theme="dark"] .ri-card.bg-white:not([class*="dark:bg-"]) {
+    background-color: var(--ri-card-bg);
+    color: var(--ri-text);
+}
+
+html.dark .ri-stat-value,
+[data-theme="dark"] .ri-stat-value {
+    color: var(--ri-accent-ink);
+}
+
+html.dark .ri-table thead tr,
+html.dark .ri-table thead th,
+[data-theme="dark"] .ri-table thead tr,
+[data-theme="dark"] .ri-table thead th {
+    background-color: var(--ri-content-bg);
+    color: var(--ri-text-secondary);
+    border-color: var(--ri-border);
+}
+
+html.dark .ri-table tbody td,
+[data-theme="dark"] .ri-table tbody td {
+    color: var(--ri-text-secondary);
+    border-color: var(--ri-border);
+}
+
+html.dark .ri-table tbody tr:hover,
+[data-theme="dark"] .ri-table tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+html.dark .ri-input,
+html.dark .ri-select,
+html.dark .ri-textarea,
+html.dark .theme-input,
+html.dark .clean-input,
+[data-theme="dark"] .ri-input,
+[data-theme="dark"] .ri-select,
+[data-theme="dark"] .ri-textarea,
+[data-theme="dark"] .theme-input,
+[data-theme="dark"] .clean-input {
+    background-color: var(--ri-surface-muted);
+    color: var(--ri-text);
+    border-color: var(--ri-border-strong);
+}
+
+html.dark .ri-badge-primary,
+[data-theme="dark"] .ri-badge-primary {
+    background-color: rgba(59, 130, 246, 0.22);
+    color: #bfdbfe;
+    border-color: rgba(96, 165, 250, 0.4);
+}
+
+html.dark .ri-badge-accent,
+[data-theme="dark"] .ri-badge-accent {
+    background-color: rgba(20, 184, 166, 0.22);
+    color: #99f6e4;
+    border-color: rgba(45, 212, 191, 0.4);
+}
+
+html.dark .ri-badge-gold,
+[data-theme="dark"] .ri-badge-gold {
+    background-color: rgba(245, 158, 11, 0.2);
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.4);
+}
+
+html.dark .ri-badge-danger,
+[data-theme="dark"] .ri-badge-danger {
+    background-color: rgba(225, 29, 72, 0.22);
+    color: #fecdd3;
+    border-color: rgba(251, 113, 133, 0.4);
+}
+
+html.dark .ri-badge-muted,
+[data-theme="dark"] .ri-badge-muted {
+    background-color: #334155;
+    color: #e2e8f0;
+    border-color: #475569;
+}
+
+html.dark .ri-alert-warning,
+[data-theme="dark"] .ri-alert-warning {
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #fef3c7;
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+html.dark .ri-alert-info,
+[data-theme="dark"] .ri-alert-info {
+    background-color: rgba(56, 189, 248, 0.16);
+    color: #e0f2fe;
+    border-color: rgba(56, 189, 248, 0.35);
+}
+
+html.dark .ri-alert-success,
+[data-theme="dark"] .ri-alert-success {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #d1fae5;
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+html.dark .ri-alert-danger,
+[data-theme="dark"] .ri-alert-danger {
+    background-color: rgba(244, 63, 94, 0.16);
+    color: #ffe4e6;
+    border-color: rgba(244, 63, 94, 0.35);
+}
+
+/* =========================================================================
+   13. LOGIN SPLIT INSTITUCIONAL (PLA-043 / PLA-115)
+   Pantalla de acceso con alto contraste garantizado: panel lateral claro
+   para tipografía oscura legible, sin colisiones oscuro/oscuro.
+   ========================================================================= */
+.login-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100dvh;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    overflow: hidden;
+    background-color: #ffffff;
+}
+
+@media (min-width: 1024px) {
+    .login-shell {
+        grid-template-columns: 70% 30%;
+    }
+}
+
+.login-hero {
+    position: relative;
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 2rem;
+    background-color: var(--ri-marino-950);
+    color: #ffffff;
+}
+
+@media (min-width: 1024px) {
+    .login-hero {
+        display: flex;
+    }
+}
+
+.login-hero__media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left center;
+}
+
+.login-hero__veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg,
+        rgba(6, 15, 36, 0.04) 0%,
+        rgba(6, 15, 36, 0.08) 55%,
+        rgba(6, 15, 36, 0.35) 100%);
+    pointer-events: none;
+}
+
+/* Efecto de degradación suave en el borde derecho hacia el fondo blanco del formulario (PLA-132 / PLA-133) */
+.login-hero::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 90px;
+    background: linear-gradient(to right,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.15) 35%,
+        rgba(255, 255, 255, 0.65) 75%,
+        #f8fafc 100%
+    );
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* Contenedor inferior para el botón abajo a la izquierda */
+.login-hero__scrim {
+    position: relative;
+    z-index: 4;
+    max-width: 520px;
+}
+
+.login-btn-volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1.125rem 0.5rem 0.625rem;
+    border-radius: var(--radius-xl);
+    background-color: rgba(22, 63, 176, 0.55);
+    backdrop-filter: blur(16px) saturate(1.25);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 900;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 12px 30px -5px rgba(13, 29, 71, 0.45), 0 6px 14px -3px rgba(0, 0, 0, 0.25);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    text-decoration: none;
+}
+
+.login-btn-volver:hover {
+    background-color: rgba(22, 63, 176, 0.78);
+    border-color: rgba(255, 255, 255, 0.65);
+    color: #ffffff;
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: 0 16px 36px -5px rgba(13, 29, 71, 0.55), 0 8px 18px -3px rgba(0, 0, 0, 0.30);
+}
+
+.login-panel {
+    position: relative;
+    background-color: #f8fafc;
+    color: var(--ri-text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 1rem 1rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+@media (min-width: 1024px) {
+    .login-panel {
+        padding: 0.75rem 1.125rem;
+    }
+}
+
+@media (min-width: 1280px) {
+    .login-panel {
+        padding: 1rem 1.5rem;
+    }
+}
+
+.login-panel__box {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 415px;
+    margin-inline: auto;
+}
+
+@media (min-width: 1440px) {
+    .login-panel__box {
+        max-width: 435px;
+    }
+}
+
+.login-card {
+    background-color: #ffffff;
+    border-radius: 1.25rem;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 18px 40px -12px rgba(13, 27, 51, 0.10), 0 4px 12px -2px rgba(13, 27, 51, 0.04);
+    width: 100%;
+    padding: 1.5rem 1.625rem;
+    box-sizing: border-box;
+}
+
+.login-logos-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 0.375rem 0.5rem;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+.login-logos-bar img {
+    height: 2.75rem;
+    max-height: 3rem;
+    width: auto;
+    object-fit: contain;
+}
+
+/* Tarjeta glass del hero: separa el texto del póster y aporta claridad */
+.login-hero__card {
+    background: color-mix(in srgb, var(--ri-marino-950) 58%, transparent);
+    backdrop-filter: blur(16px) saturate(1.15);
+    -webkit-backdrop-filter: blur(16px) saturate(1.15);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--radius-xl);
+    padding: 1.5rem;
+    box-shadow: 0 24px 60px rgba(6, 15, 36, 0.45);
+}
+
+.login-hero__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--ri-marino-100);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.login-hero__chip-dot {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: var(--radius-full);
+    background-color: var(--ri-success);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ri-success) 25%, transparent);
+}
+
+/* Etiquetas legibles del formulario (no forzar mayúsculas) */
+.login-label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ri-text-secondary);
+}
+
+.login-panel__scroll {
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.login-panel__scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.login-panel__scroll::-webkit-scrollbar-thumb {
+    background-color: var(--ri-border);
+    border-radius: var(--radius-full);
+}
+
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--ri-text-soft);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.login-divider::before,
+.login-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-color: var(--ri-border);
+}
+
+.login-link {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ri-accent);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.login-link:hover {
+    color: var(--ri-accent-hover);
+    text-decoration: underline;
+}
+
+/* =========================================================================
+   12. COMPONENTES DE EVALUACIÓN Y TABLAS DE CLASIFICACIÓN (LEADERBOARD)
+   ========================================================================= */
+.ri-exam-question-card {
+    background-color: var(--ri-surface);
+    border: 1px solid var(--ri-border);
+    border-radius: var(--radius-card);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-natural);
+    transition: border-color 0.2s ease;
+}
+
+.ri-exam-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    width: 100%;
+    text-align: left;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--ri-border);
+    background-color: var(--ri-surface);
+    color: var(--ri-text);
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+}
+
+.ri-exam-option:hover {
+    border-color: var(--ri-accent);
+    background-color: var(--ri-accent-soft);
+}
+
+.ri-exam-option:focus-visible {
+    outline: 2px solid var(--ri-accent);
+    outline-offset: 2px;
+}
+
+.ri-exam-option.is-selected {
+    border-color: var(--ri-accent);
+    background-color: var(--ri-accent-soft);
+    box-shadow: 0 0 0 1px var(--ri-accent);
+    font-weight: 600;
+}
+
+.ri-exam-option.is-correct {
+    border-color: var(--ri-success);
+    background-color: var(--ri-accent-soft);
+    color: var(--ri-success);
+}
+
+.ri-exam-option.is-incorrect {
+    border-color: var(--ri-danger);
+    background-color: var(--ri-naranja-50);
+    color: var(--ri-danger);
+}
+
+.ri-exam-timer-bar {
+    width: 100%;
+    height: 4px;
+    background-color: var(--ri-surface-muted);
+    overflow: hidden;
+    border-radius: var(--radius-full);
+}
+
+.ri-exam-timer-progress {
+    height: 100%;
+    background-color: var(--ri-accent);
+    transition: width 1s linear, background-color 0.3s ease;
+}
+
+.ri-exam-timer-progress.is-warning {
+    background-color: var(--ri-amber);
+}
+
+.ri-exam-timer-progress.is-critical {
+    background-color: var(--ri-danger);
+}
+
+/* Podios y Clasificación (Leaderboard) */
+.ri-podium-gold {
+    background-color: var(--ri-oro-50);
+    border-left: 3px solid var(--ri-gold);
+}
+
+.ri-podium-silver {
+    background-color: var(--ri-surface-muted);
+    border-left: 3px solid var(--ri-border-strong);
+}
+
+.ri-podium-bronze {
+    background-color: var(--ri-naranja-50);
+    border-left: 3px solid var(--ri-oro-700);
+}
+
+/* =========================================================================
+   ESTILOS INSTITUCIONALES DEL ITNN (www.nortenayarit.tecnm.mx) — PLA-074
+   ========================================================================= */
+:root {
+    --itnn-guinda: #611232;
+    --itnn-guinda-dark: #4a0d26;
+    --itnn-navy: #1b396a;
+    --itnn-navy-dark: #14294d;
+    --itnn-navy-deep: #0d1b33;
+    --itnn-gold: #bc955c;
+    --itnn-gold-light: #d8ba8d;
+    --itnn-gray: #5b6570;
+    --itnn-text: #243040;
+    --itnn-border: #e2e6ea;
+    --itnn-bg-soft: #f4f6f9;
+}
+
+.gob-bar {
+    background-color: var(--itnn-guinda);
+    color: #ffffff;
+    width: 100%;
+}
+.gob-bar__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 52px;
+    padding: 0.35rem 1rem;
+    max-width: 1280px;
+    margin: 0 auto;
+}
+.gob-bar__brand img {
+    display: block;
+    width: 140px;
+    height: auto;
+}
+.gob-bar__links {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.gob-bar a {
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+.gob-bar a:hover {
+    color: #ffcd65;
+    text-decoration: underline;
+}
+.gob-bar__search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: #ffffff;
+}
+
+.ids-band {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--itnn-border);
+    padding: 0.5rem 1rem;
+    width: 100%;
+}
+.ids-band__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    max-width: 1280px;
+    margin: 0 auto;
+    width: 100%;
+}
+.ids-band__item {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+.ids-band__item img {
+    display: block;
+    height: auto;
+    max-height: 38px;
+    width: auto;
+    object-fit: contain;
+}
+.goldenborder {
+    border-left: 1px solid var(--itnn-gold);
+    padding-left: 1rem;
+}
+
+@media (max-width: 640px) {
+    .ids-band {
+        padding: 0.35rem 0.5rem;
+    }
+    .ids-band__inner {
+        gap: 0.35rem;
+    }
+    .ids-band__item img {
+        max-height: 26px;
+    }
+    .goldenborder {
+        padding-left: 0.35rem;
+    }
+}
+
+/* =========================================================================
+   ENCABEZADO INSTITUCIONAL COLAPSABLE AL DESLIZARSE (PLA-077)
+   ========================================================================= */
+
+/* Contenedor maestro sticky fijado en el top absoluto (z-50) */
+.header-institucional-sticky {
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 50;
+    background-color: #ffffff;
+    box-shadow: 0 4px 16px rgba(13, 27, 51, 0.22);
+    transition: box-shadow 0.3s ease;
+}
+
+/* Franja superior de logos educativos (SEP · TecNM · ITNN · Reto Iguana) */
+.header-logos-colapsable {
+    width: 100%;
+    background-color: #ffffff;
+    overflow: hidden;
+    max-height: 80px;
+    opacity: 1;
+    transform: translateY(0);
+    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.25s ease,
+                transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    border-bottom: 1px solid rgba(188, 149, 92, 0.3);
+}
+
+/* Estado colapsado al deslizarse la página hacia abajo (scroll > 40px) */
+.header-logos-colapsable.is-collapsed {
+    max-height: 0 !important;
+    opacity: 0 !important;
+    transform: translateY(-8px) !important;
+    border-bottom: 0 none transparent !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Menú de navegación institucional Reto Iguana (barra azul marino por encima del hero y dropdowns interactivos) */
+.site-nav {
+    background-color: var(--itnn-navy);
+    box-shadow: 0 2px 10px rgba(13, 27, 51, 0.2);
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 60;
+}
+
+
+
+.btn-gold {
+    background-color: var(--itnn-gold);
+    color: #1b2028 !important;
+    font-weight: 700;
+    border: 1px solid var(--itnn-gold);
+    transition: all 0.2s;
+}
+.btn-gold:hover {
+    background-color: #cda76e;
+    border-color: #cda76e;
+    color: #1b2028 !important;
+}
+.btn-tecnm {
+    background-color: var(--itnn-navy);
+    color: #ffffff !important;
+    font-weight: 600;
+    border: 1px solid var(--itnn-navy);
+    transition: all 0.2s;
+}
+.btn-tecnm:hover {
+    background-color: var(--itnn-navy-dark);
+    color: #ffffff !important;
+}
+
+.career-card {
+    background-color: #ffffff;
+    border: 1px solid var(--itnn-border);
+    border-radius: 0.75rem;
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.career-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px -6px rgba(27, 57, 106, 0.12);
+    border-color: var(--itnn-gold);
+}
+.career-card__title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--itnn-navy);
+    margin-top: 0.75rem;
+    margin-bottom: 0.35rem;
+}
+.career-card__modality {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ri-oro-800);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+}
+
+html.dark .career-card,
+[data-theme="dark"] .career-card {
+    background-color: var(--ri-card-bg);
+    border-color: var(--ri-border);
+}
+html.dark .career-card__title,
+[data-theme="dark"] .career-card__title {
+    color: var(--ri-text);
+}
+html.dark .career-card__modality,
+[data-theme="dark"] .career-card__modality {
+    color: var(--ri-oro-300);
+}
+html.dark .career-card__text,
+[data-theme="dark"] .career-card__text {
+    color: var(--ri-text-secondary);
+}
+html.dark .career-card__link,
+[data-theme="dark"] .career-card__link {
+    color: var(--ri-oro-300);
+}
+.career-card__text {
+    font-size: 0.9rem;
+    color: var(--itnn-text);
+    line-height: 1.6;
+    flex-grow: 1;
+    margin-bottom: 1.25rem;
+}
+.career-card__link {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--itnn-navy);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    text-decoration: none;
+}
+.career-card__link:hover {
+    color: var(--itnn-gold);
+    text-decoration: underline;
+}
+
+.welcome-panel {
+    padding: 2rem;
+    border-radius: 0.85rem;
+    background-image: linear-gradient(135deg, var(--itnn-navy) 0%, var(--itnn-navy-deep) 100%);
+    color: #ffffff;
+    box-shadow: 0 18px 40px rgba(13, 27, 51, 0.2);
+    border-left: 4px solid var(--itnn-gold);
+}
+.welcome-panel__title {
+    margin-bottom: 1rem;
+    color: #ffcd65;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+.welcome-list {
+    display: grid;
+    gap: 0.85rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+.welcome-list li {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+    color: #eef2f8;
+    font-size: 0.92rem;
+}
+
+.cta-convocatoria {
+    background-image: linear-gradient(135deg, var(--itnn-navy) 0%, var(--itnn-navy-deep) 100%);
+    border-radius: 1rem;
+    padding: 2.5rem 2rem;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    border-left: 5px solid var(--itnn-gold);
+    box-shadow: 0 16px 36px rgba(13, 27, 51, 0.25);
+}
+@media (min-width: 768px) {
+    .cta-convocatoria {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 3rem;
+    }
+}
+.cta-convocatoria__eyebrow {
+    color: #ffcd65;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+}
+.cta-convocatoria__title {
+    color: #ffffff;
+    font-size: 1.75rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+}
+.cta-convocatoria__text {
+    color: #d7e0ee;
+    font-size: 0.95rem;
+    max-width: 600px;
+    margin: 0;
+}
+
+.footer-strip {
+    background-color: #f8f9fa;
+    border-top: 1px solid var(--itnn-border);
+    border-bottom: 1px solid var(--itnn-border);
+    padding: 1rem 0;
+}
+.footer-strip__inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.footer-strip__line {
+    flex: 1;
+    height: 1px;
+    background-color: var(--itnn-border);
+}
+
+.footer-contact {
+    background-color: var(--itnn-navy);
+    color: #eef2f8;
+    padding: 3rem 1rem 2rem;
+}
+.footer-contact a {
+    color: #d7e0ee;
+    text-decoration: none;
+}
+.footer-contact a:hover {
+    color: #ffcd65;
+}
+.footer-heading {
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    position: relative;
+    padding-bottom: 0.5rem;
+}
+.footer-heading::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 32px;
+    height: 2px;
+    background-color: var(--itnn-gold);
+}
+
+.footer-bottom {
+    background-color: var(--itnn-navy-deep);
+    color: #a0aec0;
+    padding: 2rem 1rem 1.5rem;
+    font-size: 0.82rem;
+}
+.footer-bottom a {
+    color: #cbd5e1;
+    text-decoration: none;
+}
+.footer-bottom a:hover {
+    color: #ffffff;
+}
+.footer-pleca {
+    height: 6px;
+    background: linear-gradient(90deg, #611232 0%, #1b396a 50%, #bc955c 100%);
+    width: 100%;
+}
+
+/* =========================================================================
+   18. COMPONENTES Y UTILIDADES DE DISEÑO JUVENIL & GAMIFICACIÓN (PLA-092)
+   Orientados a estudiantes de bachillerato (15-18 años): tarjetas dinámicas,
+   chips de estatus, globos de diálogo de mascota y efectos táctiles suaves.
+   ========================================================================= */
+.ri-card-juvenil {
+    background: var(--ri-card-bg);
+    color: var(--ri-text);
+    border-radius: var(--ri-radius-card);
+    border: 1px solid var(--ri-border);
+    box-shadow: var(--ri-shadow-juvenil);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+}
+.ri-card-juvenil:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 32px -4px rgba(15, 23, 42, 0.1), 0 8px 16px -4px rgba(15, 23, 42, 0.05);
+    border-color: var(--ri-accent);
+}
+
+.ri-badge-juvenil {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--ri-radius-pill);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: all 0.2s ease;
+}
+
+.ri-speech-bubble {
+    position: relative;
+    background: var(--ri-card-bg);
+    color: var(--ri-text);
+    border: 1.5px solid var(--ri-amber);
+    border-radius: 1rem;
+    padding: 0.75rem 1rem;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+.ri-speech-bubble::before {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 24px;
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid var(--ri-amber);
+}
+.ri-speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 25px;
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 7px solid var(--ri-card-bg);
+}
+
+.ri-mascot-glow {
+    filter: drop-shadow(0 8px 16px rgba(15, 118, 110, 0.2));
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ri-mascot-glow:hover {
+    transform: scale(1.06) rotate(-2deg);
+}
+
+/* =========================================================================
+   IMPRESIÓN DE CARTA OFICIAL DE ACEPTACIÓN / PASE RETO IGUANA (PLA-130)
+   ========================================================================= */
+@media print {
+    @page {
+        size: letter portrait;
+        margin: 12mm;
+    }
+
+    html, body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    .ri-no-print {
+        display: none !important;
+    }
+
+    body.ri-impresion-pase * {
+        visibility: hidden !important;
+    }
+
+    body.ri-impresion-pase #cartaPaseModalImprimible,
+    body.ri-impresion-pase #cartaPaseModalImprimible * {
+        visibility: visible !important;
+    }
+
+    body.ri-impresion-pase #cartaPaseModalImprimible {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+
+    .ri-pase-carta {
+        box-shadow: none !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+}
+
+
+
+/* ============================================================================
+   ESTÁNDAR OFICIAL DE FORMULARIOS MODALES Y CAPTURA (Estilo Plantel EMS · PLA-148 / PLA-153)
+   ============================================================================ */
+.ri-modal-shell {
+    background-color: var(--ri-card-bg);
+    color: var(--ri-text);
+    border: 1px solid var(--ri-border);
+    border-radius: 1rem;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28);
+}
+
+.ri-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1.5rem;
+    background-color: var(--ri-card-bg);
+    color: var(--ri-text);
+    border-bottom: 1px solid var(--ri-border);
+    flex-shrink: 0;
+}
+
+.ri-modal-title {
+    font-size: 0.875rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    color: var(--ri-text);
+}
+
+.ri-modal-subtitle {
+    font-size: 0.6875rem;
+    color: var(--ri-text-muted);
+}
+
+.ri-modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    border: 1px solid var(--ri-border-strong);
+    background-color: var(--ri-modal-close-bg);
+    color: var(--ri-modal-close-fg);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ri-modal-close:hover {
+    background-color: var(--ri-modal-close-hover-bg);
+    color: var(--ri-modal-close-hover-fg);
+}
+
+.ri-modal-tabs {
+    padding: 0.75rem 1.5rem 0;
+    background-color: color-mix(in srgb, var(--ri-surface-muted) 65%, transparent);
+    border-bottom: 1px solid var(--ri-border);
+    flex-shrink: 0;
+}
+
+.ri-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ri-border);
+    flex-shrink: 0;
+}
+
+
+/* ============================================================================
+   BUSCADOR UNIFICADO SEPOMEX OMNIBOX Y PRIORIDAD GLOBAL DE .hidden (PLA-149)
+   ============================================================================ */
+.ri-sepomex-results {
+    display: block;
+    max-height: 14rem;
+    overflow-y: auto;
+    border-radius: 0.75rem;
+    background-color: var(--ri-card-bg);
+    border: 1px solid var(--ri-border);
+    box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12);
+    scrollbar-width: thin;
+    scrollbar-color: var(--ri-border) transparent;
+}
+
+.ri-sepomex-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--ri-border-subtle);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+.ri-sepomex-item:last-child {
+    border-bottom: 0;
+}
+
+.ri-sepomex-item:hover,
+.ri-sepomex-item:focus-visible {
+    background-color: var(--ri-surface-muted);
+    outline: none;
+}
+
+/* Garantizar que [hidden] y variantes ocultas prevalezcan sobre .ri-badge / .ri-btn sin anular utilidades responsivas (hidden md:flex) */
+[hidden],
+.ri-badge.hidden,
+.ri-btn.hidden,
+.ri-sepomex-results.hidden {
+    display: none !important;
+}

@@ -1,0 +1,562 @@
+/*
+|--------------------------------------------------------------------------
+| Hoja de Estilo Global — Plataforma Reto Iguana ITNN
+|--------------------------------------------------------------------------
+| Tailwind CSS v4 compilado con Vite. Reemplaza los bloques
+| <script src="https://cdn.tailwindcss.com"> y `tailwind.config` que
+| estaban duplicados en cada vista.
+*/
+
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+@import './tokens.css';
+@import './themes/theme-default.css';
+
+[x-cloak] {
+    display: none !important;
+}
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../../app/Livewire/**/*.php';
+
+/*
+|--------------------------------------------------------------------------
+| Alias heredados (puente de transición)
+|--------------------------------------------------------------------------
+| Las vistas previas a PLA-017 usan `itnn-*`, `brand-*`, `teal-*` y
+| `font-montserrat`. Se remapean a la paleta oficial del póster para que
+| adopten la nueva identidad sin reescritura. No usar en código nuevo.
+*/
+@theme {
+    --font-montserrat: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Montserrat', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    --color-itnn-teal: var(--color-rey-700);
+    --color-itnn-navy: var(--color-marino-900);
+    --color-itnn-royal: var(--color-rey-800);
+    --color-itnn-gold: var(--color-oro-400);
+    --color-itnn-cyan: var(--color-cielo-500);
+    --color-brand-teal: var(--color-rey-700);
+    --color-brand-gold: var(--color-oro-400);
+
+    --color-teal-50: var(--color-rey-50);
+    --color-teal-100: var(--color-rey-100);
+    --color-teal-200: var(--color-rey-200);
+    --color-teal-300: var(--color-rey-300);
+    --color-teal-400: var(--color-rey-400);
+    --color-teal-500: var(--color-rey-500);
+    --color-teal-600: var(--color-rey-600);
+    --color-teal-700: var(--color-rey-700);
+    --color-teal-800: var(--color-rey-800);
+    --color-teal-900: var(--color-rey-900);
+    --color-teal-950: var(--color-rey-950);
+}
+
+/* Compatibilidad de utilidades Tailwind v3 eliminadas en v4 */
+@utility flex-shrink-0 {
+    flex-shrink: 0;
+}
+@utility flex-shrink {
+    flex-shrink: 1;
+}
+@utility flex-grow {
+    flex-grow: 1;
+}
+/* Nota PLA-136: Tailwind v4 genera nativamente bg-gradient-to-* + --tw-gradient-position;
+   no sobrescribir aquí porque invalida linear-gradient(...) y deja fondos en blanco. */
+
+/*
+|--------------------------------------------------------------------------
+| Base
+|--------------------------------------------------------------------------
+*/
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-fondo font-sans text-texto antialiased;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-oro-400);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Componentes del Sistema de Diseño (prefijo ri- = Reto Iguana)
+|--------------------------------------------------------------------------
+*/
+@layer components {
+    /* ---------- Estructura ---------- */
+    .ri-contenedor {
+        @apply w-full max-w-none px-4 sm:px-6 lg:px-10;
+    }
+
+    .ri-fondo-poster {
+        background-color: var(--color-cielo-50);
+        background-image:
+            radial-gradient(60rem 30rem at 110% -10%, rgb(57 144 240 / 0.18), transparent 60%),
+            radial-gradient(40rem 24rem at -10% 10%, rgb(247 101 15 / 0.10), transparent 60%),
+            radial-gradient(50rem 30rem at 50% 120%, rgb(91 177 42 / 0.10), transparent 60%);
+        background-attachment: fixed;
+    }
+
+    .ri-trama-puntos {
+        background-image: radial-gradient(rgb(26 79 214 / 0.14) 1px, transparent 1px);
+        background-size: 22px 22px;
+    }
+
+    /* Línea tricolor del póster: rey → naranja → iguana → oro */
+    .ri-linea-tricolor {
+        height: 4px;
+        background: linear-gradient(90deg,
+                var(--color-rey-600) 0 25%,
+                var(--color-naranja-500) 25% 50%,
+                var(--color-iguana-500) 50% 75%,
+                var(--color-oro-400) 75% 100%);
+    }
+
+    /* ---------- Tipografía ---------- */
+    .ri-titulo-display {
+        @apply font-display uppercase tracking-wide leading-[0.95];
+    }
+
+    .ri-lema {
+        @apply font-lema font-bold;
+    }
+
+    .ri-texto-degradado {
+        background: linear-gradient(90deg, var(--color-rey-600), var(--color-cielo-500), var(--color-rey-600));
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: var(--animate-brillo);
+    }
+
+    /* ---------- Superficies ---------- */
+    .ri-panel,
+    .ri-panel-interactivo {
+        @apply rounded-[var(--radius-tarjeta)] border border-borde bg-superficie shadow-tarjeta;
+    }
+
+    .ri-panel-interactivo {
+        @apply transition duration-300 hover:-translate-y-1 hover:shadow-elevada;
+    }
+
+    .ri-panel-oscuro {
+        @apply rounded-[var(--radius-tarjeta)] border border-white/10 bg-marino-900/70 text-white shadow-elevada backdrop-blur;
+    }
+
+    /* Cinta de sección estilo póster (barra azul + numeral naranja) */
+    .ri-cinta {
+        @apply relative flex items-center gap-3 rounded-full bg-gradient-to-r from-rey-700 via-rey-600 to-rey-500 py-2 pr-6 pl-2 text-white shadow-tarjeta;
+    }
+
+    .ri-cinta-numero {
+        @apply grid size-10 shrink-0 place-items-center rounded-full bg-naranja-500 font-display text-xl text-white ring-4 ring-white;
+    }
+
+    .ri-cinta-titulo {
+        @apply font-display text-base tracking-wide uppercase sm:text-lg;
+    }
+
+    .ri-encabezado-seccion {
+        @apply mx-auto mb-8 max-w-3xl text-center;
+    }
+
+    .ri-etiqueta {
+        @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold tracking-wider uppercase;
+    }
+
+    /* ---------- Insignias ---------- */
+    .ri-insignia,
+    .ri-insignia-rey,
+    .ri-insignia-naranja,
+    .ri-insignia-iguana,
+    .ri-insignia-oro {
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1;
+    }
+
+    .ri-insignia-rey {
+        @apply bg-rey-50 text-rey-700 ring-rey-200;
+    }
+
+    .ri-insignia-naranja {
+        @apply bg-naranja-50 text-naranja-700 ring-naranja-200;
+    }
+
+    .ri-insignia-iguana {
+        @apply bg-iguana-50 text-iguana-700 ring-iguana-200;
+    }
+
+    .ri-insignia-oro {
+        @apply bg-oro-50 text-oro-800 ring-oro-200;
+    }
+
+    /* ---------- Botones ---------- */
+    .ri-boton,
+    .ri-boton-primario,
+    .ri-boton-cta,
+    .ri-boton-acento,
+    .ri-boton-contorno,
+    .ri-boton-fantasma {
+        @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-extrabold tracking-wide uppercase transition duration-200 select-none focus-visible:outline-offset-4 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60;
+    }
+
+    .ri-boton-primario {
+        @apply bg-primario text-white shadow-tarjeta hover:-translate-y-0.5 hover:bg-primario-hover hover:shadow-elevada;
+    }
+
+    /* CTA principal: amarillo oro con texto marino (contraste AAA) */
+    .ri-boton-cta {
+        @apply bg-gradient-to-r from-oro-300 via-oro-400 to-oro-500 text-marino-950 shadow-tarjeta hover:-translate-y-0.5 hover:shadow-elevada;
+    }
+
+    .ri-boton-acento {
+        @apply bg-naranja-600 text-white shadow-tarjeta hover:-translate-y-0.5 hover:bg-naranja-700;
+    }
+
+    .ri-boton-contorno {
+        @apply border-2 border-rey-600 bg-white text-rey-700 hover:bg-rey-50;
+    }
+
+    .ri-boton-fantasma {
+        @apply border border-white/30 bg-white/10 text-white hover:bg-white/20;
+    }
+
+    /* ---------- Navegación ---------- */
+    .ri-enlace-menu {
+        @apply relative inline-flex items-center gap-2 border-b-4 border-transparent px-4 py-3.5 text-sm font-bold text-rey-50 transition hover:bg-white/10 hover:text-white;
+    }
+
+    .ri-enlace-menu[aria-current='page'] {
+        @apply border-oro-400 bg-white/10 text-white;
+    }
+
+    .ri-enlace-menu-movil {
+        @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-base font-bold text-rey-50 transition hover:bg-white/10;
+    }
+
+    .ri-enlace-menu-movil[aria-current='page'] {
+        @apply bg-white/15 text-white ring-1 ring-oro-400/60;
+    }
+
+    .ri-enlace-pie {
+        @apply text-marino-200 transition hover:text-white;
+    }
+
+    .ri-enlace-pie[aria-current='page'] {
+        @apply font-bold text-oro-400 underline decoration-2 underline-offset-4;
+    }
+
+    /* ---------- Tablas ---------- */
+    .ri-tabla-contenedor {
+        @apply w-full overflow-x-auto rounded-2xl border border-borde bg-white;
+    }
+
+    .ri-tabla {
+        @apply w-full min-w-full divide-y divide-cielo-200 text-sm;
+    }
+
+    .ri-tabla thead th {
+        @apply bg-rey-700 px-4 py-3 text-left text-xs font-extrabold tracking-wider text-white uppercase;
+    }
+
+    .ri-tabla tbody tr {
+        @apply transition odd:bg-white even:bg-cielo-50 hover:bg-oro-50;
+    }
+
+    .ri-tabla tbody td {
+        @apply px-4 py-3 align-top text-slate-700;
+    }
+
+    /* ---------- Prosa legal ---------- */
+    .ri-prosa {
+        @apply max-w-4xl space-y-4 text-[15px] leading-relaxed text-slate-700;
+    }
+
+    .ri-prosa h2 {
+        @apply pt-4 font-display text-xl tracking-wide text-rey-800 uppercase;
+    }
+
+    .ri-prosa ul {
+        @apply list-disc space-y-1 pl-6 marker:text-naranja-500;
+    }
+
+    .ri-prosa strong {
+        @apply text-marino-900;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Barra de progreso de wire:navigate en color institucional
+|--------------------------------------------------------------------------
+*/
+#nprogress .bar {
+    background: linear-gradient(90deg, var(--color-oro-400), var(--color-naranja-500)) !important;
+    height: 3px !important;
+}
+
+#nprogress .peg {
+    box-shadow: 0 0 10px var(--color-naranja-500), 0 0 5px var(--color-oro-400) !important;
+}
+
+/* Accesibilidad: respetar usuarios con movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* =========================================================================
+   TEMA OFICIAL DE PANELES DE USUARIO (ITNN / TecNM / RETO IGUANA)
+   ========================================================================= */
+
+/* 1. Ocultar los botones de colapso por defecto en el encabezado del Sidebar y Topbar */
+.fi-sidebar-header button[x-on\:click*="$store.sidebar"],
+.fi-topbar button[x-on\:click*="$store.sidebar"]:not(.lg\:hidden) {
+    display: none !important;
+}
+
+/* 2. Estilo Institucional del Sidebar Lateral */
+.fi-sidebar {
+    background-color: #ffffff !important;
+    border-right: 1px solid #e2e8f0 !important;
+    box-shadow: 2px 0 8px rgba(15, 23, 42, 0.03);
+}
+
+/* Ítems activos en el Sidebar con el Azul ITNN y borde Ámbar */
+.fi-sidebar-item-active > a {
+    background-color: #1b396a !important;
+    color: #ffffff !important;
+    border-left: 4px solid #f59e0b !important;
+}
+
+.fi-sidebar-item-active > a svg {
+    color: #fbbf24 !important;
+}
+
+/* 3. Topbar superior con borde institucional y sombra ligera */
+.fi-topbar > nav {
+    background-color: #ffffff !important;
+    border-bottom: 3px solid #1b396a !important;
+}
+
+/* 4. Barra de progreso de navegación asíncrona (wire:navigate) */
+.nprogress-bar {
+    background: #f59e0b !important;
+    height: 3px !important;
+}
+
+/* =========================================================================
+   SISTEMA GLOBAL WIZARD & TABS — VERSIÓN 2.1 (EJECUTIVO + HEROICONS · PLA-145)
+   Estándar oficial de pestañas y formularios por pasos con soporte Modo Oscuro.
+   ========================================================================= */
+@layer components {
+    /* Contenedor principal para variantes Pills y Executive */
+    .bs-wizard-card {
+        @apply w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-5 sm:p-6 transition-colors;
+    }
+
+    /* VARIANTE 1: EXECUTIVE (Por defecto — Compacto y Elegante) */
+    .bs-nav-executive {
+        @apply inline-flex flex-wrap items-center p-1 gap-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700/80 mb-5;
+    }
+
+    .bs-exec {
+        @apply inline-flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium rounded-md border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-slate-400/30;
+    }
+
+    .bs-exec-active {
+        @apply bg-white border-slate-200/90 text-slate-900 shadow-sm font-semibold
+               dark:bg-slate-900 dark:border-slate-700 dark:text-white;
+    }
+
+    .bs-exec-inactive {
+        @apply bg-transparent border-slate-200/60 text-slate-600 hover:text-slate-900 hover:bg-white/60 hover:border-slate-300/70 cursor-pointer
+               dark:border-slate-700/50 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/80 dark:hover:border-slate-600;
+    }
+
+    .bs-exec-disabled {
+        @apply bg-transparent border-transparent text-slate-400/70 cursor-not-allowed
+               dark:text-slate-600;
+    }
+
+    /* VARIANTE 2: NAV-PILLS (Marcos compactos + acento primario) */
+    .bs-nav-pills {
+        @apply flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-4 mb-5;
+    }
+
+    .bs-pill {
+        @apply inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500/30;
+    }
+
+    .bs-pill-active {
+        @apply bg-blue-600 border-blue-600 text-white shadow-sm font-semibold
+               dark:bg-blue-500 dark:border-blue-500;
+    }
+
+    .bs-pill-inactive {
+        @apply bg-slate-50/70 border-slate-300/90 text-slate-700 hover:bg-blue-50/70 hover:border-blue-300 hover:text-blue-700 cursor-pointer
+               dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:border-blue-400 dark:hover:text-blue-300;
+    }
+
+    .bs-pill-disabled {
+        @apply bg-slate-100/50 border-slate-200/80 text-slate-400 cursor-not-allowed opacity-60
+               dark:bg-slate-800/30 dark:border-slate-800 dark:text-slate-600;
+    }
+
+    /* VARIANTE 3: NAV-TABS OFICIALES GLOBALES (Carpeta acoplada con borde superior · PLA-145 / PLA-151 / PLA-152) */
+    .bs-nav-tabs {
+        @apply flex flex-wrap items-end gap-1 border-b border-slate-300 dark:border-slate-700 mb-0 list-none pl-0;
+        overflow: visible;
+    }
+
+    .bs-tab-item {
+        @apply -mb-px shrink-0;
+    }
+
+    .bs-tab {
+        @apply inline-flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-semibold rounded-t-lg border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-teal-500/25;
+    }
+
+    .bs-tab-active,
+    .bs-tab.is-active,
+    .bs-tab[aria-selected="true"] {
+        @apply bg-white border-slate-300 border-t-2 border-t-[#1b396a] border-b-white text-slate-900 font-bold shadow-[0_-1px_3px_rgba(15,23,42,0.04)]
+               dark:bg-slate-900 dark:border-slate-700 dark:border-t-2 dark:border-t-amber-400 dark:border-b-slate-900 dark:text-white;
+    }
+
+    .bs-tab-inactive:not(.is-active):not([aria-selected="true"]) {
+        @apply bg-slate-100/80 border-slate-200/90 border-b-slate-300 text-slate-600 hover:bg-white hover:text-slate-900 cursor-pointer
+               dark:bg-slate-800/70 dark:border-slate-700/80 dark:border-b-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200;
+    }
+
+    .bs-tab-disabled {
+        @apply bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60
+               dark:bg-slate-800/30 dark:border-slate-800 dark:text-slate-600;
+    }
+
+    .bs-tab-panel-wrapper {
+        @apply p-5 sm:p-6 bg-white dark:bg-slate-900 border border-t-0 border-slate-300 dark:border-slate-700 rounded-b-xl rounded-tr-xl shadow-xs transition-colors;
+    }
+
+    /* Contenedor acoplado: elimina brechas entre barra .bs-nav-tabs y su cuerpo .bs-tab-panel-wrapper */
+    .bs-tabs-coupled {
+        display: block;
+    }
+
+    .bs-tabs-coupled > .bs-nav-tabs {
+        margin-bottom: 0 !important;
+        overflow: visible;
+    }
+
+    .bs-tabs-coupled > .bs-tab-panel-wrapper,
+    .bs-tabs-coupled > .bs-nav-tabs + .bs-tab-panel-wrapper,
+    .bs-tabs-coupled > .bs-nav-tabs + div > .bs-tab-panel-wrapper,
+    .bs-tabs-coupled > .bs-nav-tabs + form > .bs-tab-panel-wrapper {
+        margin-top: 0 !important;
+        border-top-left-radius: 0;
+    }
+
+    /* En modales con .ri-modal-tabs, funde el borde inferior de la pestaña activa con el área de contenido */
+    .ri-modal-tabs > .bs-nav-tabs {
+        margin-bottom: 0 !important;
+        border-bottom-color: transparent;
+    }
+
+    /* Unificación visual de .ri-tabs hacia el mismo lenguaje nav-tab acoplado (PLA-151) */
+    .ri-tabs {
+        @apply flex flex-wrap items-end gap-1 border-b border-slate-300 dark:border-slate-700;
+        overflow: visible;
+    }
+
+    .ri-tabs .ri-tab {
+        @apply inline-flex items-center gap-2 py-2 px-3.5 text-xs font-semibold rounded-t-lg border border-b-0 border-slate-200 bg-slate-100/80 text-slate-600 -mb-px cursor-pointer transition-all
+               dark:bg-slate-800/70 dark:border-slate-700 dark:text-slate-400;
+    }
+
+    .ri-tabs .ri-tab.is-active {
+        @apply bg-white border-slate-300 border-t-2 border-t-[#1b396a] border-b border-b-white text-slate-900 font-bold
+               dark:bg-slate-900 dark:border-slate-700 dark:border-t-amber-400 dark:border-b-slate-900 dark:text-white;
+    }
+
+    /* Encabezados de página y módulo: evitan compresión de columna de título */
+    .ri-page-header > div:first-child {
+        min-width: 0;
+        flex: 1 1 0%;
+    }
+
+    .ri-page-header .ri-page-title {
+        overflow-wrap: anywhere;
+    }
+}
+
+/* =========================================================================
+   REMAPEO OSCURO WCAG AA PARA UTILIDADES TEAL LEGADAS (PLA-153)
+   En modo oscuro, `teal-600/700` en texto/bordes/fondos suaves no puede
+   quedar como azul rey oscuro (~1.9:1 sobre #1e293b). Se respeta cualquier
+   clase `dark:*` explícita y se preservan botones `bg-teal-600 text-white`.
+   ========================================================================= */
+@layer utilities {
+    html.dark .text-teal-600:not([class*="dark:text-"]),
+    html.dark .text-teal-700:not([class*="dark:text-"]),
+    html.dark .text-teal-800:not([class*="dark:text-"]),
+    [data-theme="dark"] .text-teal-600:not([class*="dark:text-"]),
+    [data-theme="dark"] .text-teal-700:not([class*="dark:text-"]),
+    [data-theme="dark"] .text-teal-800:not([class*="dark:text-"]) {
+        color: var(--ri-accent-ink, #5eead4);
+    }
+
+    html.dark .hover\:text-teal-600:not([class*="dark:hover:text-"]):hover,
+    html.dark .hover\:text-teal-700:not([class*="dark:hover:text-"]):hover,
+    [data-theme="dark"] .hover\:text-teal-600:not([class*="dark:hover:text-"]):hover,
+    [data-theme="dark"] .hover\:text-teal-700:not([class*="dark:hover:text-"]):hover {
+        color: var(--ri-accent-ink, #5eead4);
+    }
+
+    html.dark .border-teal-500:not([class*="dark:border-"]),
+    html.dark .border-teal-600:not([class*="dark:border-"]),
+    html.dark .border-teal-700:not([class*="dark:border-"]),
+    [data-theme="dark"] .border-teal-500:not([class*="dark:border-"]),
+    [data-theme="dark"] .border-teal-600:not([class*="dark:border-"]),
+    [data-theme="dark"] .border-teal-700:not([class*="dark:border-"]) {
+        border-color: var(--ri-accent-ink, #5eead4);
+    }
+
+    html.dark .bg-teal-50:not([class*="dark:bg-"]),
+    html.dark .bg-teal-100:not([class*="dark:bg-"]),
+    [data-theme="dark"] .bg-teal-50:not([class*="dark:bg-"]),
+    [data-theme="dark"] .bg-teal-100:not([class*="dark:bg-"]) {
+        background-color: var(--ri-accent-soft, rgba(20, 184, 166, 0.18));
+        border-color: rgba(94, 234, 212, 0.35);
+    }
+
+    html.dark .bg-teal-600:not([class*="dark:bg-"]),
+    html.dark .bg-teal-700:not([class*="dark:bg-"]),
+    [data-theme="dark"] .bg-teal-600:not([class*="dark:bg-"]),
+    [data-theme="dark"] .bg-teal-700:not([class*="dark:bg-"]) {
+        background-color: var(--ri-accent, #0f766e);
+        color: var(--ri-text-inverse, #ffffff);
+    }
+}
+
+

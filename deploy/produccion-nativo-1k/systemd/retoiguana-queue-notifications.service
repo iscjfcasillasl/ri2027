@@ -1,0 +1,40 @@
+# ==============================================================================
+# Systemd Worker — Cola `notifications` (Correos y alertas institucionales)
+# Ruta destino Ubuntu: /etc/systemd/system/retoiguana-queue-notifications.service
+# Activar:
+#   systemctl enable --now retoiguana-queue-notifications.service
+# ==============================================================================
+
+[Unit]
+Description=Reto Iguana ITNN — Worker Cola de Notificaciones
+After=network.target mysql.service redis-server.service
+Wants=mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/retoiguana/api
+ExecStart=/usr/bin/php /var/www/retoiguana/api/artisan queue:work redis --queue=notifications,default --sleep=1 --tries=3 --timeout=60 --max-jobs=500 --max-time=3600 --memory=256
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# Límites de recursos
+MemoryHigh=384M
+MemoryMax=512M
+CPUQuota=50%
+LimitNOFILE=4096
+
+# Seguridad de proceso
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/www/retoiguana/api/storage /var/www/retoiguana/api/bootstrap/cache
+
+StandardOutput=append:/var/log/retoiguana/queue-notifications.log
+StandardError=append:/var/log/retoiguana/queue-notifications-error.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="ecoBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#071f24"/>
+      <stop offset="100%" stop-color="#0b2f26"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#ecoBg)"/>
+  <!-- Domos comunitarios y campos -->
+  <path d="M120 390 A95 85 0 0 1 310 390 Z" fill="#0f4c45" opacity="0.65" stroke="#34d399" stroke-width="2"/>
+  <path d="M380 390 A110 95 0 0 1 600 390 Z" fill="#0f3d47" opacity="0.65" stroke="#38bdf8" stroke-width="2"/>
+  <path d="M650 390 A85 75 0 0 1 820 390 Z" fill="#0f4c45" opacity="0.65" stroke="#fbbf24" stroke-width="2"/>
+  <!-- Río estilizado -->
+  <path d="M0 440 Q240 400 480 445 T960 430 L960 540 L0 540 Z" fill="#0c4a6e" opacity="0.55"/>
+  <!-- Líneas de enlace -->
+  <path d="M215 310 Q350 220 490 295 Q620 230 735 315" stroke="#a7f3d0" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 6" fill="none"/>
+</svg>

@@ -1,0 +1,12 @@
+# PLA-162: QR SVG Escaneable + URL de Validación, Kárdex Oficio Multi-Página con Paginación, Datos Reales en DataGrids, Corrección 404 de Rutas Base e Iconografía Descriptiva
+
+**Fecha:** 2026-12-08  
+**Estado:** Completado y Verificado  
+
+## Alcance Resuelto
+1. **Corrección definitiva de Error 404 en Vista Previa/PDF/API bajo Apache (`data-api-base` / `data-app-base`):** Todas las peticiones `fetch`, `iframe.src`, descargas PDF/HTML y rutas de imágenes/logos en `estudio-plantillas-unificado.js` resuelven dinámicamente contra `url('/api/reconocimientos/v34')` y `url('/')`.
+2. **Código QR SVG Escaneable Real (ISO/IEC 18004) + Campo Dirección de Validación QR:** Implementado `CodigoQrService::generarSvg()` e integrado tanto en el lienzo interactivo del navegador como en `DocumentRenderService` (HTML/PDF), acompañado del campo dinámico `{{registro.url_verificacion_qr}}` y opción de pie de URL debajo del QR.
+3. **Kárdex Integral Oficial en Formato Oficio + Paginación Multi-Página:** Migración `2026_12_07_000163` agregando campos `documento.numero_oficio`, `documento.asunto`, `documento.acuse_destinatario`, `documento.lugar_y_fecha`, `documento.pagina_actual`, `documento.total_paginas`, `documento.paginacion_texto` (`Página 1 de N`) y `documento.paginacion_corta` (`1 / N`). Soporte multi-página en el Editor (`Pág. 1 / N`, `+ Pág.`, `Quitar`, bloque `pagination` repetible en todas las páginas) y saltos de página reales en `DocumentRenderService`.
+4. **Datos Reales de Estudiantes de la BD en DataGrids y Gráficos:** `PlantillaDatosOrigenService::obtenerMuestrasEstudiantesReales()` y endpoint `GET /api/reconocimientos/v34/datos-reales-muestra` alimentan el selector de datos reales en vivo con filas reales de resultados por eje, historial, perfil vocacional y código QR del estudiante seleccionado.
+5. **Integración en el Sistema (Publicaciones y Perfil del Estudiante):** Plantilla activa `AVISO_PUBLICACION` sembrada, enlace directo desde `Publicaciones y Mensajería` al Estudio Unificado, y descarga del Kárdex Oficial en formato Oficio PDF (`GET /api/reconocimientos/v34/kardex-estudiante/{curp?}` con aislamiento estricto de privacidad CURP 403) en `seccion_reconocimiento_alumno.blade.php`.
+6. **Iconografía Descriptiva y Cintas Mejoradas:** Sustitución de puntos/candados confusos en *ELEMENTOS DEL DOCUMENTO* por iconos SVG inequívocos (Ojo abierto/tachado, Candado abierto/cerrado resaltado solo al bloquear, Papelera) y rediseño en grupos claros de las pestañas *Insertar* y *Datos Automáticos*.

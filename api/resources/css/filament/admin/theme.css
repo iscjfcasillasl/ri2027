@@ -1,0 +1,46 @@
+/* =========================================================================
+   PUENTE MÍNIMO DE ESTILOS PARA PANELES FILAMENT (PLA-041)
+   =========================================================================
+   Este archivo NO se registra con `->viteTheme()`: los paneles cargan la hoja
+   única e institucional `public/css/theme-default.css` desde el hook HEAD_START
+   y sus ajustes propios viven en `resources/views/filament/partials/theme-styles.blade.php`.
+   Se conserva como puente de compatibilidad documentado para cualquier build
+   Tailwind de Filament que llegue a referenciarlo; por eso no declara ningún
+   hexadecimal suelto: toda la paleta procede de `resources/css/tokens.css`.
+   ========================================================================= */
+
+/* 1. Ocultar los botones de colapso por defecto en el encabezado del Sidebar y Topbar */
+.fi-sidebar-header button[x-on\:click*="$store.sidebar"],
+.fi-topbar button[x-on\:click*="$store.sidebar"]:not(.lg\:hidden) {
+    display: none !important;
+}
+
+/* 2. Estilo institucional del Sidebar Lateral */
+.fi-sidebar {
+    background-color: var(--ri-sidebar-bg) !important;
+    border-right: 1px solid var(--ri-sidebar-border) !important;
+    box-shadow: var(--shadow-subtle);
+}
+
+/* Ítems activos en el Sidebar con el primario institucional y borde de acento */
+.fi-sidebar-item-active > a {
+    background-color: var(--ri-sidebar-active-bg) !important;
+    color: var(--ri-sidebar-active-text) !important;
+    border-left: 4px solid var(--ri-sidebar-active-border) !important;
+}
+
+.fi-sidebar-item-active > a svg {
+    color: var(--ri-sidebar-active-border) !important;
+}
+
+/* 3. Topbar superior con borde institucional y sombra ligera */
+.fi-topbar > nav {
+    background-color: var(--ri-header-bg) !important;
+    border-bottom: 3px solid var(--ri-primary) !important;
+}
+
+/* 4. Barra de progreso de navegación asíncrona (wire:navigate) */
+.nprogress-bar {
+    background: var(--ri-amber) !important;
+    height: 3px !important;
+}

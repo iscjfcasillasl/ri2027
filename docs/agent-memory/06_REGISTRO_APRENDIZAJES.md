@@ -1,0 +1,12 @@
+# Registro de Aprendizajes (Reglas Preventivas Breves)
+
+> **Regla:** Máximo 1 línea por aprendizaje crítico (si activas Hindsight, guarda el detalle allá).
+
+- `[2026-12-08 | PLAN-000]` **Transacciones SP:** 24 de los 272 `sp_*` declaran `START TRANSACTION` interno (ver marca `[TX]` en `01_MAPA_ESQUEMA_BD.md`); jamás invocarlos dentro de `DB::transaction()` en Laravel.
+- `[2026-12-08 | PLAN-000]` **Entorno BD Local vs Prod:** XAMPP local corre `10.4.32-MariaDB` (`reto_iguanas_v2`) mientras producción apunta a `MySQL 8.0+`; evitar sintaxis incompatible sin validar en ambos motores.
+- `[2026-12-08 | PLAN-000]` **Guard CQRS (`AccesoDatosSpOnly`):** `baseline = 0` actual no detecta `Model::where/find` ni `$model->save/update`; guiar todo desarrollo por los contratos `CD-001..007` de `10_BITACORA_MODELO_DATOS_Y_CONTRATOS.md`.
+- `[2026-12-08 | PLAN-000]` **CSP Apache vs Laravel:** `Header always set Content-Security-Policy` en `retoiguana-vhost.conf` pisa el header con `nonce` de `SecurityHeadersMiddleware.php`; conciliar en `SPEC-003` antes de desplegar a Ubuntu.
+- `[2026-12-08 | PLAN-000]` **Latencia GitNexus Windows:** Evitar `npx gitnexus` repetitivo en consola; usar el MCP `gitnexus` configurado en `.mcp.json`.
+- `[2026-12-08 | SPEC-001]` **Pre-vuelo Primer Commit Git:** `origin/main` ya tiene un commit remoto (`89f80c9`, solo `README.md`) mientras `HEAD` local está *unborn*; al autorizar el primer commit/relevo, enlazar `origin/main` como padre para evitar `unrelated histories`.
+- `[2026-12-08 | SPEC-002]` **Aislamiento RBAC Plantillas vs Diplomas:** `reconocimientos.ver` pertenece también a `ALUM` (para ver sus diplomas propios); jamás usarlo para abrir endpoints administrativos del Estudio de Plantillas (usar exclusivamente `document_templates.{view,create_edit,publish,delete}`).
+- `[2026-12-08 | SPEC-002]` **Cobertura Binaria PDF en Tests:** Probar siempre el renderizado PDF real sin `?html=1` (permitió detectar y corregir `descifrarClavePropietaria`/`generarPdfProtegido` inexistentes en `PLA-162`).

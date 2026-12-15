@@ -1,0 +1,74 @@
+/**
+ * =============================================================================
+ * Plataforma Reto Iguana ITNN - Módulo Directorio EMS
+ * Archivo: public/css/modulos/directorio-ems.css
+ * =============================================================================
+ * Estilos modulares específicos para el directorio y gestión de planteles EMS.
+ * Utiliza variables canónicas de tokens.css y theme-default.css.
+ * PLA-065: Desacoplamiento y Modularización de CSS.
+ * =============================================================================
+ */
+
+#contenedorDirectorioEms {
+    position: relative;
+    width: 100%;
+}
+
+/* Modal de edición con dimensiones ergonómicas amplias */
+#modalEditarPlantelEms .modal-dialog-ems {
+    width: min(1440px, 98vw);
+    max-height: 92vh;
+}
+
+/* Indicador de carga superpuesto */
+#cargandoPlantelesEms {
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+
+/* Toast de notificaciones flotantes */
+#toastEms {
+    min-width: 260px;
+    max-width: 440px;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+
+#toastEms.ri-toast-visible {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+#toastEms.ri-toast-oculto {
+    transform: translateY(5rem) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Lista de selección postal con scroll suave */
+#componente_cp_asentamiento_resultados {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ri-border) transparent;
+}
+
+#componente_cp_asentamiento_resultados::-webkit-scrollbar {
+    width: 6px;
+}
+
+#componente_cp_asentamiento_resultados::-webkit-scrollbar-thumb {
+    background-color: var(--ri-border);
+    border-radius: 9999px;
+}
+
+/* Tabla de planteles */
+#tablaDirectorioPlanteles th,
+#tablaDirectorioPlanteles td {
+    vertical-align: middle;
+}
+
+/* Animaciones sutiles para transiciones de modales */
+#modalEditarPlantelEms,
+#modalAgregarPlantelEms,
+#modalLogosSubsistemas {
+    transition: opacity 0.2s ease-in-out;
+}

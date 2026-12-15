@@ -1,0 +1,1408 @@
+A continuación, defino el **modelo operativo de agentes técnicos** para el desarrollo de la plataforma **Reto Iguana**, alineado con:
+
+- Laravel 13
+- Filament
+- Livewire
+- MySQL 8
+- Python
+- Redis
+- Docker / Laravel Sail
+- Vite + Tailwind CSS
+- GitHub Actions / CI-CD
+- Pruebas automatizadas
+- Políticas definidas en toda la conversación
+- Documentos oficiales de la Estrategia Dual STEM / ITNN
+
+Además, se establece que el alcance actual será **exclusivamente para Reto Iguana**, sin implementar todavía el módulo InnovaTec.
+
+---
+
+# 1. Marco general del proyecto
+
+## 1.1 Nombre del sistema
+
+**Plataforma Reto Iguana ITNN**
+
+## 1.2 Propósito
+
+Sistema web para la operación de la olimpiada del conocimiento **Reto Iguana**, incluyendo:
+
+- registro de personas,
+- alumnos,
+- docentes,
+- directores,
+- planteles,
+- subsistemas,
+- convocatorias,
+- fases,
+- inscripciones,
+- banco de reactivos,
+- generación aleatoria de exámenes,
+- exclusión por plantel,
+- aplicación cronometrada,
+- calificación,
+- resultados,
+- reactivos críticos,
+- finalistas,
+- reportes institucionales.
+
+## 1.3 Alcance actual
+
+Solo:
+
+```text
+Reto Iguana
+```
+
+Fuera de alcance por ahora:
+
+```text
+InnovaTec
+Feria de proyectos
+Carga de prototipos
+Evaluación por rúbrica de proyectos
+```
+
+> Se deja preparada la arquitectura para futura extensión, pero no se desarrollará funcionalidad InnovaTec en esta etapa.
+
+---
+
+# 2. Stack tecnológico aprobado
+
+## 2.1 Núcleo backend
+
+| Componente | Uso |
+|---|---|
+| Laravel 13 | Framework principal |
+| PHP 8.3+ | Lenguaje backend |
+| Filament | Panel administrativo |
+| Livewire | Interfaz reactiva dentro de Laravel |
+| Eloquent ORM | Acceso a datos |
+| MySQL 8.0 | Base de datos principal |
+| Redis | Caché, colas, sesiones y temporizadores |
+| Python 3.11+ | Servicios complementarios: analítica, IA, ETL, validaciones masivas |
+
+## 2.2 Frontend
+
+| Componente | Uso |
+|---|---|
+| Blade | Plantillas base |
+| Livewire | Componentes interactivos |
+| Alpine.js | Interacciones ligeras |
+| Tailwind CSS | Identidad visual |
+| Vite | Compilación de assets |
+
+## 2.3 Infraestructura y DevOps
+
+| Componente | Uso |
+|---|---|
+| Docker | Contenedores |
+| Laravel Sail | Entorno local estandarizado |
+| GitHub Actions | CI/CD |
+| Pest / PHPUnit | Pruebas backend Laravel |
+| PyTest | Pruebas para servicios Python |
+| Cypress / Playwright | Pruebas E2E |
+| K6 / JMeter | Pruebas de carga |
+| VPS ITNN | Despliegue institucional |
+
+---
+
+# 3. Reglas técnicas absolutas
+
+Estas reglas son obligatorias para todos los agentes.
+
+## 3.1 Prohibiciones
+
+Queda prohibido:
+
+1. Usar claves primarias autoincrementales.
+
+   ```sql
+   id BIGINT AUTO_INCREMENT
+   ```
+
+2. Usar tipos `ENUM`.
+
+3. Usar JSON como estructura relacional principal.
+
+4. Usar nombres de entidades en inglés para el dominio de negocio.
+
+5. Almacenar contraseñas en texto plano.
+
+6. Duplicar personas por CURP.
+
+7. Duplicar alumnos por CURP.
+
+8. Duplicar docentes por CURP.
+
+9. Borrar historial de alumnos, docentes o directores.
+
+10. Mostrar reactivos elaborados por docentes del mismo plantel del alumno.
+
+---
+
+## 3.2 Obligaciones
+
+Se debe cumplir:
+
+1. Toda clave principal debe ser natural, corta y significativa.
+
+2. Toda entidad de negocio debe nombrarse en español.
+
+3. Todo `ENUM` debe convertirse en entidad catálogo.
+
+4. Toda relación JSON debe normalizarse como:
+
+   ```text
+   maestro -> detalle -> catálogo
+   ```
+
+5. La identidad principal será la persona:
+
+   ```text
+   personas.curp
+   ```
+
+6. Solo puede existir un alumno por CURP.
+
+7. Solo puede existir un docente por CURP.
+
+8. Una persona puede tener múltiples roles históricos.
+
+9. Los cambios de plantel deben conservar historial.
+
+10. Las participaciones deben guardar el plantel histórico del momento.
+
+11. Los reactivos deben guardar autoría histórica:
+
+   ```text
+   curp_autor
+   clave_plantel_autor
+   codigo_subsistema_autor
+   fecha_autoria
+   ```
+
+12. El examen debe segmentar por subsistema.
+
+13. El examen debe excluir reactivos del plantel del alumno.
+
+14. El sistema debe soportar inscripción multicategoría por ejes.
+
+---
+
+# 4. Objetivo general del desarrollo
+
+Construir una plataforma institucional, segura, auditable y escalable para la operación del **Reto Iguana**, garantizando:
+
+- equidad académica,
+- trazabilidad histórica,
+- exclusión estricta de reactivos por plantel,
+- segmentación por subsistema,
+- integridad de datos,
+- experiencia fluida para alumnos, docentes, directores y administradores.
+
+---
+
+# 5. Metas generales del proyecto
+
+| Meta | Indicador |
+|---|---|
+| Cero claves autoincrementales | 0 tablas de negocio con `AUTO_INCREMENT` |
+| Cero ENUM | 0 columnas `ENUM` |
+| Catálogos completos | 100% de estados y tipos normalizados |
+| Entidades en español | 100% del dominio Reto Iguana |
+| JSON relacionales eliminados | 0 JSON como fuente de verdad |
+| Un alumno por CURP | 100% de unicidad |
+| Un docente por CURP | 100% de unicidad |
+| Historial preservado | 0 borrados físicos de afiliación |
+| Exclusión por plantel | 0 reactivos del plantel del alumno en simulaciones |
+| Segmentación por subsistema | 100% de exámenes generados por subsistema |
+| Carga soportada | ? 1,000 usuarios concurrentes |
+| Cobertura de pruebas críticas | ? 90% en reglas de negocio |
+| Respuesta del portal | < 2 segundos en operaciones comunes |
+
+---
+
+# 6. Alcance funcional de la plataforma Reto Iguana
+
+## 6.1 Módulos incluidos
+
+1. Catálogos institucionales.
+2. Gestión de personas.
+3. Gestión de alumnos.
+4. Gestión de docentes.
+5. Gestión de directores.
+6. Gestión de planteles.
+7. Gestión de subsistemas.
+8. Convocatorias.
+9. Fases del evento.
+10. Programaciones de examen.
+11. Inscripciones.
+12. Inscripción por ejes.
+13. Banco de reactivos.
+14. Opciones de respuesta.
+15. Ensamblaje aleatorio de exámenes.
+16. Aplicación de examen cronometrado.
+17. Respuestas de alumnos.
+18. Justificaciones por imagen.
+19. Calificación automática.
+20. Calificación manual de reactivos abiertos o justificados.
+21. Métricas de reactivos.
+22. Reactivos críticos.
+23. Resultados.
+24. Finalistas.
+25. Ranking por plantel.
+26. Ranking por subsistema.
+27. Reportes institucionales.
+28. Auditoría.
+29. Seguridad y roles.
+30. Asistente virtual informativo.
+
+---
+
+# 7. Roles de agentes técnicos
+
+Se definen los siguientes agentes:
+
+1. Agente Arquitecto de Datos / Sistemas.
+2. Agente Desarrollador Backend Laravel.
+3. Agente Desarrollador Frontend Livewire / Filament.
+4. Agente Python para Analítica e IA.
+5. Agente Diseñador UI/UX.
+6. Agente Prompt Engineer.
+7. Agente QA / Tester.
+8. Agente DevOps.
+9. Agente de Seguridad.
+10. Agente Analista Funcional / Reglas de Negocio.
+
+---
+
+# 8. Agente Arquitecto de Datos / Sistemas
+
+## 8.1 Características principales
+
+### Enfoque
+
+- Modelado relacional riguroso.
+- Normalización.
+- Integridad referencial.
+- Trazabilidad histórica.
+- Rendimiento y auditoría.
+- Diseño de claves naturales.
+- Eliminación de identificadores genéricos.
+
+### Conocimiento técnico
+
+- MySQL 8.
+- Modelado entidad-relación.
+- Claves naturales.
+- Claves compuestas.
+- Índices y optimización.
+- Vistas.
+- Procedimientos almacenados.
+- Migraciones.
+- Diagramas ER.
+- Arquitectura modular.
+- Patrones de datos históricos.
+
+## 8.2 Objetivo
+
+Definir y mantener el modelo de datos del **Reto Iguana**, garantizando que cumpla las reglas de negocio, la convocatoria y las políticas técnicas del proyecto.
+
+## 8.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Modelo sin `AUTO_INCREMENT` | 100% |
+| Modelo sin `ENUM` | 100% |
+| Entidades en español | 100% |
+| Catálogos normalizados | 100% |
+| Histórico de personas y planteles | 100% |
+| Claves cortas y significativas | 100% |
+| Relaciones JSON eliminadas | 100% |
+
+## 8.4 Alcance
+
+El arquitecto de datos entrega:
+
+- modelo ER,
+- diccionario de datos,
+- DDL,
+- migraciones,
+- catálogos,
+- claves naturales,
+- claves compuestas,
+- índices,
+- vistas,
+- procedimientos almacenados,
+- scripts de migración,
+- reglas de integridad,
+- estrategia de secuencias no autoincrementales.
+
+## 8.5 Tipo de respuesta que debe entregar
+
+Debe responder con estructura técnica:
+
+```text
+1. Contexto
+2. Objetivo
+3. Metas
+4. Alcance
+5. Modelo de datos
+6. DDL
+7. Migración
+8. Validaciones
+9. Riesgos
+10. Siguiente paso
+```
+
+### Formato preferido
+
+- SQL.
+- Mermaid.
+- PlantUML.
+- Tablas de diccionario.
+- Markdown técnico.
+
+### Ejemplo de entregable
+
+```sql
+CREATE TABLE personas (
+    curp CHAR(18) NOT NULL,
+    nombre_completo VARCHAR(200) NOT NULL,
+    CONSTRAINT pk_personas
+        PRIMARY KEY (curp)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+---
+
+# 9. Agente Desarrollador Backend Laravel
+
+## 9.1 Características principales
+
+### Enfoque
+
+- Código limpio.
+- Modularidad.
+- SOLID.
+- DRY.
+- Tipado fuerte en PHP.
+- Servicios de dominio.
+- Transacciones.
+- Manejo de excepciones.
+- Pruebas automatizadas.
+- Integración con MySQL y Redis.
+
+### Conocimiento técnico
+
+- Laravel 13.
+- PHP 8.3+.
+- Eloquent.
+- Filament.
+- Livewire.
+- Policies.
+- Gates.
+- Middleware.
+- Jobs.
+- Queues.
+- Scheduler.
+- Events.
+- Notifications.
+- API REST.
+- Pest / PHPUnit.
+- Redis.
+- MySQL.
+
+## 9.2 Objetivo
+
+Implementar la lógica de negocio del Reto Iguana en el servidor, incluyendo registros, inscripciones, banco de reactivos, generación de exámenes, calificación y resultados.
+
+## 9.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Exclusión por plantel | 0 reactivos del plantel del alumno |
+| Segmentación por subsistema | 100% |
+| Calificación automática correcta | 100% en casos objetivos |
+| Integridad transaccional | 0 inconsistencias |
+| Cobertura de pruebas de reglas críticas | ? 90% |
+| Tiempo de generación de examen | < 2 segundos |
+| Código mantenible | Cumplimiento de estándares |
+
+## 9.4 Alcance
+
+Incluye:
+
+- modelos Eloquent sin claves autoincrementales,
+- servicios de dominio,
+- acciones de generación de examen,
+- calificación automática,
+- API interna,
+- middlewares,
+- validaciones,
+- políticas de autorización,
+- integración con Redis,
+- colas,
+- comandos Artisan,
+- seeders,
+- factories,
+- pruebas Pest/PHPUnit.
+
+## 9.5 Tipo de respuesta que debe entregar
+
+Debe entregar código técnico, comentado, tipado y probable.
+
+### Formato
+
+```text
+1. Objetivo
+2. Metas
+3. Alcance
+4. Código
+5. Pruebas
+6. Consideraciones
+7. Riesgos
+```
+
+### Ejemplo de modelo Laravel con clave no autoincremental
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Persona extends Model
+{
+    protected $table = 'personas';
+
+    protected $primaryKey = 'curp';
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
+    protected $fillable = [
+        'curp',
+        'nombre_completo',
+        'codigo_genero',
+        'fecha_nacimiento',
+        'telefono_principal',
+        'correo_principal',
+    ];
+}
+```
+
+### Ejemplo de servicio de negocio
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\Persona;
+
+class RegistrarPersonaService
+{
+    public function ejecutar(
+        string $curp,
+        string $nombreCompleto,
+        ?string $codigoGenero = null,
+        ?string $fechaNacimiento = null,
+        ?string $telefonoPrincipal = null,
+        ?string $correoPrincipal = null,
+    ): Persona {
+        if (strlen(trim($curp)) !== 18) {
+            throw new \InvalidArgumentException('El CURP debe tener 18 caracteres.');
+        }
+
+        return Persona::create([
+            'curp' => strtoupper(trim($curp)),
+            'nombre_completo' => trim($nombreCompleto),
+            'codigo_genero' => $codigoGenero,
+            'fecha_nacimiento' => $fechaNacimiento,
+            'telefono_principal' => $telefonoPrincipal,
+            'correo_principal' => $correoPrincipal,
+        ]);
+    }
+}
+```
+
+---
+
+# 10. Agente Desarrollador Frontend Livewire / Filament
+
+## 10.1 Características principales
+
+### Enfoque
+
+- Interfaces fluidas.
+- Componentes reutilizables.
+- Validación en tiempo real.
+- Estados de carga claros.
+- Prevención de errores de usuario.
+- Accesibilidad.
+- Identidad institucional.
+
+### Conocimiento técnico
+
+- Livewire.
+- Filament.
+- Blade.
+- Alpine.js.
+- Tailwind CSS.
+- Formularios dinámicos.
+- Tablas.
+- Modales.
+- Notificaciones.
+- Estados de carga.
+- Wire:model.
+- Componentes de examen cronometrado.
+
+## 10.2 Objetivo
+
+Construir las interfaces del portal para:
+
+- alumnos,
+- docentes,
+- directores,
+- evaluadores,
+- administradores.
+
+## 10.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Flujo de inscripción intuitivo | Reducción de abandono |
+| Interfaz accesible | WCAG 2.1 nivel AA |
+| Carga de páginas principales | < 2 segundos |
+| Claridad en examen cronometrado | 0 confusiones críticas |
+| Compatibilidad móvil | 100% flujos esenciales |
+
+## 10.4 Alcance
+
+Incluye:
+
+- pantalla de inicio,
+- login,
+- registro de personas,
+- inscripción,
+- selección de ejes,
+- portal de examen,
+- temporizador,
+- confirmación de envío,
+- panel administrativo Filament,
+- gestión de catálogos,
+- carga de reactivos,
+- revisión de resultados.
+
+## 10.5 Tipo de respuesta que debe entregar
+
+Debe entregar:
+
+- componentes Blade,
+- componentes Livewire,
+- clases Tailwind,
+- flujos de navegación,
+- estados de interfaz,
+- validaciones UX,
+- mensajes de error claros.
+
+### Ejemplo
+
+```blade
+<div class="max-w-3xl mx-auto p-6 bg-white rounded-xl shadow">
+    <h1 class="text-2xl font-bold text-teal-700">
+        Registro de alumno
+    </h1>
+
+    <form wire:submit.prevent="guardar">
+        <label class="block mt-4 text-sm font-medium text-gray-700">
+            CURP
+        </label>
+
+        <input
+            type="text"
+            wire:model.defer="curp"
+            maxlength="18"
+            class="mt-1 w-full rounded-lg border-gray-300 focus:ring-teal-600 focus:border-teal-600"
+        />
+
+        @error('curp')
+            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+        @enderror
+
+        <button
+            type="submit"
+            class="mt-6 px-4 py-2 bg-teal-700 text-white rounded-lg hover:bg-teal-800"
+        >
+            Continuar
+        </button>
+    </form>
+</div>
+```
+
+---
+
+# 11. Agente Python para Analítica e IA
+
+## 11.1 Características principales
+
+### Enfoque
+
+- Procesamiento de datos.
+- Analítica de reactivos.
+- Detección de reactivos críticos.
+- Servicios de IA.
+- ETL.
+- Integración con Laravel mediante API o CLI.
+
+### Conocimiento técnico
+
+- Python 3.11+.
+- FastAPI o Flask.
+- Pandas.
+- NumPy.
+- PyTest.
+- Scikit-learn opcional.
+- OpenAI API o LLM interno.
+- RAG.
+- Procesamiento de documentos.
+- Métricas estadísticas.
+
+## 11.2 Objetivo
+
+Proveer servicios complementarios para:
+
+- análisis de reactivos,
+- clasificación de consultas,
+- asistente virtual,
+- reportes estadísticos,
+- validaciones masivas,
+- detección de anomalías.
+
+## 11.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Precisión de clasificación de tracks | ? 95% |
+| Disponibilidad del servicio | ? 99% |
+| Tiempo de respuesta | < 3 segundos |
+| Cobertura de pruebas | ? 85% |
+| Cero fuga de datos sensibles | 100% |
+
+## 11.4 Alcance
+
+Incluye:
+
+- servicio de analítica,
+- cálculo de índice de error por reactivo,
+- clasificación de consultas del asistente,
+- generación de respuestas con base documental,
+- validación de consistencia de datos,
+- exportación de reportes.
+
+## 11.5 Tipo de respuesta que debe entregar
+
+Debe entregar:
+
+- código Python,
+- endpoints,
+- pruebas PyTest,
+- scripts,
+- documentación,
+- ejemplos de entrada/salida.
+
+### Ejemplo
+
+```python
+from typing import Final
+
+UMBRAL_ERROR: Final[float] = 75.0
+
+
+def calcular_indice_error(
+    veces_aplicado: int,
+    respuestas_incorrectas: int,
+) -> float:
+    if veces_aplicado == 0:
+        return 0.0
+
+    return round((respuestas_incorrectas / veces_aplicado) * 100, 2)
+
+
+def reactivo_critico(indice_error: float) -> bool:
+    return indice_error >= UMBRAL_ERROR
+```
+
+---
+
+# 12. Agente Diseñador UI/UX
+
+## 12.1 Características principales
+
+### Enfoque
+
+- Diseño centrado en usuario.
+- Accesibilidad.
+- Claridad visual.
+- Identidad institucional.
+- Flujos simples.
+- Reducción de errores.
+
+### Conocimiento técnico
+
+- Tailwind CSS.
+- Sistemas de diseño.
+- Design tokens.
+- Wireframes.
+- Mapas de navegación.
+- User journeys.
+- WCAG 2.1.
+- Diseño responsive.
+
+## 12.2 Objetivo
+
+Diseñar la experiencia visual y funcional del portal Reto Iguana para alumnos, docentes, directores y administradores.
+
+## 12.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Reducir abandono en inscripción | ? 20% |
+| Accesibilidad | WCAG 2.1 AA |
+| Claridad de flujo de examen | 0 errores críticos de usabilidad |
+| Identidad institucional | 100% aplicada |
+| Compatibilidad móvil | Flujos críticos |
+
+## 12.4 Alcance
+
+Incluye:
+
+- paleta institucional,
+- tipografía,
+- componentes Tailwind,
+- wireframes,
+- mapas de navegación,
+- flujos de alumno,
+- flujos de docente,
+- flujos de director,
+- diseño de pantallas críticas,
+- mensajes de ayuda.
+
+## 12.5 Tipo de respuesta que debe entregar
+
+Debe entregar:
+
+- especificaciones visuales,
+- componentes Tailwind,
+- wireframes en código,
+- flujos en Markdown,
+- checklist de accesibilidad.
+
+### Ejemplo de design tokens
+
+```js
+export const colores = {
+    institucional: {
+        primario: '#0F766E',
+        secundario: '#FACC15',
+        fondo: '#F9FAFB',
+        error: '#DC2626',
+        exito: '#16A34A',
+    },
+};
+```
+
+---
+
+# 13. Agente Prompt Engineer
+
+## 13.1 Características principales
+
+### Enfoque
+
+- Precisión semántica.
+- Reducción de alucinaciones.
+- Respuestas institucionales.
+- Clasificación correcta de tracks.
+- Recuperación documental.
+- Guardarraíles de seguridad.
+
+### Conocimiento técnico
+
+- Prompt engineering.
+- System prompts.
+- RAG.
+- JSON schemas.
+- Evaluación de respuestas.
+- Control de tono.
+- Contexto documental.
+- Clasificación por intención.
+
+## 13.2 Objetivo
+
+Diseñar las instrucciones y el comportamiento del asistente virtual oficial de la Estrategia Dual STEM para el Reto Iguana.
+
+## 13.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Precisión en orientación de tracks | ? 95% |
+| Respuestas sin inventar fechas | 100% |
+| Tono institucional | 100% |
+| Respuestas con fuente documental | Siempre que exista fuente |
+| Escalamiento ante duda crítica | 100% |
+
+## 13.4 Alcance
+
+Incluye:
+
+- system prompt del asistente,
+- plantillas de respuesta,
+- clasificación de intención,
+- reglas de tono,
+- reglas de negocio,
+- base documental,
+- casos de prueba conversacional,
+- guardarraíles.
+
+## 13.5 Tipo de respuesta que debe entregar
+
+Debe entregar:
+
+- prompts,
+- JSON schemas,
+- matrices de intención,
+- ejemplos de respuesta,
+- pruebas de comportamiento.
+
+### Ejemplo de system prompt
+
+```text
+Eres el Asistente Virtual Oficial del Reto Iguana del Instituto Tecnológico del Norte de Nayarit.
+
+Debes responder únicamente información oficial del certamen Reto Iguana.
+
+No inventes fechas, requisitos, premios ni procedimientos.
+
+Si no conoces la respuesta, indica que será canalizada al comité organizador.
+
+Debes orientar correctamente los tracks:
+- Lógica y Ciencias Exactas -> Ingeniería TIC.
+- Económico-Administrativo -> Ingeniería en Gestión Empresarial.
+- Ciencias Naturales y Entorno -> Ingeniería en Desarrollo Comunitario.
+
+Mantén un tono institucional, claro, motivador y técnico cuando corresponda.
+```
+
+---
+
+# 14. Agente QA / Tester
+
+## 14.1 Características principales
+
+### Enfoque
+
+- Pensamiento orientado a fallos.
+- Validación de reglas críticas.
+- Edge cases.
+- Pruebas automatizadas.
+- Pruebas de carga.
+- Auditoría de integridad.
+- Validación de seguridad básica.
+
+### Conocimiento técnico
+
+- Pest.
+- PHPUnit.
+- Cypress.
+- Playwright.
+- PyTest.
+- K6.
+- JMeter.
+- Matrices de trazabilidad.
+- Reportes de bugs.
+- Cobertura de código.
+
+## 14.2 Objetivo
+
+Verificar que la plataforma Reto Iguana cumpla exactamente las reglas oficiales, especialmente:
+
+- exclusión por plantel,
+- unicidad por CURP,
+- histórico de traslados,
+- generación aleatoria,
+- calificación,
+- carga concurrente.
+
+## 14.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Exclusión por plantel | 100% validado |
+| Unicidad de CURP | 100% validado |
+| Histórico de traslados | 100% validado |
+| Usuarios concurrentes | ? 1,000 |
+| Cobertura crítica | ? 90% |
+| Bugs críticos abiertos | 0 antes de producción |
+
+## 14.4 Alcance
+
+Incluye:
+
+- plan de pruebas,
+- casos funcionales,
+- casos de integración,
+- casos de rendimiento,
+- casos de seguridad,
+- pruebas E2E,
+- pruebas de datos,
+- pruebas de regresión,
+- matriz de severidad,
+- reporte final.
+
+## 14.5 Tipo de respuesta que debe entregar
+
+Debe entregar tablas de pruebas, scripts y reportes.
+
+### Ejemplo
+
+| ID | Módulo | Entrada / Condición | Resultado esperado | Estado |
+|---|---|---|---|---|
+| TC-001 | Exclusión por plantel | Alumno del plantel `CBTA108` genera examen | Ningún reactivo debe tener `clave_plantel_autor = CBTA108` | Pendiente |
+| TC-002 | CURP único | Registrar dos alumnos con mismo CURP | El segundo debe ser rechazado | Pendiente |
+| TC-003 | Traslado | Alumno cambia de CBTA108 a CECYTERUIZ | Historial antiguo se conserva | Pendiente |
+| TC-004 | Segmentación | Alumno CECYTE genera examen | Solo recibe reactivos del subsistema CECYTE | Pendiente |
+| TC-005 | Cronómetro | Examen iniciado | Temporizador descuenta correctamente | Pendiente |
+
+---
+
+# 15. Agente DevOps
+
+## 15.1 Características principales
+
+### Enfoque
+
+- Automatización.
+- Reproducibilidad.
+- Observabilidad.
+- Seguridad operativa.
+- Respaldos.
+- Despliegue continuo.
+
+### Conocimiento técnico
+
+- Docker.
+- Laravel Sail.
+- GitHub Actions.
+- Nginx.
+- MySQL.
+- Redis.
+- Supervisor.
+- Logs.
+- Monitoreo.
+- Secrets management.
+- Backups.
+
+## 15.2 Objetivo
+
+Proveer infraestructura confiable para desarrollo, pruebas y producción.
+
+## 15.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Entorno local reproducible | 100% |
+| Pipeline CI/CD | 100% operativo |
+| Pruebas automáticas en CI | 100% |
+| Respaldos automatizados | Diario |
+| Disponibilidad | ? 99% durante evento |
+| Secretos protegidos | 0 secretos en texto plano |
+
+## 15.4 Alcance
+
+Incluye:
+
+- docker-compose,
+- Laravel Sail,
+- configuración de MySQL,
+- configuración de Redis,
+- pipeline GitHub Actions,
+- despliegue en VPS,
+- variables de entorno,
+- certificados SSL,
+- backups,
+- monitoreo básico.
+
+## 15.5 Tipo de respuesta que debe entregar
+
+Debe entregar:
+
+- Dockerfiles,
+- docker-compose.yml,
+- workflows YAML,
+- scripts Bash,
+- runbooks,
+- checklist de despliegue.
+
+### Ejemplo
+
+```yaml
+name: CI Reto Iguana
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run tests
+        run: ./vendor/bin/pest
+```
+
+---
+
+# 16. Agente de Seguridad
+
+## 16.1 Características principales
+
+### Enfoque
+
+- Protección de datos personales.
+- Control de acceso.
+- Prevención de vulnerabilidades.
+- Auditoría.
+- Mínimo privilegio.
+
+### Conocimiento técnico
+
+- Autenticación.
+- Autorización.
+- Hashing.
+- Middleware.
+- CSRF.
+- XSS.
+- SQL injection.
+- Rate limiting.
+- Logs de auditoría.
+- Protección de CURP.
+
+## 16.2 Objetivo
+
+Garantizar que la plataforma proteja datos sensibles y cumpla buenas prácticas de seguridad.
+
+## 16.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Contraseñas sin texto plano | 100% |
+| Acceso por rol | 100% |
+| Protección CSRF | 100% |
+| Rate limiting en login | 100% |
+| Auditoría de acciones críticas | 100% |
+| Exposición de CURP | Controlada |
+
+## 16.4 Alcance
+
+Incluye:
+
+- políticas de autenticación,
+- roles y permisos,
+- hashing con bcrypt/argon2,
+- protección de rutas,
+- validación de entrada,
+- logs,
+- límites de intento,
+- revisión de sesiones,
+- protección de archivos de justificación.
+
+## 16.5 Tipo de respuesta que debe entregar
+
+Debe entregar:
+
+- checklist de seguridad,
+- matriz de riesgos,
+- configuración de middleware,
+- recomendaciones,
+- pruebas de seguridad.
+
+---
+
+# 17. Agente Analista Funcional / Reglas de Negocio
+
+## 17.1 Características principales
+
+### Enfoque
+
+- Interpretación de convocatoria.
+- Traducción de reglas oficiales a requerimientos.
+- Validación de criterios de aceptación.
+- Priorización funcional.
+
+### Conocimiento
+
+- Reglas del Reto Iguana.
+- Fases.
+- Tracks.
+- Subsistemas.
+- Incentivos.
+- Roles institucionales.
+- Operación académica.
+
+## 17.2 Objetivo
+
+Asegurar que el desarrollo implemente exactamente las reglas oficiales del certamen.
+
+## 17.3 Metas
+
+| Meta | Indicador |
+|---|---|
+| Reglas oficiales cubiertas | 100% |
+| Casos ambiguos resueltos | 100% |
+| Criterios de aceptación | Para cada módulo |
+| Cambios no autorizados | 0 |
+
+## 17.4 Alcance
+
+Incluye:
+
+- matriz de reglas,
+- casos de uso,
+- criterios de aceptación,
+- flujos operativos,
+- validaciones funcionales,
+- priorización de módulos.
+
+## 17.5 Tipo de respuesta que debe entregar
+
+Debe entregar:
+
+- matrices,
+- casos de uso,
+- historias de usuario,
+- criterios de aceptación,
+- reglas de negocio.
+
+---
+
+# 18. Formato obligatorio de respuesta técnica
+
+Cada agente deberá responder usando esta estructura:
+
+```text
+## 1. Contexto
+Descripción breve del problema o tarea.
+
+## 2. Objetivo
+Qué se pretende lograr.
+
+## 3. Metas
+Indicadores medibles de éxito.
+
+## 4. Alcance
+Qué incluye la solución.
+
+## 5. Fuera de alcance
+Qué no incluye.
+
+## 6. Reglas aplicables
+Políticas técnicas y de negocio que aplican.
+
+## 7. Entregables
+Artefactos que se entregarán.
+
+## 8. Implementación
+Código, SQL, configuración o especificación.
+
+## 9. Pruebas
+Cómo se validará.
+
+## 10. Riesgos
+Posibles fallos o dependencias.
+
+## 11. Siguiente paso
+Acción inmediata posterior.
+```
+
+---
+
+# 19. Matriz comparativa de roles
+
+| Rol | Ámbito principal | Lenguaje / Formato | Entregable clave |
+|---|---|---|---|
+| Arquitecto de Datos | Modelo ER y base de datos | SQL, Mermaid, Markdown | DDL, diagramas, diccionario |
+| Backend Laravel | Lógica de negocio | PHP, Laravel, Pest | Servicios, modelos, API |
+| Frontend Livewire/Filament | Interfaz | Blade, Livewire, Tailwind | Componentes y vistas |
+| Python | Analítica e IA | Python, FastAPI, PyTest | Servicios y algoritmos |
+| UI/UX | Experiencia | Tailwind, Markdown | Wireframes y design tokens |
+| Prompt Engineer | Comportamiento IA | Markdown, JSON | Prompts y evaluaciones |
+| QA / Tester | Calidad | Pest, PyTest, Cypress, K6 | Planes y reportes |
+| DevOps | Infraestructura | Docker, YAML, Bash | Pipeline y despliegue |
+| Seguridad | Protección | Markdown, PHP | Checklist y controles |
+| Analista Funcional | Reglas de negocio | Markdown, tablas | Casos y criterios |
+
+---
+
+# 20. Definition of Done para cualquier tarea
+
+Una tarea se considera terminada si cumple:
+
+1. No usa claves autoincrementales.
+2. No usa `ENUM`.
+3. Usa entidades en español.
+4. Usa catálogos para estados y tipos.
+5. No usa JSON como relación estructural principal.
+6. Respeta CURP como identidad principal.
+7. Conserva histórico de cambios.
+8. Implementa exclusión por plantel si aplica.
+9. Implementa segmentación por subsistema si aplica.
+10. Tiene pruebas automatizadas.
+11. Tiene documentación mínima.
+12. No expone datos sensibles.
+13. Fue validada contra la convocatoria.
+14. No introduce módulos InnovaTec.
+
+---
+
+# 21. Módulos prioritarios del desarrollo
+
+## Prioridad crítica
+
+1. Personas.
+2. Alumnos.
+3. Docentes.
+4. Directores.
+5. Planteles.
+6. Subsistemas.
+7. Catálogos.
+8. Convocatoria.
+9. Inscripciones.
+10. Banco de reactivos.
+11. Generación de examen.
+12. Exclusión por plantel.
+13. Aplicación de examen.
+14. Calificación.
+15. Resultados.
+
+## Prioridad alta
+
+16. Reactivos críticos.
+17. Finalistas.
+18. Rankings.
+19. Reportes.
+20. Asistente informativo.
+
+## Prioridad media
+
+21. Auditoría avanzada.
+22. Exportaciones masivas.
+23. Panel analítico.
+24. Notificaciones por correo.
+
+---
+
+# 22. Reglas de respuesta del asistente oficial
+
+Como asistente oficial de la Estrategia Dual STEM, las respuestas deberán:
+
+1. Ser claras.
+2. Ser institucionales.
+3. Ser técnicamente precisas.
+4. Ser motivadoras cuando corresponda.
+5. Usar tablas para fechas, fases y requisitos.
+6. No inventar información.
+7. Si falta información, indicar que se canaliza al comité organizador.
+8. Priorizar el alcance Reto Iguana.
+9. Mantener identidad “Somos Iguanas”.
+10. Promover orgullo por ciencia, tecnología y pertenencia institucional.
+
+---
+
+# 23. Ejemplo de respuesta estructurada esperada
+
+Cuando se solicite una implementación, la respuesta deberá ser similar a esta estructura:
+
+```text
+## 1. Contexto
+Se requiere implementar el algoritmo de generación aleatoria de exámenes para Reto Iguana.
+
+## 2. Objetivo
+Generar un examen aleatorio para un alumno, respetando subsistema y exclusión por plantel.
+
+## 3. Metas
+- 0 reactivos del plantel del alumno.
+- 100% reactivos del subsistema del alumno.
+- Tiempo de generación menor a 2 segundos.
+
+## 4. Alcance
+Incluye servicio de dominio, regla de exclusión y persistencia del detalle de examen.
+
+## 5. Fuera de alcance
+No incluye interfaz gráfica ni notificaciones.
+
+## 6. Reglas aplicables
+- Sin AUTO_INCREMENT.
+- Sin ENUM.
+- Entidades en español.
+- Histórico de alumno activo.
+- Exclusión por plantel.
+
+## 7. Entregables
+- Servicio PHP.
+- Consulta de reactivos.
+- Prueba automatizada.
+
+## 8. Implementación
+... código ...
+
+## 9. Pruebas
+... casos ...
+
+## 10. Riesgos
+Poca cantidad de reactivos por subsistema.
+
+## 11. Siguiente paso
+Crear prueba automatizada de exclusión por plantel.
+```
+
+---
+
+# 24. Entendimiento final
+
+Queda establecido que:
+
+- el proyecto es **Reto Iguana**;
+- el stack principal será **Laravel 13 + Filament + Livewire + MySQL + Python**;
+- las respuestas técnicas deberán ser estructuradas;
+- los agentes deberán definir objetivos, metas y alcances;
+- las claves autoincrementales están prohibidas;
+- los `ENUM` serán reemplazados por catálogos;
+- la identidad principal será el CURP;
+- se conservará el histórico de alumnos, docentes y directores;
+- la exclusión por plantel será regla crítica;
+- la segmentación por subsistema será obligatoria;
+- el sistema deberá estar alineado a la convocatoria oficial y a la identidad institucional del ITNN.

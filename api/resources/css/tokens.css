@@ -1,0 +1,508 @@
+/*
+|--------------------------------------------------------------------------
+| TOKENS DE DISEÑO GLOBALES — Reto Iguana ITNN (PLA-041)
+|--------------------------------------------------------------------------
+| FUENTE ÚNICA DE VERDAD de la identidad visual de la plataforma.
+| Paleta oficial extraída del póster de la convocatoria (docs/Convocatoria_.png)
+| y de los acuerdos de diseño de los planes v17→v40.
+|
+| Reglas de uso:
+|   1. Las vistas Blade NUNCA deben declarar colores hexadecimales sueltos para
+|      la interfaz: deben consumir `var(--ri-*)` o las clases de
+|      `resources/css/themes/theme-default.css`.
+|   2. Este archivo se compila con Vite (app.css) y además se publica como
+|      `public/css/theme-default.css` mediante `php artisan retoiguana:publicar-tema`.
+|      Por eso la paleta literal vive en `:root` y `@theme inline` sólo la expone
+|      a Tailwind (utilidades `bg-marino-800`, `text-oro-400`, etc.).
+|   3. Las excepciones documentadas son `resources/views/emails/**` y
+|      `resources/views/exports/**` (CSS inline por compatibilidad de clientes de
+|      correo y PDF), que deben usar los mismos valores de esta paleta.
+|
+| Estructura: (1) paleta, (2) semánticos modo claro, (3) modo oscuro,
+|             (4) tipografía/radios/sombras, (5) mapeo Tailwind, (6) animaciones.
+*/
+
+/* =========================================================================
+   1. PALETA OFICIAL (escalas institucionales) — valores literales
+   ========================================================================= */
+:root {
+    /* Azul Rey — banner "RETO IGUANA 2027", cintas de sección */
+    --ri-rey-50: #eef4ff;
+    --ri-rey-100: #dce8ff;
+    --ri-rey-200: #b9d1ff;
+    --ri-rey-300: #86aeff;
+    --ri-rey-400: #4d82f7;
+    --ri-rey-500: #2563eb;
+    --ri-rey-600: #1a4fd6;
+    --ri-rey-700: #163fb0;
+    --ri-rey-800: #15358d;
+    --ri-rey-900: #142e6e;
+    --ri-rey-950: #0d1d47;
+
+    /* Azul Marino TecNM — navegación, fondos profundos, texto institucional */
+    --ri-marino-50: #eef3fb;
+    --ri-marino-100: #d5e0f2;
+    --ri-marino-200: #a9bee3;
+    --ri-marino-300: #7495cc;
+    --ri-marino-400: #456cb0;
+    --ri-marino-500: #2a4f94;
+    --ri-marino-600: #1e3c78;
+    --ri-marino-700: #172f61;
+    --ri-marino-800: #11244d;
+    --ri-marino-900: #0b1a3a;
+    --ri-marino-950: #060f24;
+
+    /* Naranja — cinta "Olimpiada del Conocimiento", numerales, alertas */
+    --ri-naranja-50: #fff5ed;
+    --ri-naranja-100: #ffe8d4;
+    --ri-naranja-200: #ffcca8;
+    --ri-naranja-300: #ffa870;
+    --ri-naranja-400: #ff8237;
+    --ri-naranja-500: #f7650f;
+    --ri-naranja-600: #e04e06;
+    --ri-naranja-700: #b93a08;
+    --ri-naranja-800: #932f0f;
+    --ri-naranja-900: #772910;
+    --ri-naranja-950: #401206;
+
+    /* Verde Iguana — mascota, Ciencias Naturales, confirmaciones */
+    --ri-iguana-50: #f2fbea;
+    --ri-iguana-100: #e1f5d0;
+    --ri-iguana-200: #c4eba4;
+    --ri-iguana-300: #9edc6e;
+    --ri-iguana-400: #7bcb43;
+    --ri-iguana-500: #5bb12a;
+    --ri-iguana-600: #458d1e;
+    --ri-iguana-700: #366c1b;
+    --ri-iguana-800: #2e561a;
+    --ri-iguana-900: #284a1a;
+    --ri-iguana-950: #122809;
+
+    /* Amarillo Oro — cresta de la iguana, CTA, premios */
+    --ri-oro-50: #fffbea;
+    --ri-oro-100: #fff3c4;
+    --ri-oro-200: #ffe787;
+    --ri-oro-300: #ffd848;
+    --ri-oro-400: #ffc81f;
+    --ri-oro-500: #f5ae06;
+    --ri-oro-600: #d98a02;
+    --ri-oro-700: #b46306;
+    --ri-oro-800: #924c0c;
+    --ri-oro-900: #783f0d;
+    --ri-oro-950: #452002;
+
+    /* Celeste — fondo del póster, superficies informativas */
+    --ri-cielo-50: #f2f8ff;
+    --ri-cielo-100: #e3f0ff;
+    --ri-cielo-200: #c6e1ff;
+    --ri-cielo-300: #99cbff;
+    --ri-cielo-400: #5faefc;
+    --ri-cielo-500: #3990f0;
+    --ri-cielo-600: #2473d6;
+    --ri-cielo-700: #1f5cad;
+    --ri-cielo-800: #1f4e8c;
+    --ri-cielo-900: #1f4373;
+    --ri-cielo-950: #162a4b;
+
+    /* =====================================================================
+       2. TOKENS SEMÁNTICOS — MODO CLARO (default)
+       Header, Sidebar y Content en blanco limpio (#FFFFFF); acentos
+       teal (#0f766e) y azul marino (#11244d); texto slate de alto contraste.
+       ===================================================================== */
+    --ri-primary: #11244d;              /* Azul marino institucional TecNM */
+    --ri-primary-light: #1b396a;        /* Azul institucional secundario     */
+    --ri-primary-dark: #080d1e;
+    --ri-primary-soft: #eef3fb;
+    --ri-accent: #0f766e;               /* Verde institucional (AGENTS.md)   */
+    --ri-accent-hover: #0d9488;
+    --ri-accent-soft: #f0fdfa;
+    --ri-gold: #facc15;                 /* Amarillo institucional (AGENTS.md) */
+    --ri-amber: #f59e0b;                /* Ámbar de estado / alerta          */
+    --ri-amber-soft: #fffbeb;
+    --ri-iguana: #458d1e;               /* Verde iguana (póster)             */
+    --ri-danger: #9d2449;               /* Guinda institucional              */
+    --ri-danger-soft: #fdf2f4;
+    --ri-success: #0f766e;
+    --ri-warning: #b45309;
+    --ri-info: #1f5cad;
+
+    /* Superficies y lienzo */
+    --ri-surface: #ffffff;
+    --ri-surface-muted: #f8fafc;
+    --ri-surface-subtle: #f1f5f9;
+    --ri-canvas: #f8fafc;
+    --ri-content-bg: #ffffff;
+    --ri-card-bg: #ffffff;
+    --ri-border: #e2e8f0;
+    --ri-border-subtle: #f1f5f9;
+    --ri-border-strong: #cbd5e1;
+
+    /* Texto (WCAG AA sobre superficies claras) */
+    --ri-text: #0f172a;
+    --ri-text-secondary: #334155;
+    --ri-text-muted: #475569;
+    --ri-text-soft: #64748b;
+    --ri-text-inverse: #ffffff;
+
+    /* Tintas semánticas de alto contraste e íconos (PLA-153) */
+    --ri-primary-ink: #11244d;
+    --ri-accent-ink: #0f766e;
+    --ri-danger-ink: #9d2449;
+    --ri-info-ink: #1f5cad;
+    --ri-link: #1f5cad;
+    --ri-icon-muted: #475569;
+    --ri-icon-strong: #0f172a;
+    --ri-modal-close-bg: #ffffff;
+    --ri-modal-close-fg: #475569;
+    --ri-modal-close-hover-bg: #f1f5f9;
+    --ri-modal-close-hover-fg: #0f172a;
+
+    /* Navegación institucional: franja de logos + barra de menú */
+    --ri-header-bg: #ffffff;
+    --ri-header-text: #0f172a;
+    --ri-header-border: #e2e8f0;
+    --ri-header-icon: #0f766e;
+    --ri-nav-bg: #11244d;               /* Barra de menú principal (azul marino) */
+    --ri-nav-text: #e2e8f0;
+    --ri-nav-text-active: #ffffff;
+    --ri-nav-accent: #facc15;           /* Íconos/indicadores de la barra */
+    --ri-nav-active-bg: rgba(255, 255, 255, 0.15);
+
+    --ri-sidebar-bg: #ffffff;
+    --ri-sidebar-border: #e2e8f0;
+    --ri-sidebar-divider: rgba(27, 57, 106, 0.12);
+    --ri-sidebar-text: #1e293b;
+    --ri-sidebar-text-muted: #64748b;
+    --ri-sidebar-category: #0f766e;
+    --ri-sidebar-icon: #0f766e;
+    --ri-sidebar-hover-bg: #f8fafc;
+    --ri-sidebar-hover-text: #0f172a;
+    --ri-sidebar-active-bg: #f0fdfa;
+    --ri-sidebar-active-text: #0f766e;
+    --ri-sidebar-active-border: #0f766e;
+
+    /* Tokens institucionales TecNM / ITNN (compatibilidad docs/main) */
+    --itnn-guinda: #611232;
+    --itnn-guinda-dark: #4a0d26;
+    --itnn-navy: #1b396a;
+    --itnn-navy-dark: #14294d;
+    --itnn-navy-deep: #0d1b33;
+    --itnn-gold: #bc955c;
+    --itnn-gold-light: #d8ba8d;
+
+    /* Aliases estándar ITNN / TecNM */
+    --color-primary: var(--ri-primary);
+    --color-secondary: var(--ri-primary-light);
+    --color-accent: var(--ri-accent);
+    --font-family-base: var(--ri-font-sans);
+    --border-radius-md: var(--radius-md);
+    --shadow-card: var(--shadow-natural);
+
+    /* Estados */
+    --ri-focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.18);
+    --ri-overlay: rgba(2, 6, 23, 0.55);
+
+    /* Tipografía oficial TecNM */
+    --ri-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ri-font-heading: 'Montserrat', system-ui, -apple-system, sans-serif;
+    --ri-font-display: 'Montserrat', 'Inter', system-ui, sans-serif;
+
+    /* Radios y sombras (estilo institucional sobrio, sin curvas pronunciadas) */
+    --radius-sm: 2px;
+    --radius-md: 4px;
+    --radius-lg: 6px;
+    --radius-xl: 8px;
+    --radius-2xl: 10px;
+    --radius-full: 9999px;
+    --radius-card: 4px;
+    --radius-button: 3px;
+    --radius-input: 3px;
+
+    --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.02);
+    --shadow-natural: 0 4px 20px rgba(0, 0, 0, 0.04);
+    --shadow-floating: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+    --shadow-auth: 0 16px 40px rgba(0, 0, 0, 0.08);
+
+    /* Sombras y radio del sistema de diseño del póster (aliases v17) */
+    --shadow-tarjeta: 0 1px 2px rgb(13 29 71 / 0.06), 0 8px 24px -12px rgb(13 29 71 / 0.18);
+    --shadow-elevada: 0 2px 4px rgb(13 29 71 / 0.08), 0 24px 48px -20px rgb(13 29 71 / 0.35);
+    --radius-tarjeta: 4px;
+
+    /* Tokens de Diseño Juvenil y Gamificación (PLA-092) */
+    --ri-gradient-juvenil: linear-gradient(135deg, #1b396a 0%, #0f766e 50%, #facc15 100%);
+    --ri-gradient-card-hover: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(15, 118, 110, 0.04) 100%);
+    --ri-glow-primary: 0 0 20px -3px rgba(15, 118, 110, 0.25);
+    --ri-glow-gold: 0 0 20px -3px rgba(250, 204, 21, 0.35);
+    --ri-radius-pill: 9999px;
+    --ri-radius-card: 1.25rem;
+    --ri-shadow-juvenil: 0 10px 25px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -2px rgba(15, 23, 42, 0.04);
+
+    /* Dimensiones de navegación (expandido más ancho para etiquetas completas) */
+    --sidebar-expanded-w: 296px;
+    --sidebar-collapsed-w: 70px;
+    --sidebar-actual-width: var(--sidebar-expanded-w);
+    --ri-topbar-h: 4rem;
+}
+
+/* =========================================================================
+   3. MODO OSCURO — Superficies oscuras coherentes y alto contraste WCAG AA
+   Evita colisiones de `dark:text-white` sobre tarjetas claras o texto oscuro
+   sobre fondos oscuros.
+   ========================================================================= */
+html.dark,
+body.dark,
+[data-theme="dark"] {
+    --ri-header-bg: #11244d;
+    --ri-header-text: #ffffff;
+    --ri-header-border: rgba(255, 255, 255, 0.12);
+    --ri-header-icon: #facc15;
+
+    --ri-sidebar-bg: #0d1b33;
+    --ri-sidebar-border: rgba(255, 255, 255, 0.1);
+    --ri-sidebar-divider: rgba(255, 255, 255, 0.1);
+    --ri-sidebar-text: #f8fafc;
+    --ri-sidebar-text-muted: #cbd5e1;
+    --ri-sidebar-category: #2dd4bf;
+    --ri-sidebar-icon: #2dd4bf;
+    --ri-sidebar-hover-bg: rgba(255, 255, 255, 0.08);
+    --ri-sidebar-hover-text: #ffffff;
+    --ri-sidebar-active-bg: rgba(15, 118, 110, 0.35);
+    --ri-sidebar-active-text: #ffffff;
+    --ri-sidebar-active-border: #facc15;
+
+    --ri-canvas: #0b1220;
+    --ri-content-bg: #0f172a;
+    --ri-surface: #1e293b;
+    --ri-surface-muted: #162032;
+    --ri-surface-subtle: #334155;
+    --ri-card-bg: #1e293b;
+    --ri-border: #334155;
+    --ri-border-subtle: #334155;
+    --ri-border-strong: #475569;
+
+    --ri-primary-soft: rgba(59, 130, 246, 0.18);
+    --ri-accent-soft: rgba(20, 184, 166, 0.18);
+    --ri-amber-soft: rgba(245, 158, 11, 0.18);
+    --ri-danger-soft: rgba(244, 63, 94, 0.16);
+
+    --ri-text: #f8fafc;
+    --ri-text-secondary: #e2e8f0;
+    --ri-text-muted: #cbd5e1;
+    --ri-text-soft: #94a3b8;
+    --ri-text-inverse: #ffffff;
+
+    /* Tintas semánticas WCAG AA calibradas sobre --ri-card-bg: #1e293b (PLA-153) */
+    --ri-primary-ink: #93c5fd;
+    --ri-accent-ink: #5eead4;
+    --ri-danger-ink: #fda4af;
+    --ri-info-ink: #93c5fd;
+    --ri-link: #93c5fd;
+    --ri-icon-muted: #cbd5e1;
+    --ri-icon-strong: #f8fafc;
+    --ri-modal-close-bg: #334155;
+    --ri-modal-close-fg: #f8fafc;
+    --ri-modal-close-hover-bg: #475569;
+    --ri-modal-close-hover-fg: #ffffff;
+
+    --shadow-natural: 0 4px 20px rgba(0, 0, 0, 0.28);
+    --shadow-floating: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    --shadow-auth: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* =========================================================================
+   4. ALIASES DE COMPATIBILIDAD (puente de transición, no usar en código nuevo)
+   Los planes v17→v40 usaron estos nombres; se mantienen apuntando a los
+   tokens canónicos para que ninguna vista existente pierda su tema.
+   ========================================================================= */
+:root {
+    --primary: var(--ri-primary);
+    --primary-light: var(--ri-primary-light);
+    --accent: var(--ri-accent);
+    --accent-hover: var(--ri-accent-hover);
+    --warning: var(--ri-amber);
+    --bg: var(--ri-canvas);
+    --card: var(--ri-card-bg);
+    --header-bg: var(--ri-header-bg);
+    --header-text: var(--ri-header-text);
+    --header-border: var(--ri-header-border);
+    --header-icon: var(--ri-header-icon);
+    --sidebar-bg: var(--ri-sidebar-bg);
+    --sidebar-border: var(--ri-sidebar-border);
+    --sidebar-text: var(--ri-sidebar-text);
+    --sidebar-text-muted: var(--ri-sidebar-text-muted);
+    --sidebar-category: var(--ri-sidebar-category);
+    --sidebar-icon: var(--ri-sidebar-icon);
+    --sidebar-hover-bg: var(--ri-sidebar-hover-bg);
+    --sidebar-hover-text: var(--ri-sidebar-hover-text);
+    --sidebar-active-bg: var(--ri-sidebar-active-bg);
+    --sidebar-active-text: var(--ri-sidebar-active-text);
+    --sidebar-active-border: var(--ri-sidebar-active-border);
+    --main-content-bg: var(--ri-content-bg);
+    --color-primary: var(--ri-primary);
+    --color-primary-light: var(--ri-primary-light);
+    --color-primary-dark: var(--ri-primary-dark);
+    --color-accent: var(--ri-accent);
+    --color-accent-hover: var(--ri-accent-hover);
+    --color-gold: var(--ri-gold);
+    --color-amber: var(--ri-amber);
+    --color-guinda: var(--ri-danger);
+    --color-bg: var(--ri-canvas);
+    --color-bg-canvas: var(--ri-canvas);
+    --color-card: var(--ri-card-bg);
+    --color-card-border: rgba(226, 232, 240, 0.85);
+    --color-border: var(--ri-border);
+    --color-border-subtle: var(--ri-border-subtle);
+    --color-text: var(--ri-text);
+    --color-text-sec: var(--ri-text-secondary);
+    --color-text-muted: var(--ri-text-soft);
+    --color-text-inverse: var(--ri-text-inverse);
+    --font-sans: var(--ri-font-sans);
+    --font-heading: var(--ri-font-heading);
+    --font-display: var(--ri-font-display);
+
+    /* Variables de la paleta dinámica de la convocatoria activa
+       (partials/estilos-paleta-convocatoria.blade.php) */
+    --color-primario: var(--ri-primary);
+    --color-secundario: var(--ri-primary-light);
+    --color-acento: var(--ri-accent);
+    --color-acento-hover: var(--ri-accent-hover);
+    --color-resalte: var(--ri-amber);
+    --color-fondo: var(--ri-canvas);
+    --color-superficie: var(--ri-surface);
+    --color-texto: var(--ri-text);
+    --color-sidebar: var(--ri-sidebar-bg);
+}
+
+/* =========================================================================
+   5. MAPEO TAILWIND v4 — expone la paleta oficial como utilidades
+   (`bg-marino-800`, `text-oro-400`, `border-rey-600`, ...).
+   noqa: @theme inline evita duplicar valores; las utilidades referencian
+   las variables de :root declaradas arriba.
+   ========================================================================= */
+@theme inline {
+    --font-sans: var(--ri-font-sans);
+    --font-heading: var(--ri-font-heading);
+    --font-display: var(--ri-font-display);
+    --font-montserrat: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+
+    --color-rey-50: var(--ri-rey-50);
+    --color-rey-100: var(--ri-rey-100);
+    --color-rey-200: var(--ri-rey-200);
+    --color-rey-300: var(--ri-rey-300);
+    --color-rey-400: var(--ri-rey-400);
+    --color-rey-500: var(--ri-rey-500);
+    --color-rey-600: var(--ri-rey-600);
+    --color-rey-700: var(--ri-rey-700);
+    --color-rey-800: var(--ri-rey-800);
+    --color-rey-900: var(--ri-rey-900);
+    --color-rey-950: var(--ri-rey-950);
+
+    --color-marino-50: var(--ri-marino-50);
+    --color-marino-100: var(--ri-marino-100);
+    --color-marino-200: var(--ri-marino-200);
+    --color-marino-300: var(--ri-marino-300);
+    --color-marino-400: var(--ri-marino-400);
+    --color-marino-500: var(--ri-marino-500);
+    --color-marino-600: var(--ri-marino-600);
+    --color-marino-700: var(--ri-marino-700);
+    --color-marino-800: var(--ri-marino-800);
+    --color-marino-900: var(--ri-marino-900);
+    --color-marino-950: var(--ri-marino-950);
+
+    --color-naranja-50: var(--ri-naranja-50);
+    --color-naranja-100: var(--ri-naranja-100);
+    --color-naranja-200: var(--ri-naranja-200);
+    --color-naranja-300: var(--ri-naranja-300);
+    --color-naranja-400: var(--ri-naranja-400);
+    --color-naranja-500: var(--ri-naranja-500);
+    --color-naranja-600: var(--ri-naranja-600);
+    --color-naranja-700: var(--ri-naranja-700);
+    --color-naranja-800: var(--ri-naranja-800);
+    --color-naranja-900: var(--ri-naranja-900);
+    --color-naranja-950: var(--ri-naranja-950);
+
+    --color-iguana-50: var(--ri-iguana-50);
+    --color-iguana-100: var(--ri-iguana-100);
+    --color-iguana-200: var(--ri-iguana-200);
+    --color-iguana-300: var(--ri-iguana-300);
+    --color-iguana-400: var(--ri-iguana-400);
+    --color-iguana-500: var(--ri-iguana-500);
+    --color-iguana-600: var(--ri-iguana-600);
+    --color-iguana-700: var(--ri-iguana-700);
+    --color-iguana-800: var(--ri-iguana-800);
+    --color-iguana-900: var(--ri-iguana-900);
+    --color-iguana-950: var(--ri-iguana-950);
+
+    --color-oro-50: var(--ri-oro-50);
+    --color-oro-100: var(--ri-oro-100);
+    --color-oro-200: var(--ri-oro-200);
+    --color-oro-300: var(--ri-oro-300);
+    --color-oro-400: var(--ri-oro-400);
+    --color-oro-500: var(--ri-oro-500);
+    --color-oro-600: var(--ri-oro-600);
+    --color-oro-700: var(--ri-oro-700);
+    --color-oro-800: var(--ri-oro-800);
+    --color-oro-900: var(--ri-oro-900);
+    --color-oro-950: var(--ri-oro-950);
+
+    --color-cielo-50: var(--ri-cielo-50);
+    --color-cielo-100: var(--ri-cielo-100);
+    --color-cielo-200: var(--ri-cielo-200);
+    --color-cielo-300: var(--ri-cielo-300);
+    --color-cielo-400: var(--ri-cielo-400);
+    --color-cielo-500: var(--ri-cielo-500);
+    --color-cielo-600: var(--ri-cielo-600);
+    --color-cielo-700: var(--ri-cielo-700);
+    --color-cielo-800: var(--ri-cielo-800);
+    --color-cielo-900: var(--ri-cielo-900);
+    --color-cielo-950: var(--ri-cielo-950);
+
+    /* Alias semánticos expuestos a Tailwind (compatibilidad v17→v40) */
+    --font-lema: 'Montserrat', sans-serif;
+
+    --color-ri-primary: var(--ri-primary);
+    --color-ri-accent: var(--ri-accent);
+    --color-ri-gold: var(--ri-gold);
+    --color-ri-amber: var(--ri-amber);
+    --color-ri-danger: var(--ri-danger);
+
+    --color-primario: var(--ri-primary);
+    --color-primario-hover: var(--ri-primary-light);
+    --color-primario-oscuro: var(--ri-primary-dark);
+    --color-acento: var(--ri-accent);
+    --color-acento-texto: var(--ri-accent-ink);
+    --color-exito: var(--ri-iguana-600);
+    --color-destacado: var(--ri-gold);
+    --color-fondo: var(--ri-canvas);
+    --color-superficie: var(--ri-surface);
+    --color-borde: var(--ri-border);
+    --color-texto: var(--ri-text);
+    --color-texto-suave: var(--ri-text-muted);
+
+    --shadow-tarjeta: 0 1px 2px rgb(13 29 71 / 0.06), 0 8px 24px -12px rgb(13 29 71 / 0.18);
+    --shadow-elevada: 0 2px 4px rgb(13 29 71 / 0.08), 0 24px 48px -20px rgb(13 29 71 / 0.35);
+}
+
+/* =========================================================================
+   6. ANIMACIONES INSTITUCIONALES
+   ========================================================================= */
+@theme {
+    --animate-flotar: ri-flotar 6s ease-in-out infinite;
+    --animate-aparecer: ri-aparecer 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-brillo: ri-brillo 3s linear infinite;
+
+    @keyframes ri-flotar {
+        0%, 100% { transform: translateY(0) rotate(-1deg); }
+        50% { transform: translateY(-12px) rotate(1deg); }
+    }
+
+    @keyframes ri-aparecer {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes ri-brillo {
+        from { background-position: 0% 50%; }
+        to { background-position: 200% 50%; }
+    }
+}

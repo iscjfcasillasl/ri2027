@@ -1,0 +1,475 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Publicaciones\Services;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Servicio de Dominio SP-Only / View-Only para Editor de Publicaciones,
+ * Plantillas Combo y Mensajería Privada (Transactional Outbox CID).
+ *
+ * Separación estricta (Regla #6): CERO acceso a tablas o SPs `doc_*`.
+ */
+final class PublicacionComboService
+{
+    public function __construct(
+        private readonly PublicationContentValidator $validator,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function obtenerCatalogosYCombos(): array
+    {
+        return [
+            'combos' => DB::table('vw_pub_plantillas_combo')
+                ->where('activo', 1)
+                ->orderBy('tipo_publicacion_cod')
+                ->orderBy('nombre')
+                ->get()
+                ->all(),
+            'tipos_publicacion' => DB::table('vw_cat_tipos_publicacion')
+                ->where('activo', 1)
+                ->orderBy('codigo')
+                ->get()
+                ->all(),
+            'estados_publicacion' => DB::table('vw_cat_estados_publicacion')
+                ->where('activo', 1)
+                ->orderBy('codigo')
+                ->get()
+                ->all(),
+            'audiencias' => DB::table('vw_cat_audiencias_publicacion')
+                ->where('activo', 1)
+                ->orderBy('codigo')
+                ->get()
+                ->all(),
+            'estilos_miniatura' => DB::table('vw_cat_estilos_miniatura_combo')
+                ->where('activo', 1)
+                ->orderBy('codigo')
+                ->get()
+                ->all(),
+            'tipos_objetivo' => DB::table('vw_cat_tipos_objetivo_audiencia')
+                ->where('activo', 1)
+                ->orderBy('codigo')
+                ->get()
+                ->all(),
+            'planteles' => DB::table('vw_planteles_activos')
+                ->where('activo', 1)
+                ->orderBy('nombre')
+                ->limit(150)
+                ->get()
+                ->all(),
+            'subsistemas' => DB::table('vw_cat_subsistemas_activos')
+                ->where('activo', 1)
+                ->orderBy('nombre_subsistema')
+                ->get()
+                ->all(),
+            'convocatorias' => DB::table('vw_convocatorias_catalogo')
+                ->orderByDesc('anio')
+                ->get()
+                ->all(),
+        ];
+    }
+
+    /**
+     * Crea o actualiza una Plantilla Combo oficial vía `sp_pub_guardar_combo`.
+     *
+     * @param array<string, mixed> $datos
+     * @return array<string, mixed>
+     */
+    public function guardarCombo(array $datos): array
+    {
+        $id = ! empty($datos['id']) ? (string) $datos['id'] : (string) Str::ulid();
+        $configJson = is_string($datos['config_combo_json'] ?? null)
+            ? (string) $datos['config_combo_json']
+            : json_encode($datos['config_combo_json'] ?? [
+                'editable_por_autor' => false,
+                'miniatura_carrusel' => ['estilo' => (string) ($datos['estilo_miniatura_cod'] ?? 'BLUR_TRANSLUCIDO'), 'ratio' => '16:9'],
+                'encabezado' => ['hereda_perfil_itnn' => true, 'logos' => ['TECNM', 'ITNN', 'RETO_IGUANA']],
+                'correo_oficial' => ['incrustacion_cid' => true, 'ancho_max_px' => 600, 'pie_legal_itnn' => true],
+            ], JSON_UNESCAPED_UNICODE);
+
+        $row = DB::selectOne(
+            'CALL sp_pub_guardar_combo(?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                $id,
+                strtoupper(trim((string) $datos['codigo_combo'])),
+                strtoupper(trim((string) $datos['tipo_publicacion_cod'])),
+                trim((string) $datos['nombre']),
+                strtoupper(trim((string) ($datos['estilo_miniatura_cod'] ?? 'BLUR_TRANSLUCIDO'))),
+                strtoupper(trim((string) ($datos['color_acento_hex'] ?? '#0F766E'))),
+                $configJson,
+                isset($datos['activo']) ? (int) (bool) $datos['activo'] : 1,
+            ]
+        );
+
+        return $row ? (array) $row : [];
+    }
+
+    /**
+     * Lista publicaciones para gestión (ITNN) o feed interno segmentado (EMS / ALUM).
+     *
+     * @param array<string, mixed> $filtros
+     * @return list<array<string, mixed>>
+     */
+    public function listarPublicaciones(User $user, bool $esGestionItnn, array $filtros = []): array
+    {
+        if ($esGestionItnn) {
+            $q = DB::table('vw_pub_publicaciones_gestion')->orderByDesc('updated_at');
+
+            if (! empty($filtros['estado_cod'])) {
+                $q->where('estado_cod', strtoupper(trim((string) $filtros['estado_cod'])));
+            }
+            if (! empty($filtros['tipo_publicacion_cod'])) {
+                $q->where('tipo_publicacion_cod', strtoupper(trim((string) $filtros['tipo_publicacion_cod'])));
+            }
+            if (! empty($filtros['audiencia_cod'])) {
+                $q->where('audiencia_cod', strtoupper(trim((string) $filtros['audiencia_cod'])));
+            }
+
+            $rows = $q->limit(100)->get();
+            return $this->adjuntarObjetivos($rows->all());
+        }
+
+        return $this->listarFeedSegmentadoParaUsuario($user);
+    }
+
+    /**
+     * Crea o actualiza un borrador editorial + objetivos de audiencia vía SP-Only.
+     *
+     * @param array<string, mixed> $datos
+     * @param list<array{tipo: string, clave: string}> $objetivos
+     * @return array<string, mixed>
+     */
+    public function guardarBorrador(array $datos, array $objetivos, User $actor, ?string $idExistente = null): array
+    {
+        $audiencia = strtoupper(trim((string) $datos['audiencia_cod']));
+        $mostrarLanding = (bool) ($datos['mostrar_en_landing_home'] ?? false);
+        $enviarCorreo = (bool) ($datos['enviar_correo_privado'] ?? false);
+
+        $this->validator->validarCoherenciaAudiencia($audiencia, $mostrarLanding, $enviarCorreo);
+
+        $contenidoSanitizado = $this->validator->validarYSanitizarContenido($datos['content_schema_json'] ?? ['bloques' => []]);
+        $tipoCod = strtoupper(trim((string) $datos['tipo_publicacion_cod']));
+
+        $comboId = trim((string) ($datos['combo_id'] ?? ''));
+        if ($comboId === '') {
+            $combo = DB::table('vw_pub_plantillas_combo')
+                ->where('tipo_publicacion_cod', $tipoCod)
+                ->where('activo', 1)
+                ->first();
+            if (! $combo) {
+                throw new \InvalidArgumentException("No existe una Plantilla Combo activa para el tipo {$tipoCod}.");
+            }
+            $comboId = (string) $combo->id;
+        }
+
+        if ($idExistente !== null) {
+            $actual = DB::table('vw_pub_publicaciones_gestion')->where('id', $idExistente)->first();
+            if (! $actual) {
+                throw new \RuntimeException('Publicación no encontrada.', 404);
+            }
+            if ((string) $actual->estado_cod === 'CANCELADA') {
+                throw new \RuntimeException('No se puede editar una publicación CANCELADA.', 409);
+            }
+        }
+
+        $pubId = $idExistente ?? (string) Str::ulid();
+        $auditId = (string) Str::ulid();
+        $deptoCod = strtoupper(trim((string) ($datos['departamento_emisor_cod'] ?? $actor->codigo_rol ?? 'DIR_ITNN')));
+
+        $row = DB::selectOne(
+            'CALL sp_pub_guardar_borrador(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                $pubId,
+                ! empty($datos['codigo_convocatoria']) ? trim((string) $datos['codigo_convocatoria']) : null,
+                $tipoCod,
+                $comboId,
+                $audiencia,
+                $mostrarLanding ? 1 : 0,
+                $enviarCorreo ? 1 : 0,
+                $deptoCod,
+                trim((string) $datos['titulo']),
+                isset($datos['subtitulo']) && trim((string) $datos['subtitulo']) !== '' ? trim((string) $datos['subtitulo']) : null,
+                isset($datos['resumen_corto']) && trim((string) $datos['resumen_corto']) !== '' ? trim((string) $datos['resumen_corto']) : null,
+                json_encode($contenidoSanitizado, JSON_UNESCAPED_UNICODE),
+                (string) $actor->curp,
+                ! empty($datos['vigente_hasta_at']) ? (string) $datos['vigente_hasta_at'] : null,
+                $auditId,
+            ]
+        );
+
+        DB::select('CALL sp_pub_limpiar_objetivos(?)', [$pubId]);
+        $objetivosGuardados = [];
+        foreach ($objetivos as $obj) {
+            $tipoObj = strtoupper(trim((string) ($obj['tipo'] ?? $obj['tipo_objetivo_cod'] ?? '')));
+            $claveObj = strtoupper(trim((string) ($obj['clave'] ?? $obj['clave_objetivo'] ?? '')));
+            if ($tipoObj === '' || $claveObj === '') {
+                continue;
+            }
+            if (! in_array($tipoObj, ['PLANTEL', 'SUBSISTEMA', 'USUARIO_CURP'], true)) {
+                continue;
+            }
+            $objRow = DB::selectOne(
+                'CALL sp_pub_agregar_objetivo(?, ?, ?, ?)',
+                [(string) Str::ulid(), $pubId, $tipoObj, $claveObj]
+            );
+            if ($objRow) {
+                $objetivosGuardados[] = (array) $objRow;
+            }
+        }
+
+        $resultado = $row ? (array) $row : ['id' => $pubId];
+        $resultado['objetivos'] = $objetivosGuardados;
+
+        return $resultado;
+    }
+
+    /**
+     * Aprueba y publica un comunicado, encolando notificaciones en `notification_outbox`
+     * (sin CURP ni claves DRM) cuando aplica correo privado o comunicado segmentado.
+     *
+     * @param list<string> $correosAdicionales
+     * @return array<string, mixed>
+     */
+    public function aprobarYPublicar(
+        string $publicacionId,
+        User $aprobador,
+        bool $permitirLanding,
+        array $correosAdicionales = [],
+    ): array {
+        $auditId = (string) Str::ulid();
+        $row = DB::selectOne(
+            'CALL sp_aprobar_y_publicar_comunicado(?, ?, ?, ?)',
+            [
+                $publicacionId,
+                (string) $aprobador->curp,
+                $permitirLanding ? 1 : 0,
+                $auditId,
+            ]
+        );
+
+        if (! $row) {
+            throw new \RuntimeException('No se pudo aprobar la publicación solicitada.');
+        }
+
+        $encolados = 0;
+        if ((int) $row->enviar_correo_privado === 1 || (string) $row->audiencia_cod === 'PRIVADO_CORREO') {
+            $encolados = $this->encolarNotificacionesOutbox($row, $correosAdicionales);
+        }
+
+        $resultado = (array) $row;
+        $resultado['outbox_encolados'] = $encolados;
+
+        return $resultado;
+    }
+
+    /**
+     * Cancela una publicación de forma atómica vía `sp_cancelar_publicacion`.
+     *
+     * @return array<string, mixed>
+     */
+    public function cancelarPublicacion(string $publicacionId, User $actor, string $motivo): array
+    {
+        $row = DB::selectOne(
+            'CALL sp_cancelar_publicacion(?, ?, ?, ?)',
+            [
+                $publicacionId,
+                (string) $actor->curp,
+                mb_substr(trim($motivo), 0, 255),
+                (string) Str::ulid(),
+            ]
+        );
+
+        return $row ? (array) $row : [];
+    }
+
+    /**
+     * Lista la bandeja de salida `vw_notification_outbox` (solo lectura SP-Only).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listarOutbox(int $limit = 50): array
+    {
+        return DB::table('vw_notification_outbox')
+            ->orderByDesc('created_at')
+            ->limit(max(1, min(200, $limit)))
+            ->get()
+            ->map(static fn (object $r): array => (array) $r)
+            ->all();
+    }
+
+    /**
+     * Encola correos institucionales CID en `notification_outbox` vía `sp_outbox_encolar`.
+     * JAMÁS incluye CURP ni claves DRM en el payload.
+     *
+     * @param list<string> $correosAdicionales
+     */
+    private function encolarNotificacionesOutbox(object $publicacion, array $correosAdicionales): int
+    {
+        $correos = [];
+
+        foreach ($correosAdicionales as $correo) {
+            $limpio = strtolower(trim($correo));
+            if ($limpio !== '' && filter_var($limpio, FILTER_VALIDATE_EMAIL) !== false) {
+                $correos[$limpio] = true;
+            }
+        }
+
+        $objetivos = DB::table('vw_pub_audiencia_objetivos')
+            ->where('publicacion_id', (string) $publicacion->id)
+            ->get();
+
+        $curpsObjetivo = [];
+        foreach ($objetivos as $obj) {
+            if ((string) $obj->tipo_objetivo_cod === 'USUARIO_CURP') {
+                $curpsObjetivo[] = (string) $obj->clave_objetivo;
+            }
+        }
+
+        if ($curpsObjetivo !== []) {
+            $personas = DB::table('vw_personas_identidad')
+                ->whereIn('curp', $curpsObjetivo)
+                ->whereNotNull('correo_electronico')
+                ->get(['correo_electronico']);
+
+            foreach ($personas as $persona) {
+                $email = strtolower(trim((string) $persona->correo_electronico));
+                if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+                    $correos[$email] = true;
+                }
+            }
+        }
+
+        $eventoTipo = (string) $publicacion->audiencia_cod === 'PRIVADO_CORREO'
+            ? 'PUBLICACION_PRIVADA'
+            : 'COMUNICADO_SEGMENTADO';
+
+        // Payload estrictamente libre de CURP y claves DRM
+        $payloadSeguro = [
+            'publicacion_id' => (string) $publicacion->id,
+            'codigo_combo' => (string) ($publicacion->codigo_combo ?? ''),
+            'tipo_publicacion' => (string) ($publicacion->tipo_publicacion_nombre ?? $publicacion->tipo_publicacion_cod),
+            'departamento_emisor' => (string) ($publicacion->departamento_emisor_nombre ?? $publicacion->departamento_emisor_cod),
+            'titulo' => (string) $publicacion->titulo,
+            'subtitulo' => (string) ($publicacion->subtitulo ?? ''),
+            'resumen_corto' => (string) ($publicacion->resumen_corto ?? ''),
+            'incrustacion_cid' => true,
+            'url_panel' => url('/dashboard/publicaciones'),
+        ];
+        $payloadJson = json_encode($payloadSeguro, JSON_UNESCAPED_UNICODE);
+
+        $encolados = 0;
+        foreach (array_keys($correos) as $emailDestino) {
+            DB::selectOne(
+                'CALL sp_outbox_encolar(?, ?, ?, ?, ?, ?)',
+                [
+                    (string) Str::ulid(),
+                    $eventoTipo,
+                    (string) $publicacion->id,
+                    $emailDestino,
+                    mb_substr('[Reto Iguana ITNN] ' . (string) $publicacion->titulo, 0, 220),
+                    $payloadJson,
+                ]
+            );
+            $encolados++;
+        }
+
+        return $encolados;
+    }
+
+    /**
+     * @param list<object> $rows
+     * @return list<array<string, mixed>>
+     */
+    private function adjuntarObjetivos(array $rows): array
+    {
+        if ($rows === []) {
+            return [];
+        }
+
+        $ids = array_map(static fn (object $r): string => (string) $r->id, $rows);
+        $objetivos = DB::table('vw_pub_audiencia_objetivos')
+            ->whereIn('publicacion_id', $ids)
+            ->get()
+            ->groupBy('publicacion_id');
+
+        $salida = [];
+        foreach ($rows as $row) {
+            $arr = (array) $row;
+            $arr['objetivos'] = isset($objetivos[$row->id])
+                ? $objetivos[$row->id]->map(static fn (object $o): array => (array) $o)->all()
+                : [];
+            $salida[] = $arr;
+        }
+
+        return $salida;
+    }
+
+    /**
+     * Aplica filtrado ABAC estricto para roles EMS y ALUM sobre `vw_pub_feed_interno_segmentado`.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function listarFeedSegmentadoParaUsuario(User $user): array
+    {
+        $rol = strtoupper((string) ($user->codigo_rol ?? ''));
+        $curp = strtoupper(trim((string) ($user->curp ?? '')));
+        $plantel = strtoupper(trim((string) ($user->clave_plantel ?? '')));
+
+        $subsistema = '';
+        if ($plantel !== '') {
+            $rowPlantel = DB::table('vw_planteles_activos')->where('clave_plantel', $plantel)->first();
+            $subsistema = strtoupper(trim((string) ($rowPlantel->codigo_subsistema ?? '')));
+        }
+
+        $feed = DB::table('vw_pub_feed_interno_segmentado')
+            ->orderByDesc('publicado_at')
+            ->limit(100)
+            ->get()
+            ->all();
+
+        $conObjetivos = $this->adjuntarObjetivos($feed);
+        $visible = [];
+
+        foreach ($conObjetivos as $pub) {
+            $aud = (string) $pub['audiencia_cod'];
+            $pasa = match ($aud) {
+                'TODOS_PUBLICO' => true,
+                'SOLO_ALUMNOS' => $rol === 'ALUM',
+                'SOLO_DOCENTES' => str_starts_with($rol, 'DOC_') || in_array($rol, ['DIR_EMS', 'DIR_PLANT', 'COORD', 'COORD_EMS'], true),
+                'PLANTEL_ESPECIFICO' => $plantel !== '' && $this->contieneObjetivo($pub['objetivos'], 'PLANTEL', $plantel),
+                'SUBSISTEMA_ESPECIFICO' => $subsistema !== '' && $this->contieneObjetivo($pub['objetivos'], 'SUBSISTEMA', $subsistema),
+                'PRIVADO_CORREO' => $curp !== '' && $this->contieneObjetivo($pub['objetivos'], 'USUARIO_CURP', $curp),
+                default => false,
+            };
+
+            if ($pasa) {
+                $visible[] = $pub;
+            }
+        }
+
+        return $visible;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $objetivos
+     */
+    private function contieneObjetivo(array $objetivos, string $tipo, string $clave): bool
+    {
+        foreach ($objetivos as $obj) {
+            if (
+                strtoupper((string) ($obj['tipo_objetivo_cod'] ?? '')) === $tipo
+                && strtoupper((string) ($obj['clave_objetivo'] ?? '')) === $clave
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

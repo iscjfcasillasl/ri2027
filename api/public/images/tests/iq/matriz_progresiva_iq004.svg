@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" width="100%" height="100%">
+  <defs>
+    <linearGradient id="cellBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#11244d" />
+      <stop offset="100%" stop-color="#0b1528" />
+    </linearGradient>
+    <linearGradient id="missingBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#115e59" />
+    </linearGradient>
+    <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M 0 0 L 8 4 L 0 8 z" fill="#facc15" />
+    </marker>
+  </defs>
+
+  <!-- Marco de la Secuencia -->
+  <rect x="5" y="5" width="390" height="130" rx="14" fill="#080d1e" stroke="#0f766e" stroke-width="2"/>
+
+  <!-- Celda 1: Flecha Arriba (0°) -->
+  <g transform="translate(25, 20)">
+    <rect width="70" height="70" rx="10" fill="url(#cellBg)" stroke="#334155" stroke-width="2"/>
+    <line x1="35" y1="55" x2="35" y2="22" stroke="#facc15" stroke-width="5" stroke-linecap="round" marker-end="url(#arrowHead)"/>
+    <text x="35" y="86" fill="#94a3b8" font-size="11" font-weight="bold" font-family="sans-serif" text-anchor="middle">Paso 1 (0°)</text>
+  </g>
+
+  <!-- Flecha de transición 1 -->
+  <path d="M 103 55 L 117 55" stroke="#475569" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Celda 2: Flecha Derecha (90°) -->
+  <g transform="translate(125, 20)">
+    <rect width="70" height="70" rx="10" fill="url(#cellBg)" stroke="#334155" stroke-width="2"/>
+    <line x1="18" y1="35" x2="51" y2="35" stroke="#facc15" stroke-width="5" stroke-linecap="round" marker-end="url(#arrowHead)"/>
+    <text x="35" y="86" fill="#94a3b8" font-size="11" font-weight="bold" font-family="sans-serif" text-anchor="middle">Paso 2 (90°)</text>
+  </g>
+
+  <!-- Flecha de transición 2 -->
+  <path d="M 203 55 L 217 55" stroke="#475569" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Celda 3: Flecha Abajo (180°) -->
+  <g transform="translate(225, 20)">
+    <rect width="70" height="70" rx="10" fill="url(#cellBg)" stroke="#334155" stroke-width="2"/>
+    <line x1="35" y1="15" x2="35" y2="48" stroke="#facc15" stroke-width="5" stroke-linecap="round" marker-end="url(#arrowHead)"/>
+    <text x="35" y="86" fill="#94a3b8" font-size="11" font-weight="bold" font-family="sans-serif" text-anchor="middle">Paso 3 (180°)</text>
+  </g>
+
+  <!-- Flecha de transición 3 -->
+  <path d="M 303 55 L 317 55" stroke="#475569" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Celda 4: Elemento Faltante (?) -->
+  <g transform="translate(325, 20)">
+    <rect width="70" height="70" rx="10" fill="url(#missingBg)" stroke="#facc15" stroke-width="2" stroke-dasharray="4 2"/>
+    <text x="35" y="46" fill="#ffffff" font-size="34" font-weight="900" font-family="sans-serif" text-anchor="middle">?</text>
+    <text x="35" y="86" fill="#5eead4" font-size="11" font-weight="bold" font-family="sans-serif" text-anchor="middle">Paso 4 (?)</text>
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "gitnexus": {
+      "url": "http://127.0.0.1:3111/mcp",
+      "description": "Servidor HTTP compartido de GitNexus para múltiples subagentes concurrentes (iniciar con tools/iniciar-gitnexus-mcp.bat)."
+    },
+    "playwright-sesion-activa": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--cdp-endpoint",
+        "http://127.0.0.1:9222"
+      ]
+    },
+    "hindsight": {
+      "url": "http://127.0.0.1:8888/mcp",
+      "disabled": true,
+      "description": "Memoria histórica a largo plazo (habilitar solo si el servicio local de Hindsight está corriendo)."
+    }
+  }
+}

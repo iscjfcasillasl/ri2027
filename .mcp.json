@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "gitnexus": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "gitnexus",
+        "mcp"
+      ],
+      "description": "Grafo local de código (PHP, JS, Python) para query, context, impact y detect_changes."
+    },
+    "playwright-sesion-activa": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--cdp-endpoint",
+        "http://127.0.0.1:9222"
+      ],
+      "description": "Navegación y pruebas visuales sobre la sesión autenticada activa en Chrome (CDP 9222, sin incógnito)."
+    }
+  }
+}

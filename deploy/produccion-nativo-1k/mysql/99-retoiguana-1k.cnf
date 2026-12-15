@@ -1,0 +1,51 @@
+# ==============================================================================
+# MySQL 8.0 Producción Nativa — Reto Iguana ITNN (>= 1,000 usuarios simultáneos)
+# Ruta destino Ubuntu: /etc/mysql/mysql.conf.d/99-retoiguana-1k.cnf
+# Perfil base: VPS / Servidor dedicado >= 16 GB RAM, SSD NVMe
+# ==============================================================================
+
+[mysqld]
+# Red y conexiones concurrentes
+bind-address                    = 127.0.0.1
+max_connections                 = 1500
+max_connect_errors              = 10000
+back_log                        = 512
+thread_cache_size               = 128
+table_open_cache                = 4000
+table_definition_cache          = 2000
+open_files_limit                = 65535
+
+# Timeouts para evitar acumulación de sockets dormidos
+wait_timeout                    = 120
+interactive_timeout             = 120
+connect_timeout                 = 10
+max_allowed_packet              = 64M
+
+# Motor InnoDB (ajustar innodb_buffer_pool_size al 40%-50% de la RAM del host; 6G para 16 GB)
+innodb_buffer_pool_size         = 6G
+innodb_buffer_pool_instances    = 6
+innodb_redo_log_capacity        = 1G
+innodb_log_buffer_size          = 64M
+innodb_flush_log_at_trx_commit  = 2
+innodb_flush_method             = O_DIRECT
+innodb_io_capacity              = 2000
+innodb_io_capacity_max          = 4000
+innodb_lock_wait_timeout        = 30
+innodb_file_per_table           = 1
+
+# Tablas temporales en memoria (consultas psicométricas y reportes)
+tmp_table_size                  = 128M
+max_heap_table_size             = 128M
+sort_buffer_size                = 2M
+join_buffer_size                = 2M
+
+# Juego de caracteres y reglas de integridad
+character-set-server            = utf8mb4
+collation-server                = utf8mb4_unicode_ci
+sql_mode                        = STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+
+# Auditoría de consultas lentas
+slow_query_log                  = 1
+slow_query_log_file             = /var/log/mysql/retoiguana-slow.log
+long_query_time                 = 1.0
+log_queries_not_using_indexes   = 0

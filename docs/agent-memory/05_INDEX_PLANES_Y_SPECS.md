@@ -1,0 +1,11 @@
+# Índice Maestro de Especificaciones (SDD) y Planes de Trabajo
+
+> **Nota:** Los 59 planes históricos (`PLA-103`..`PLA-162`) y las 98 carpetas `v1`..`v101` quedan congelados para consulta en `08_AUDITORIA_PLANES_HISTORICOS.md`. Todo trabajo nuevo a partir de Fase 0 se gobierna aquí mediante `SPEC-XXX`.
+
+| ID | Título | Tipo | Capas Afectadas | Validación `08` | Estado | Archivo | Commit GitHub |
+| :--- | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| `PLAN-000` | Descubrimiento a Ciegas y Construcción Total del Contexto Base (Fase 0) | Base (Solo Lectura) | BD (`01`/`10`), Backend (`02`), UI/CSP/Diseño (`03`/`09`), RBAC (`04`), Planes (`08`), Skills/MCP/Git (`00`) | `CUMPLE` (Fase 0 Read-Only) | `COMPLETADO` | `00_AUDITORIA_BASE.md` | — |
+| `SPEC-001` | Blindaje de `.gitignore`, Saneamiento de Staging Git y Promoción del Kit v4.3 a Raíz | Seguridad / Gobernanza (P0) | `.gitignore`, índice Git (`git rm --cached`), promoción Kit v4.3 a raíz, archivo de `.agents`/`.antigravity`/duplicados | `CUMPLE` (`Agente 08`) | `CERRADA` | `specs/SPEC-001_higiene-git-y-activacion-kit-v43.md` | `2fba0bc` (`dev`, pendiente push) |
+| `SPEC-002` | Clausura de Rutas Legacy de Examen, Titularidad `OWN`, Suites QA `PLA-160..162` y Editor del Verificador Oficial QR con RBAC Granular | Seguridad / Backend / QA (P1) | `routes/{api,web}.php`, `PreferenciaUsuarioController`, `ReconocimientosStudioController`, `QrVerificationController`, migración `000164`, `Spec002*Test` | `CUMPLE` (`Agente 08`) | `CERRADA` | `specs/SPEC-002_clausura-examen-legacy-qa-pla160-162-y-verificador-qr.md` | Pendiente commit `dev` |
+| `SPEC-003` | Conciliación CSP Apache–Laravel, Componente Global Drag & Drop de Imágenes y Formularios Proporcionales con Heroicons | UI/UX / Seguridad CSP (P1) | `retoiguana-vhost.conf`, `SecurityHeadersMiddleware`, activos locales sin CDN, formularios acoplados (`09`), limpieza progresiva `onclick`/`.innerHTML` | Pendiente | `PROPUESTA` | `specs/SPEC-003.md` *(por abrir)* | — |
+| `SPEC-004` | Evolución Neuro-Inclusiva y Relacional de Misión Instinto (`mi_l1_*` / `mi_l2_*`, Snapshots, Dislexia y TTS) | BD / Motores / UX (P2) | Esquema `mi_l1_*`/`mi_l2_*` + FKs faltantes (`usuario_planteles`), `engine.js` (cero `n/N` y cero relojes), Viewport Lock, Modo Dislexia y TTS | Pendiente | `PROPUESTA` | `specs/SPEC-004.md` *(por abrir)* | — |

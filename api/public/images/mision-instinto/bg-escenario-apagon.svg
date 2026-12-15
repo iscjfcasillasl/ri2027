@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="labBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#091322"/>
+      <stop offset="100%" stop-color="#131c31"/>
+    </linearGradient>
+    <radialGradient id="alarm" cx="22%" cy="22%" r="38%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#091322" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#labBg)"/>
+  <rect width="960" height="540" fill="url(#alarm)"/>
+  <!-- Ventanales oscuros del laboratorio -->
+  <rect x="60" y="65" width="220" height="170" rx="10" fill="#060d18" stroke="#1e293b" stroke-width="3"/>
+  <rect x="330" y="65" width="300" height="170" rx="10" fill="#060d18" stroke="#1e293b" stroke-width="3"/>
+  <rect x="680" y="65" width="220" height="170" rx="10" fill="#060d18" stroke="#1e293b" stroke-width="3"/>
+  <!-- Gabinetes y cables de laboratorio -->
+  <rect x="75" y="275" width="120" height="220" rx="8" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <rect x="765" y="275" width="120" height="220" rx="8" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <!-- LEDs parpadeando en gabinete -->
+  <circle cx="105" cy="305" r="4" fill="#ef4444"/>
+  <circle cx="122" cy="305" r="4" fill="#f59e0b"/>
+  <circle cx="795" cy="305" r="4" fill="#ef4444"/>
+  <circle cx="812" cy="305" r="4" fill="#38bdf8"/>
+  <!-- Escritorio / Mesa central -->
+  <rect x="195" y="420" width="570" height="16" rx="4" fill="#1e293b"/>
+  <rect x="230" y="436" width="20" height="90" fill="#0f172a"/>
+  <rect x="710" y="436" width="20" height="90" fill="#0f172a"/>
+  <!-- Cable suelto con chispa -->
+  <path d="M195 360 Q255 390 270 435 T320 470" stroke="#475569" stroke-width="4" fill="none"/>
+  <circle cx="322" cy="470" r="6" fill="#facc15" opacity="0.8"/>
+</svg>
