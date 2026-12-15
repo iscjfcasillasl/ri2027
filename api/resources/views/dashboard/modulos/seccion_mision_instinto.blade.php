@@ -212,6 +212,21 @@
                 <i class="fas fa-rotate-right text-amber-600"></i>
                 <span class="hidden sm:inline">Reiniciar</span>
             </button>
+            <button type="button" id="btnModoDislexiaMision" data-mi-toggle-dislexia aria-pressed="false"
+                    class="mi-neuro-pill" title="Activar modo de lectura amigable para dislexia">
+                <x-ui.heroicon name="document-text" class="w-4 h-4" />
+                <span class="hidden md:inline">Lectura Fácil</span>
+            </button>
+            <button type="button" id="btnAudioTtsMision" data-mi-toggle-tts aria-pressed="false"
+                    class="mi-neuro-pill" title="Activar audio-lectura en español (TTS)">
+                <x-ui.heroicon name="eye" class="w-4 h-4" />
+                <span class="hidden md:inline">Audio-Lectura</span>
+            </button>
+            <button type="button" id="btnViewportLockMision" data-mi-toggle-viewport data-mi-viewport-selector="#gameContainer" aria-pressed="false"
+                    class="mi-neuro-pill" title="Fijar pantalla inmersiva sin scroll (Esc para salir)">
+                <x-ui.heroicon name="lock-closed" class="w-4 h-4" />
+                <span class="hidden lg:inline">Pantalla Fija</span>
+            </button>
             <button type="button" id="btnFullscreenMision" data-mi-action="fullscreen"
                     class="px-3 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider text-slate-900 bg-amber-400 hover:bg-amber-300 transition flex items-center gap-1.5 cursor-pointer"
                     title="Alternar Pantalla Completa (Tecla F)">
@@ -221,11 +236,17 @@
         </div>
     </div>
 
-    <!-- Área Completa Exclusiva del Videojuego -->
-    <div class="game-viewport" id="gameContainer">
+    <!-- Guía accesible oculta para Audio-Lectura TTS -->
+    <p class="sr-only" data-mi-tts-target>
+        Bienvenido a Misión Instinto. Explora cada reto a tu propio ritmo, sin cronómetros visibles ni presión. Puedes activar Lectura Fácil o Audio-Lectura en cualquier momento.
+    </p>
+
+    <!-- Área Completa Exclusiva del Videojuego (Viewport Lock SPEC-004) -->
+    <div class="game-viewport mi-neuro-scope" id="gameContainer" data-mi-viewport-target>
         <canvas id="misionInstintoCanvas" width="960" height="540"></canvas>
     </div>
 </div>
+<script src="{{ asset('js/mision-instinto/neuro-inclusion.js') }}" defer></script>
 
 <!-- Modal Integrado del Pase Oficial (Carta Formal de Aceptación) -->
 <div id="modalPaseRapido" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalPaseRapido">

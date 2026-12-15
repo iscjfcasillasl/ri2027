@@ -29,7 +29,6 @@
 2. **Deuda cuantificada hacia CSP `default-src 'self'` puro:**
    - `api/resources/views/` (168 Blade): **123 `onclick=`** en 18 vistas, **~265 `style="..."`** en UI (fuera de `emails/` y `exports/`), **21 `<script>` ejecutables sin nonce** y **1 `.innerHTML`**.
    - `api/public/js/` (75 archivos sin Vite): **148 `.innerHTML`** en módulos propios (`admin.js` [45], `directorio-ems.js` [38], `evaluador.js` [15], `examen.js` [13]) y **61 `onclick=`** en plantillas JS.
-3. **Brechas UX de Misión Instinto frente a `.agent/rules/02-mision-instinto-bd-y-ux.md`:**
-   - **Viewport Lock parcial:** `.game-viewport` usa `calc(100vh - 150px)` dentro de `dashboard.blade.php` con `overflow-y: auto` (no aplica `h-dvh w-screen overflow-hidden` salvo en Fullscreen).
-   - **Presencia de contadores `n/N` y relojes visibles:** `engine.js` renderiza `Ronda ${ronda}/5`, `Nivel ${nivel}/15` y temporizadores `Tiempo: ${t}s` (líneas `2068, 2082, 2404, 2504, 2615, 2695, 2733, 2895`), y `seccion_test_vocacional.blade.php:60` muestra `#segundosEnPregunta`.
-   - **Neuro-inclusión pendiente:** `0` implementación actual de **Modo Dislexia** y `0` implementación de **audio-lectura TTS** (`speechSynthesis`).
+3. **Neuro-Inclusión en Misión Instinto (`02-mision-instinto-bd-y-ux.md`) — ATENDIDA (`SPEC-004`):**
+   - **Viewport Lock, Modo Dislexia y TTS activos:** `public/js/mision-instinto/neuro-inclusion.js` + `.mi-modo-dislexia`/`.mi-viewport-lock` (`h-dvh w-screen overflow-hidden`) integrados en `seccion_mision_instinto.blade.php` y `seccion_test_vocacional.blade.php`.
+   - **Cero contadores `n/N`, porcentajes `%` ni relojes visibles:** Retirados de los 11 puntos de renderizado en `engine.js` y ocultos en `seccion_test_vocacional.blade.php` (`#telemetriaTiempoVoc`/`#porcentajeVocacional`), sustituyendo `"Perfil Diagnosticado"` por `"Perfil Explorado"`.

@@ -33,7 +33,7 @@
     }
 @endphp
 
-<div class="{{ $estaCompletada ? 'space-y-6' : 'h-[calc(100vh-116px)] max-h-[calc(100vh-116px)] overflow-hidden flex flex-col justify-between gap-2.5 w-full max-w-full' }}" id="contenedorTestVocacional" data-hero-accent="bg-[#0d1b33]">
+<div class="{{ $estaCompletada ? 'space-y-6 mi-neuro-scope' : 'h-[calc(100vh-116px)] max-h-[calc(100vh-116px)] overflow-hidden flex flex-col justify-between gap-2.5 w-full max-w-full mi-neuro-scope' }}" id="contenedorTestVocacional" data-mi-viewport-target data-hero-accent="bg-[#0d1b33]">
 
     <!-- Encabezado Compacto del Módulo -->
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
@@ -43,29 +43,39 @@
             </span>
             <div class="min-w-0">
                 <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight truncate">
-                    Test de Perfil Vocacional
+                    Exploración de Intereses Vocacionales
                 </h2>
-                <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate">
-                    Responde según lo que disfrutas hacer · No hay respuestas correctas ni incorrectas
+                <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate" data-mi-tts-target>
+                    Responde con calma según lo que disfrutas hacer · No hay respuestas correctas ni incorrectas
                 </p>
             </div>
         </div>
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <button type="button" data-mi-toggle-dislexia aria-pressed="false" class="mi-neuro-pill" title="Modo de lectura amigable para dislexia">
+                <x-ui.heroicon name="document-text" class="w-4 h-4" />
+                <span>Lectura Fácil</span>
+            </button>
+            <button type="button" data-mi-toggle-tts aria-pressed="false" class="mi-neuro-pill" title="Audio-lectura en español (TTS)">
+                <x-ui.heroicon name="eye" class="w-4 h-4" />
+                <span>Audio-Lectura</span>
+            </button>
+            <button type="button" data-mi-toggle-viewport data-mi-viewport-selector="#contenedorTestVocacional" aria-pressed="false" class="mi-neuro-pill" title="Fijar pantalla sin scroll">
+                <x-ui.heroicon name="lock-closed" class="w-4 h-4" />
+                <span>Pantalla Fija</span>
+            </button>
             @if($estaCompletada)
-                <span class="ri-badge ri-badge-accent font-bold text-[11px]"><i class="fas fa-check-circle mr-1"></i> Perfil Diagnosticado</span>
+                <span class="ri-badge ri-badge-accent font-bold text-[11px]"><i class="fas fa-check-circle mr-1"></i> Perfil Explorado</span>
                 <button type="button" onclick="reiniciarEvaluacionVocacional()" class="ri-btn ri-btn-outline text-xs cursor-pointer">
                     <i class="fas fa-rotate mr-1"></i> Realizar Nueva Iteración
                 </button>
             @else
-                <span id="telemetriaTiempoVoc" class="px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
-                    <i class="fas fa-stopwatch mr-1 text-teal-600"></i> <span id="segundosEnPregunta">0s</span>
-                </span>
-                <span id="porcentajeVocacional" class="px-2.5 py-1 rounded-full text-xs font-mono font-black bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-[#ffcd65] border border-teal-300 dark:border-teal-800">
-                    {{ count($reactivos) > 0 ? round((count($respuestasGuardadas) / count($reactivos)) * 100) : 0 }}%
-                </span>
+                <!-- Telemetría interna oculta (SPEC-004: cero cronómetros ni porcentajes visibles) -->
+                <span id="telemetriaTiempoVoc" class="hidden" aria-hidden="true"><span id="segundosEnPregunta">0s</span></span>
+                <span id="porcentajeVocacional" class="hidden" aria-hidden="true">0</span>
             @endif
         </div>
     </div>
+    <script src="{{ asset('js/mision-instinto/neuro-inclusion.js') }}" defer></script>
 
     @if($estaCompletada)
         <!-- VISTA DE RESULTADOS Y DESGLOSE NEUTRAL HOLLAND -->

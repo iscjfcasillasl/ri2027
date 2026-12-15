@@ -2065,7 +2065,7 @@
                 const w = this.ctx.measureText(arcTxt).width;
                 this.ctx.fillStyle = '#facc15';
                 this.ctx.font = 'bold 11px Inter, sans-serif';
-                this.ctx.fillText(`  ·  Nivel ${s.nivel}/15  ·  ${motorNombre}  ·  Precisión ${s.precision}%`, 20 + w + 4, 26);
+                this.ctx.fillText(`  ·  Etapa en curso  ·  ${motorNombre}`, 20 + w + 4, 26);
             } else {
                 const cfg = NIVELES_CONFIG[this.nivelActual] || NIVELES_CONFIG.N1;
                 const faseTxt = `ETAPA ${cfg.id}: ${cfg.nombre.toUpperCase()}`;
@@ -2078,8 +2078,8 @@
                 this.ctx.fillStyle = '#cbd5e1';
                 this.ctx.font = '11px Inter, sans-serif';
                 const etiquetaModo = this.modoInfinito
-                    ? `Modo Infinito (Ronda ${this.rondaNumero})`
-                    : `Ronda ${this.rondaNumero}/5 · ${this.temaRonda?.nombre || 'Misión'}`;
+                    ? 'Modo Exploración Libre'
+                    : (this.temaRonda?.nombre || 'Misión en curso');
                 this.ctx.fillText(` ·  ${cfg.titulo}  ·  ${etiquetaModo}`, 20 + faseWidth + 6, 26);
             }
 
@@ -2401,7 +2401,7 @@
             this.ctx.font = 'bold 13px Inter, sans-serif';
             this.ctx.fillStyle = sumaActual === this.n1m2Target ? '#047857' : '#334155';
             this.ctx.fillText(
-                `Enciende los interruptores necesarios · Suma actual: ${sumaActual} / Meta: ${this.n1m2Target} · Tiempo: ${Math.ceil(this.n1m2TimeLeft)}s`,
+                `Enciende los interruptores necesarios · Suma actual: ${sumaActual} · Meta: ${this.n1m2Target}`,
                 V_WIDTH / 2 - 45, 100
             );
 
@@ -2501,7 +2501,7 @@
 
             this.ctx.font = '13px Inter, sans-serif';
             this.ctx.fillStyle = '#334155';
-            this.ctx.fillText(`Pulsa -5 y +5 hasta alinear las barras con la línea roja meta · Tiempo: ${Math.ceil(this.n2m1TimeLeft)}s`, V_WIDTH / 2 - 45, 99);
+            this.ctx.fillText('Pulsa -5 y +5 hasta alinear las barras con la línea roja meta', V_WIDTH / 2 - 45, 99);
 
             const labels = ['Panel Solar', 'Turbina Eólica', 'Batería de Respaldo'];
             const sliderY = [165, 250, 335];
@@ -2612,7 +2612,7 @@
 
             this.ctx.font = '13px Inter, sans-serif';
             this.ctx.fillStyle = '#334155';
-            this.ctx.fillText(`Toca cada cuadro para girarlo 90° hasta llevar energía a la salida · Tiempo: ${Math.ceil(this.n2m2TimeLeft)}s`, V_WIDTH / 2 - 45, 99);
+            this.ctx.fillText('Toca cada cuadro para girarlo 90° hasta llevar energía a la salida', V_WIDTH / 2 - 45, 99);
 
             const cellSize = 96, gap = 10, startX = V_WIDTH / 2 - (3 * cellSize + 2 * gap) / 2, startY = 130;
             const { solved, visited } = this.getN2CircuitStatus();
@@ -2730,7 +2730,7 @@
 
             this.ctx.font = '13px Inter, sans-serif';
             this.ctx.fillStyle = '#334155';
-            this.ctx.fillText(`Pulsa "FIJAR" justo cuando la barra móvil pase por la franja verde · Tiempo: ${Math.ceil(this.n3m2TimeLeft || 0)}s`, V_WIDTH / 2 - 45, 99);
+            this.ctx.fillText('Pulsa "FIJAR" justo cuando la barra móvil pase por la franja verde', V_WIDTH / 2 - 45, 99);
 
             const names = ['Canal Norte', 'Canal Centro', 'Canal Valle', 'Canal Costa'];
             this.n3m2Channels.forEach((ch, idx) => {
@@ -2804,7 +2804,7 @@
 
             this.ctx.font = 'bold 18px Montserrat, sans-serif';
             this.ctx.fillStyle = '#b45309';
-            this.ctx.fillText(`RETO 4A: ARMA TU RED DE 4 INICIATIVAS (${this.n4Selected.length}/4)`, V_WIDTH / 2 - 45, 72);
+            this.ctx.fillText('RETO 4A: ARMA TU RED DE INICIATIVAS', V_WIDTH / 2 - 45, 72);
 
             this.ctx.font = 'bold 12.5px Inter, sans-serif';
             this.ctx.fillStyle = overBudget ? '#dc2626' : '#334155';
@@ -2892,7 +2892,7 @@
             const matchedCount = this.n4m2Cards.filter(c => !c.decoy && c.matched).length / 2;
             this.ctx.font = '13px Inter, sans-serif';
             this.ctx.fillStyle = '#334155';
-            this.ctx.fillText(`Parejas: ${matchedCount} / 4  ·  Tiempo: ${Math.ceil(this.n4m2TimeLeft || 0)}s${this.rondaNumero >= 2 ? ' (Con distractores)' : ''}`, V_WIDTH / 2 - 45, 99);
+            this.ctx.fillText(`Encuentra las parejas equivalentes${this.rondaNumero >= 2 ? ' (Con distractores)' : ''}`, V_WIDTH / 2 - 45, 99);
 
             const cols = this.n4m2Cards.length > 8 ? 5 : 4;
             const w = cols === 5 ? 124 : 140, h = 135, gap = 18;
@@ -4399,7 +4399,7 @@
 
             ctx.font = 'bold 12px Inter, sans-serif';
             ctx.fillStyle = '#0f172a';
-            ctx.fillText(`${sub.instruccion} · Tiempo: ${Math.ceil(inst.timeLeft)}s`, 404, 100);
+            ctx.fillText(`${sub.instruccion}`, 404, 100);
 
             // Panel contenedor del tablero sobre fondo blanco puro
             ctx.fillStyle = '#ffffff';
@@ -5680,7 +5680,7 @@
         renderArcade() {
             const s = this.arcadeSession;
             if (!s) return;
-            this.renderMotorInstancia(s.instancia, `NIVEL ${s.nivel}/15`);
+            this.renderMotorInstancia(s.instancia, 'ETAPA ACTIVA');
 
             this.ctx.save();
             this.drawButton(20, 52, 118, 30, '← SALIR', this.isHover(20, 52, 118, 30), '#334155', '#ffffff');
@@ -5707,21 +5707,20 @@
                 this.ctx.font = '900 22px Montserrat, sans-serif';
                 this.ctx.fillStyle = s.estadoFin === 'VICTORIA' ? '#047857' : '#b91c1c';
                 this.ctx.fillText(
-                    s.estadoFin === 'VICTORIA' ? `¡NIVEL ${s.nivel}/15 SUPERADO!` : `TIEMPO AGOTADO EN NIVEL ${s.nivel}`,
+                    s.estadoFin === 'VICTORIA' ? '¡ETAPA COMPLETADA!' : 'RONDA FINALIZADA — INTÉNTALO DE NUEVO',
                     V_WIDTH / 2, 192
                 );
 
                 this.ctx.font = '13px Inter, sans-serif';
                 this.ctx.fillStyle = '#0f172a';
-                const cambioStr = s.cambioMecanicaMs != null ? ` · Cambio mecánica: ${s.cambioMecanicaMs} ms` : '';
-                this.ctx.fillText(`Tiempo: ${s.tiempoTotalMs} ms · Errores: ${s.errores} · Precisión: ${s.precision}%${cambioStr}`, V_WIDTH / 2, 232);
+                this.ctx.fillText('Tu progreso y ritmo de respuesta fueron registrados con éxito.', V_WIDTH / 2, 232);
                 this.ctx.fillStyle = '#475569';
                 this.ctx.font = '12px Inter, sans-serif';
                 this.ctx.fillText('Marca enviada al Ranking Arcade Oficial.', V_WIDTH / 2, 264);
 
                 const nextLabel = s.estadoFin === 'VICTORIA'
-                    ? (s.nivel < 15 ? `SIGUIENTE NIVEL (${s.nivel + 1}/15) ➔` : 'REJUGAR NIVEL 15')
-                    : 'REINTENTAR NIVEL';
+                    ? (s.nivel < 15 ? 'SIGUIENTE ETAPA ➔' : 'EXPLORAR DE NUEVO')
+                    : 'REINTENTAR ETAPA';
                 this.drawButton(205, 315, 260, 46, nextLabel, this.isHover(205, 315, 260, 46), '#10b981', '#030914');
                 this.drawButton(495, 315, 260, 46, 'VOLVER A MISIÓN', this.isHover(495, 315, 260, 46), '#38bdf8', '#030914');
             }
