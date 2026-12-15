@@ -65,7 +65,7 @@
             </button>
             @if($estaCompletada)
                 <span class="ri-badge ri-badge-accent font-bold text-[11px]"><i class="fas fa-check-circle mr-1"></i> Perfil Explorado</span>
-                <button type="button" onclick="reiniciarEvaluacionVocacional()" class="ri-btn ri-btn-outline text-xs cursor-pointer">
+                <button type="button" data-voc-action="reiniciar" class="ri-btn ri-btn-outline text-xs cursor-pointer">
                     <i class="fas fa-rotate mr-1"></i> Realizar Nueva Iteración
                 </button>
             @else
@@ -104,10 +104,10 @@
                         {{ $descHolland }}
                     </p>
                     <div class="pt-2 flex flex-wrap gap-2">
-                        <button type="button" onclick="navegarSidebar('mision-instinto')" class="ri-btn ri-btn-secondary text-xs cursor-pointer">
+                        <button type="button" data-voc-action="navegar" data-voc-modulo="mision-instinto" class="ri-btn ri-btn-secondary text-xs cursor-pointer">
                             <i class="fas fa-gamepad mr-1"></i> Reforzar perfil en Misión Instinto
                         </button>
-                        <button type="button" onclick="navegarSidebar('test-iq')" class="ri-btn ri-btn-ghost-inverse text-xs cursor-pointer">
+                        <button type="button" data-voc-action="navegar" data-voc-modulo="test-iq" class="ri-btn ri-btn-ghost-inverse text-xs cursor-pointer">
                             <i class="fas fa-brain mr-1"></i> Complementar con Razonamiento Lógico
                         </button>
                     </div>
@@ -159,7 +159,7 @@
                     <h4 class="text-sm font-black text-[var(--ri-text)]">Cálculo Iterativo y Repetibilidad</h4>
                     <p class="text-xs text-[var(--ri-text-secondary)]">Puedes volver a responder la batería vocacional cuantas veces desees. El sistema recalcula y afina la precisión de tus habilidades.</p>
                 </div>
-                <button type="button" onclick="reiniciarEvaluacionVocacional()" class="ri-btn ri-btn-primary text-xs shrink-0 cursor-pointer">
+                <button type="button" data-voc-action="reiniciar" class="ri-btn ri-btn-primary text-xs shrink-0 cursor-pointer">
                     <i class="fas fa-rotate mr-1"></i> Iniciar Nueva Evaluación
                 </button>
             </div>
@@ -246,7 +246,11 @@
                                            name="resp_{{ $claveReactivo }}"
                                            value="{{ $op['letra'] }}"
                                            {{ $esSeleccionada ? 'checked' : '' }}
-                                           onchange="seleccionarOpcionVocacionalConAvance('{{ $claveReactivo }}', '{{ $op['letra'] }}', {{ $index }}, '{{ $op['color'] }}')"
+                                           data-voc-change-opcion="1"
+                                           data-voc-clave="{{ $claveReactivo }}"
+                                           data-voc-letra="{{ $op['letra'] }}"
+                                           data-voc-index="{{ $index }}"
+                                           data-voc-color="{{ $op['color'] }}"
                                            class="sr-only">
                                     <!-- Rostro Expresivo SVG de Tekí Iguana -->
                                     <span class="size-10 shrink-0 inline-flex items-center justify-center rounded-full bg-emerald-50 dark:bg-slate-800 border border-emerald-200/80 dark:border-slate-700" aria-hidden="true">
@@ -297,7 +301,7 @@
                         <!-- Controles de Navegación Unitaria Compactos -->
                         <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
                             <button type="button"
-                                    onclick="anteriorPreguntaVocacional()"
+                                    data-voc-action="anterior"
                                     {{ $index === 0 ? 'disabled' : '' }}
                                     class="ri-btn ri-btn-outline text-xs py-1.5 px-3.5 {{ $index === 0 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
                                 <i class="fas fa-arrow-left mr-1"></i> Anterior
@@ -309,13 +313,13 @@
 
                             @if($index < count($reactivos) - 1)
                                 <button type="button"
-                                        onclick="siguientePreguntaVocacional()"
+                                        data-voc-action="siguiente"
                                         class="ri-btn ri-btn-primary text-xs py-1.5 px-4 cursor-pointer">
                                     <span>Siguiente</span> <i class="fas fa-arrow-right ml-1"></i>
                                 </button>
                             @else
                                 <button type="button"
-                                        onclick="mostrarPantallaConclusionVocacional()"
+                                        data-voc-action="mostrar-conclusion"
                                         class="ri-btn ri-btn-primary text-xs py-1.5 px-4 cursor-pointer font-bold">
                                     <span>Revisar y Concluir</span> <i class="fas fa-flag-checkered ml-1"></i>
                                 </button>
@@ -329,25 +333,25 @@
                      class="hidden flex-1 min-h-0 flex-col items-center justify-center text-center ri-card p-6 sm:p-10 rounded-2xl border border-teal-200 dark:border-teal-800 shadow-md space-y-5">
                     <img src="{{ asset('images/optimized/teki-oficial.webp') }}" alt="Tekí" class="size-24 object-contain mx-auto">
                     <div class="space-y-2 max-w-lg">
-                        <span class="ri-badge ri-badge-accent text-[11px] font-black uppercase">Batería Completada al 100%</span>
+                        <span class="ri-badge ri-badge-accent text-[11px] font-black uppercase">Exploración Completada</span>
                         <h3 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
                             ¡Excelente trabajo! Has respondido todas las afirmaciones
                         </h3>
                         <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                            Presiona el botón para calcular tu diagnóstico vocacional y actualizar tu Perfil Integral de Talento.
+                            Presiona el botón para conocer tu perfil de intereses vocacionales y actualizar tu Perfil Integral de Talento.
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
                         <button type="button"
-                                onclick="volverARevisarVocacional()"
+                                data-voc-action="volver-revisar"
                                 class="ri-btn ri-btn-outline text-xs px-4 py-2.5 cursor-pointer">
                             <i class="fas fa-arrow-left mr-1.5"></i> Revisar última afirmación
                         </button>
                         <button type="button"
-                                onclick="finalizarEvaluacionVocacional()"
+                                data-voc-action="finalizar"
                                 id="btnFinalizarVocacional"
                                 class="ri-btn ri-btn-primary px-7 py-3 text-sm font-black shadow-lg cursor-pointer">
-                            <i class="fas fa-check-circle mr-2"></i> Concluir y Obtener Diagnóstico
+                            <i class="fas fa-check-circle mr-2"></i> Concluir y Ver Perfil de Intereses
                         </button>
                     </div>
                 </div>
@@ -627,4 +631,32 @@
             }
         }
     }
+
+    (function bindDelegacionAccionesVocacionales() {
+        const cont = document.getElementById('contenedorTestVocacional');
+        if (!cont || cont.dataset.vocActionsBound === '1') return;
+        cont.dataset.vocActionsBound = '1';
+        cont.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('[data-voc-action]');
+            if (!btn || btn.disabled) return;
+            const accion = btn.dataset.vocAction;
+            if (accion === 'reiniciar') reiniciarEvaluacionVocacional();
+            else if (accion === 'navegar' && typeof navegarSidebar === 'function') navegarSidebar(btn.dataset.vocModulo || '');
+            else if (accion === 'anterior') anteriorPreguntaVocacional();
+            else if (accion === 'siguiente') siguientePreguntaVocacional();
+            else if (accion === 'mostrar-conclusion') mostrarPantallaConclusionVocacional();
+            else if (accion === 'volver-revisar') volverARevisarVocacional();
+            else if (accion === 'finalizar') finalizarEvaluacionVocacional();
+        });
+        cont.addEventListener('change', function (ev) {
+            const radio = ev.target.closest('input[data-voc-change-opcion="1"]');
+            if (!radio) return;
+            seleccionarOpcionVocacionalConAvance(
+                radio.dataset.vocClave || '',
+                radio.dataset.vocLetra || '',
+                Number(radio.dataset.vocIndex || 0),
+                radio.dataset.vocColor || ''
+            );
+        });
+    })();
 </script>

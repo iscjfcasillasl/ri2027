@@ -27,3 +27,8 @@
 - **Migración reversible:** `api/database/migrations/2026_12_15_000166_spec005_indices_optimizacion_historial_y_planteles.php`.
 - `historial_alumnos_plantel`: eliminado índice duplicado `idx_hap_plantel_fechafin`; creado `idx_hap_curp_inicio_plantel (curp, fecha_inicio, clave_plantel)`.
 - `planteles_medio_superior`: creado `idx_planteles_subsistema_activo_del (codigo_subsistema, activo, deleted_at)` (`EXPLAIN`: de `type=ALL, rows=13558` a `type=ref, rows=7, Using where; Using index`).
+
+## 4. Cierre de Hardening CSP, Integridad ABAC y Servicio Python (`[2026-12-15 | SPEC-007 / SPEC-008]`)
+- **Sala de Examen y Test Vocacional L1:** `sala-examen-dashboard.js` migrado a DOM API puro (`0` `.innerHTML`, `0` `onclick=`) y `seccion_test_vocacional.blade.php` a delegación `data-voc-action` / `data-voc-change-opcion` (`0` `onclick=`, `0` `onchange=`).
+- **Integridad ABAC (`Modelo v1.4.0`):** Migración `2026_12_15_000167_spec008_fks_usuario_planteles_integridad_abac.php` agrega `fk_usuario_planteles_persona` y `fk_usuario_planteles_plantel`.
+- **Servicio Python Nativo (`:8005`):** `python/generador_actas_constancias.py` exige `RETO_IGUANA_ACTAS_SECRET` (cero secreto quemado) y `deploy/produccion-nativo-1k/systemd/retoiguana-analitica-py.service` gestiona `servidor_analitica.py` en `127.0.0.1:8005`.

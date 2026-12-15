@@ -164,6 +164,44 @@
             }
         },
 
+        renderizarBotonContenido(btn, iconoClase, texto, iconoAlFinal = false) {
+            if (!btn) return;
+            const icono = document.createElement('i');
+            icono.className = iconoClase;
+            const span = document.createElement('span');
+            span.textContent = texto;
+            if (iconoAlFinal) {
+                btn.replaceChildren(span, document.createTextNode(' '), icono);
+            } else {
+                btn.replaceChildren(icono, document.createTextNode(' '), span);
+            }
+        },
+
+        renderizarTextoConImagenesMarkdown(contenedor, crudo) {
+            if (!contenedor) return;
+            contenedor.replaceChildren();
+            const regex = /!\[([^\]]*)\]\(([^)]+)\)/g;
+            let ultimoIndice = 0;
+            let match;
+            while ((match = regex.exec(crudo)) !== null) {
+                if (match.index > ultimoIndice) {
+                    contenedor.appendChild(document.createTextNode(crudo.slice(ultimoIndice, match.index)));
+                }
+                const wrap = document.createElement('div');
+                wrap.className = 'my-3 flex justify-center';
+                const img = document.createElement('img');
+                img.src = this.resolverUrlImagen(match[2]);
+                img.alt = match[1] || 'Imagen';
+                img.className = 'max-h-64 rounded-xl border border-slate-200 dark:border-slate-700 object-contain shadow-xs bg-white p-1';
+                wrap.appendChild(img);
+                contenedor.appendChild(wrap);
+                ultimoIndice = regex.lastIndex;
+            }
+            if (ultimoIndice < crudo.length) {
+                contenedor.appendChild(document.createTextNode(crudo.slice(ultimoIndice)));
+            }
+        },
+
         async iniciarExamenEnVivo() {
             const checkHonor = document.getElementById('chkAceptoHonor');
             if (checkHonor && !checkHonor.checked) {
@@ -174,7 +212,7 @@
             const btn = document.getElementById('btnIniciarExamenDashboard');
             if (btn) {
                 btn.disabled = true;
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Inicializando Sala Virtual...';
+                this.renderizarBotonContenido(btn, 'fas fa-spinner fa-spin mr-2', 'Inicializando Sala Virtual...');
             }
 
             try {
@@ -202,7 +240,7 @@
             } finally {
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-play-circle mr-2"></i> Entrar a la Sala Virtual';
+                    this.renderizarBotonContenido(btn, 'fas fa-play-circle mr-2', 'Entrar a la Sala Virtual');
                 }
             }
         },
@@ -279,17 +317,14 @@
                 : (reactivo.nombre_asignatura || reactivo.codigo_asignatura || 'Ciencias Básicas');
 
             if (planteamientoEl) {
-                planteamientoEl.innerHTML = '';
+                planteamientoEl.replaceChildren();
                 const textoPlan = document.createElement('div');
                 textoPlan.className = 'leading-relaxed';
                 const crudoPlan = String(reactivo.planteamiento || '');
                 if (window.RetoIguana?.RiRichEditor?.renderizarEnContenedor) {
                     window.RetoIguana.RiRichEditor.renderizarEnContenedor(textoPlan, crudoPlan);
                 } else {
-                    textoPlan.innerHTML = this.escaparHtml(crudoPlan).replace(
-                        /!\[([^\]]*)\]\(([^)]+)\)/g,
-                        (m, alt, url) => `<div class="my-3 flex justify-center"><img src="${this.escaparHtml(this.resolverUrlImagen(url))}" alt="${alt || 'Imagen'}" class="max-h-64 rounded-xl border border-slate-200 dark:border-slate-700 object-contain shadow-xs bg-white p-1"></div>`
-                    );
+                    this.renderizarTextoConImagenesMarkdown(textoPlan, crudoPlan);
                 }
                 planteamientoEl.appendChild(textoPlan);
                 if (reactivo.ruta_imagen) {
@@ -307,15 +342,15 @@
             if (btnAnt) btnAnt.disabled = (idx === 0);
             if (btnSig) {
                 if (idx === this.estado.reactivos.length - 1) {
-                    btnSig.innerHTML = '<span>Revisar Examen</span> <i class="fas fa-check-double text-xs ml-1"></i>';
+                    this.renderizarBotonContenido(btnSig, 'fas fa-check-double text-xs ml-1', 'Revisar Examen', true);
                 } else {
-                    btnSig.innerHTML = '<span>Siguiente</span> <i class="fas fa-arrow-right text-xs ml-1"></i>';
+                    this.renderizarBotonContenido(btnSig, 'fas fa-arrow-right text-xs ml-1', 'Siguiente', true);
                 }
             }
 
             // Opciones de respuesta (soporte completo de texto, imagen o ambos)
             if (opcionesContainer) {
-                opcionesContainer.innerHTML = '';
+                opcionesContainer.replaceChildren();
                 const opciones = Array.isArray(reactivo.opciones) ? reactivo.opciones : [];
                 const respuestaGuardada = this.estado.respuestas[reactivo.clave_reactivo] || null;
 
@@ -595,7 +630,7 @@
             const btn = document.getElementById('btnConfirmarEnvioDefinitivo');
             if (btn) {
                 btn.disabled = true;
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Enviando Evaluación...';
+                this.renderizarBotonContenido(btn, 'fas fa-spinner fa-spin mr-1', 'Enviando Evaluación...');
             }
 
             try {
@@ -623,7 +658,7 @@
             } finally {
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-paper-plane mr-1"></i> Confirmar y Enviar Evaluación';
+                    this.renderizarBotonContenido(btn, 'fas fa-paper-plane mr-1', 'Confirmar y Enviar Evaluación');
                 }
             }
         },

@@ -4,21 +4,22 @@ Plataforma de la **Olimpiada del Conocimiento "Reto Iguana"** del Instituto Tecn
 del Norte de Nayarit (ITNN): portal público, pre-registro de aspirantes, sala de
 examen cronometrada, paneles administrativos y analítica de resultados.
 
-> Documentación funcional y de negocio: [`docs/`](docs/) · Requerimientos de Producto: [`PRD.md`](PRD.md) · Pull Request: [`PR.md`](PR.md) · Coordinador Bibliográfico: [`planes/indice_bitacoras.md`](planes/indice_bitacoras.md) ([Libro I](planes/libros/libro_1_pla001_pla100.md) | [Libro II](planes/libros/libro_2_pla101_actual.md)) · Normativa de agentes: [`AGENTS.md`](AGENTS.md).
+> Documentación operativa y manuales: [`docs/manuales/README_MANUALES.md`](docs/manuales/README_MANUALES.md) · Memoria viva y SPECs: [`docs/agent-memory/05_INDEX_PLANES_Y_SPECS.md`](docs/agent-memory/05_INDEX_PLANES_Y_SPECS.md) · Gobernanza agéntica: [`GEMINI.md`](GEMINI.md) y [`AGENTS.md`](AGENTS.md) · Planes históricos: [`planes/indice_bitacoras.md`](planes/indice_bitacoras.md).
 
 ---
 
-## 1. Stack real (verificado)
+## 1. Stack real (verificado · `SPEC-008`)
 
-| Componente | Versión instalada | Nota |
+| Componente | Versión / Estándar | Nota |
 |---|---|---|
-| PHP | 8.2.30 (XAMPP) | `AGENTS.md` declara 8.3+; preparado para Laravel 13 con tipado estricto. |
-| Laravel | 12.70.0 | Arquitectura orientada a Laravel 13. |
-| Filament | 5.10.2 | Paneles `admin` y `director`. |
-| Livewire | 4.4.7 | Portal, registro, examen y preferencias. |
-| Base de datos | MariaDB 10.4.32 (compatible MySQL 8.0) | BD de trabajo: **`reto_iguanas_v2`**. |
-| CSS/JS | Tailwind CSS v4 + Vite 7 | Tokens en `tokens.css` y bundle `theme-default.css`. |
-| Autenticación API | tymon/jwt-auth 2.3.0 | |
+| PHP | 8.3+ (nativo PHP-FPM / XAMPP) | Tipado estricto (`declare(strict_types=1)`), cero Docker. |
+| Laravel | 13.x | Arquitectura CQRS (`sp_*` -> `vw_*`), RBAC+ABAC y CSP Enforced con nonce. |
+| Filament | 5.x | Paneles `admin` y `director`. |
+| Livewire | 4.x | Portal público, dashboards, examen y preferencias. |
+| Base de datos | MySQL 8.0+ (Prod) / MariaDB 10.4.32 (XAMPP) | BD activa: **`reto_iguanas_v2`** (cero `ENUM`, cero `AUTO_INCREMENT` en negocio). |
+| CSS/JS | Tailwind CSS v4 + Vite 8 | Tokens en `tokens.css`, tema `theme-default.css` y fuentes locales `Inter`/`Montserrat`. |
+| Caché / Colas / Analítica | Redis + `systemd` + Python 3.12 (`:8005`) | Configs nativas en `deploy/produccion-nativo-1k/` para picos de 1,090 VUs. |
+| Autenticación API | `tymon/jwt-auth` + Google Workspace MFA | `login-home` y `landing-home` en estado `BLOQUEADO`. |
 
 > **Configuración oficial:** la BD de trabajo activa es **`reto_iguanas_v2`**.
 > La BD histórica `retoiguana` se conserva intacta como respaldo inmutable.
@@ -27,14 +28,14 @@ examen cronometrada, paneles administrativos y analítica de resultados.
 
 ```
 retoiguana/
-├── AGENTS.md                  # Reglas absolutas y modelo operativo de agentes
-├── PRD.md                     # Product Requirements Document (Documento de Requerimientos)
-├── PR.md                      # Pull Request Summary del Hito Activo
-├── docs/                      # Convocatoria, diseño de plataforma/BD, identidad visual
-├── planes/                    # Coordinador bibliográfico, bitácoras y planes
-│   ├── indice_bitacoras.md    # Coordinador Bibliográfico Maestro de Bitácoras
-│   ├── bitacora.md            # Bitácora viva sincronizada
-│   └── libros/                # Tomos centenarios (Libro I: 001-100, Libro II: 101-200)
+├── GEMINI.md                  # Instrucciones maestras Kit Agéntico v4.3
+├── AGENTS.md                  # Puente de gobernanza + índice GitNexus
+├── .agent/                    # Reglas permanentes, 12 subagentes y 13 skills
+├── deploy/produccion-nativo-1k/ # Apache 2.4, PHP-FPM 8.3, MySQL 8, Redis, systemd y k6
+├── docs/
+│   ├── agent-memory/          # Mapas vivos (00..10) y registro de SPECs
+│   └── manuales/              # Manuales técnicos, procesos, usuario por rol y FAQ
+├── planes/                    # Archivo histórico de planes y bitácoras (PLA-001..162)
 ├── api/                       # Aplicación Laravel (portal, dashboards, Filament)
 │   ├── app/                   # Dominio, controladores, Livewire, servicios, Filament
 │   ├── resources/{css,views}  # Sistema de diseño y vistas Blade/Livewire
@@ -61,7 +62,7 @@ php artisan retoiguana:publicar-tema      # publica public/css/theme-default.css
 ```
 
 - URL local: `http://localhost/retoiguana/api/public` (`APP_URL` en `.env`).
-- BD configurada en `.env`: `DB_DATABASE=reto_iguanas` (ver `respaldos/README.md`).
+- BD configurada en `.env`: `DB_DATABASE=reto_iguanas_v2` (ver `docs/agent-memory/01_MAPA_ESQUEMA_BD.md`).
 - Servidor alternativo: `php artisan serve` (usa `http://127.0.0.1:8000`).
 
 ## 4. Sistema de diseño visual (PLA-041)

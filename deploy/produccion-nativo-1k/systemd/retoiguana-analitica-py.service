@@ -1,0 +1,45 @@
+# ==============================================================================
+# Systemd Service — Motor de Analítica Psicométrica y Estadística Python (:8005)
+# Ruta destino Ubuntu: /etc/systemd/system/retoiguana-analitica-py.service
+# Activar:
+#   systemctl enable --now retoiguana-analitica-py.service
+# Prohibido Docker. Solo escucha en 127.0.0.1:8005 (consumo interno desde PHP).
+# ==============================================================================
+
+[Unit]
+Description=Reto Iguana ITNN — Servicio Nativo de Analítica Python 3.12 (:8005)
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/retoiguana/python
+Environment=PYTHONUNBUFFERED=1
+Environment=ANALITICA_HOST=127.0.0.1
+Environment=ANALITICA_PORT=8005
+EnvironmentFile=-/var/www/retoiguana/api/.env
+ExecStart=/var/www/retoiguana/python/.venv/bin/python /var/www/retoiguana/python/servidor_analitica.py
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+# Límites de recursos
+MemoryHigh=512M
+MemoryMax=768M
+CPUQuota=100%
+LimitNOFILE=4096
+
+# Seguridad de proceso
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/log/retoiguana /var/www/retoiguana/api/storage
+
+StandardOutput=append:/var/log/retoiguana/analitica-py.log
+StandardError=append:/var/log/retoiguana/analitica-py-error.log
+
+[Install]
+WantedBy=multi-user.target

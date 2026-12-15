@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import io
 import json
+import os
 import time
 from typing import Any, Dict, List, Optional
 import qrcode
@@ -18,8 +19,13 @@ class GeneradorActasConstancias:
     Genera actas oficiales con desempate jerárquico y constancias con códigos QR verificables.
     """
 
-    def __init__(self, clave_secreta_institucional: str = "ITNN_RETO_IGUANA_2026_STEM_SECRET"):
-        self.clave_secreta = clave_secreta_institucional.encode("utf-8")
+    def __init__(self, clave_secreta_institucional: Optional[str] = None):
+        secreto = (clave_secreta_institucional if clave_secreta_institucional is not None else os.environ.get("RETO_IGUANA_ACTAS_SECRET", "")).strip()
+        if not secreto:
+            raise ValueError(
+                "Falta configurar la variable de entorno RETO_IGUANA_ACTAS_SECRET o pasar clave_secreta_institucional explícitamente."
+            )
+        self.clave_secreta = secreto.encode("utf-8")
 
     def generar_token_verificacion(self, curp: str, folio_examen: str, codigo_eje: str) -> str:
         """
