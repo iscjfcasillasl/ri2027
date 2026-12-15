@@ -15,4 +15,18 @@ class EditConvocatoria extends EditRecord
     {
         return [];
     }
+
+    protected function afterSave(): void
+    {
+        try {
+            $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+            $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_CONVOCATORIAS);
+            $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+            $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            app(\App\Services\ConvocatoriaPublicadaService::class)->invalidarCache();
+            \App\Models\PerfilColorConvocatoria::invalidarCache();
+        } catch (\Throwable) {
+            // Sin caché activa
+        }
+    }
 }

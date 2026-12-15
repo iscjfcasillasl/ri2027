@@ -48,7 +48,7 @@
 
     <!-- Tailwind CSS v4 vía Vite y Tema Institucional Unificado (tokens + componentes) -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link rel="stylesheet" href="{{ asset('css/theme-default.css') }}">
+    @include('partials.estilos-paleta-convocatoria')
     <link rel="stylesheet" href="{{ asset('css/estudio-visual-v34.css') }}?v={{ file_exists(public_path('css/estudio-visual-v34.css')) ? filemtime(public_path('css/estudio-visual-v34.css')) : '1' }}">
     <link rel="stylesheet" href="{{ asset('css/publicaciones-v34.css') }}?v={{ file_exists(public_path('css/publicaciones-v34.css')) ? filemtime(public_path('css/publicaciones-v34.css')) : '1' }}">
 

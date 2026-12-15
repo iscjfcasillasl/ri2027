@@ -530,6 +530,10 @@ class PerfilInstitucionalController extends Controller
             'correo_director_permanente' => $identidad['perfil']?->director_correo ?: 'direccion@nortenayarit.tecnm.mx',
             'catalogo_telefonos'    => DB::table('vw_cat_tipos_telefono')->orderBy('nombre')->get(),
             'catalogo_redes'        => DB::table('vw_cat_redes_sociales')->orderBy('nombre')->get(),
+            'medios_contacto'       => DB::table('vw_plantel_medios_contacto')
+                ->where('clave_plantel', PerfilInstitucionalService::CLAVE_PLANTEL_ITNN)
+                ->get(),
+            'catalogo_tipos_contacto' => DB::table('vw_cat_tipos_contacto')->get(),
         ]);
     }
 
@@ -581,14 +585,31 @@ class PerfilInstitucionalController extends Controller
             $file = $request->file('archivo_medio');
             $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
             $dirDestino = public_path('images/institucional/' . $clavePlantel);
-            if (! is_dir($dirDestino)) {
-                mkdir($dirDestino, 0755, true);
+            if (! is_dir($dirDestino) && ! @mkdir($dirDestino, 0755, true) && ! is_dir($dirDestino)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No fue posible preparar el directorio de imágenes institucionales.',
+                ], 500);
             }
             $nombreSeguro = \Illuminate\Support\Str::slug($cveTipo) . '_' . \Illuminate\Support\Str::random(12) . '.' . $ext;
             $pesoBytes = (int) ($file->getSize() ?: 0);
             $tipoMime = (string) ($file->getMimeType() ?: 'image/' . $ext);
             $nombreArchivo = $file->getClientOriginalName() ?: $nombreSeguro;
-            $file->move($dirDestino, $nombreSeguro);
+
+            $rutaOrigen = (string) $file->getRealPath();
+            $binario = ($rutaOrigen !== '' && is_file($rutaOrigen)) ? (string) file_get_contents($rutaOrigen) : '';
+            if ($ext === 'svg' && $binario !== '') {
+                $binario = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $binario) ?? '';
+                $binario = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $binario) ?? '';
+                $binario = preg_replace('/javascript\s*:/i', '', $binario) ?? '';
+            }
+            if ($binario === '' || @file_put_contents($dirDestino . DIRECTORY_SEPARATOR . $nombreSeguro, $binario) === false) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No fue posible escribir el archivo de imagen en el servidor.',
+                ], 500);
+            }
+            $pesoBytes = $pesoBytes > 0 ? $pesoBytes : strlen($binario);
             $rutaRelativa = 'images/institucional/' . $clavePlantel . '/' . $nombreSeguro;
         }
 
@@ -609,6 +630,30 @@ class PerfilInstitucionalController extends Controller
                 $esPrincipal,
                 $user?->curp,
             ]);
+
+            // Sincronizar también en `institucional_recursos_graficos` los tipos que el SP no inserta
+            // automáticamente (LOGO_TECNM, LOGO_SEP, LOGO_CONVOCATORIA -> LOGO_RETO_IGUANA) para que
+            // el Estudio de Plantillas, Kárdex, QR y PDFs usen inmediatamente el logotipo recién guardado (SPEC-017).
+            $mapaTipoDoc = [
+                'LOGO_TECNM'        => 'LOGO_TECNM',
+                'LOGO_SEP'          => 'LOGO_SEP',
+                'LOGO_CONVOCATORIA' => 'LOGO_RETO_IGUANA',
+            ];
+            if ($rutaRelativa !== '' && isset($mapaTipoDoc[$cveTipo])) {
+                $rutaFisica = public_path($rutaRelativa);
+                $shaLogo = is_file($rutaFisica) ? (hash_file('sha256', $rutaFisica) ?: hash('sha256', $rutaRelativa)) : hash('sha256', $rutaRelativa);
+                try {
+                    DB::selectOne('CALL sp_doc_registrar_nueva_version_logo(?, ?, ?, ?, ?)', [
+                        $clavePlantel,
+                        $mapaTipoDoc[$cveTipo],
+                        '/' . ltrim($rutaRelativa, '/'),
+                        $shaLogo,
+                        (string) ($user?->curp ?? ''),
+                    ]);
+                } catch (\Throwable) {
+                    // Si el tipo no aplica a catálogo documental, no interrumpir guardado de medio institucional
+                }
+            }
 
             $this->perfilService->invalidarCacheIdentidad($clavePlantel);
 
@@ -824,6 +869,182 @@ class PerfilInstitucionalController extends Controller
             'success' => true,
             'message' => 'Red social retirada del portal público.',
             'redes'   => $identidad['redes'],
+        ]);
+    }
+
+    /**
+     * SPEC-018 (#2): Guarda (inserta o actualiza) un medio de contacto unificado
+     * (`plantel_itnn -> plantel_medios_contacto <- cat_tipos_contacto`) vía SP CQRS
+     * con validación dinámica según `tipo_validacion` (EMAIL, URL, RED_SOCIAL, TELEFONO, WHATSAPP).
+     */
+    public function guardarMedioContacto(Request $request): JsonResponse
+    {
+        if ($denegado = $this->autorizarIdentidadItnn($request)) {
+            return $denegado;
+        }
+
+        $codigoTipo = strtoupper(trim((string) $request->input('codigo_tipo_contacto', '')));
+        $tipoRow = DB::table('vw_cat_tipos_contacto')
+            ->where('codigo_tipo_contacto', $codigoTipo)
+            ->first();
+
+        if (! $tipoRow) {
+            return response()->json([
+                'success' => false,
+                'message' => 'El tipo de medio de contacto seleccionado no existe en el catálogo oficial.',
+                'errors'  => ['codigo_tipo_contacto' => ['Tipo de contacto no válido.']],
+            ], 422);
+        }
+
+        $tipoValidacion = strtoupper((string) ($tipoRow->tipo_validacion ?? 'URL'));
+        $valorReglas = ['required', 'string', 'max:255'];
+        $mensajes = [
+            'valor.required' => 'Captura el valor del medio de contacto.',
+        ];
+
+        switch ($tipoValidacion) {
+            case 'EMAIL':
+                $valorReglas[] = 'email:rfc';
+                $mensajes['valor.email'] = 'Captura un correo electrónico válido (ejemplo@dominio.mx).';
+                break;
+            case 'TELEFONO':
+            case 'WHATSAPP':
+                $valorReglas[] = 'regex:/^[0-9+\-\s()]{7,20}$/';
+                $mensajes['valor.regex'] = 'Captura un número telefónico/WhatsApp válido de 7 a 20 dígitos/caracteres.';
+                break;
+            case 'URL':
+            case 'RED_SOCIAL':
+            default:
+                $valorReglas[] = 'url';
+                $mensajes['valor.url'] = 'Captura una URL válida iniciando con https:// o http://.';
+                break;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'id_medio_contacto'    => ['nullable', 'string', 'size:26'],
+            'codigo_tipo_contacto' => ['required', 'string', 'max:30'],
+            'valor'                => $valorReglas,
+            'etiqueta'             => ['nullable', 'string', 'max:120'],
+            'extension'            => ['nullable', 'string', 'max:15'],
+            'es_principal'         => ['nullable', 'boolean'],
+            'orden'                => ['nullable', 'integer', 'min:1', 'max:999'],
+        ], $mensajes);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $data = $validator->validated();
+        $valor = trim((string) $data['valor']);
+
+        // Validación adicional de dígitos para TELEFONO / WHATSAPP
+        if (in_array($tipoValidacion, ['TELEFONO', 'WHATSAPP'], true)) {
+            $digitos = preg_replace('/\D+/', '', $valor) ?? '';
+            if (strlen($digitos) < 7 || strlen($digitos) > 15) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'El número debe contener entre 7 y 15 dígitos reales.',
+                    'errors'  => ['valor' => ['El número debe contener entre 7 y 15 dígitos reales.']],
+                ], 422);
+            }
+        }
+
+        // Validación de dominio coherente para redes sociales conocidas
+        if ($tipoValidacion === 'RED_SOCIAL') {
+            $dominiosEsperados = [
+                'FACEBOOK'  => ['facebook.com', 'fb.com', 'fb.me'],
+                'INSTAGRAM' => ['instagram.com', 'instagr.am'],
+                'YOUTUBE'   => ['youtube.com', 'youtu.be'],
+                'X_TWITTER' => ['x.com', 'twitter.com'],
+                'TIKTOK'    => ['tiktok.com'],
+                'LINKEDIN'  => ['linkedin.com'],
+                'GITHUB'    => ['github.com'],
+            ];
+            if (isset($dominiosEsperados[$codigoTipo])) {
+                $host = strtolower((string) parse_url($valor, PHP_URL_HOST));
+                $coincide = false;
+                foreach ($dominiosEsperados[$codigoTipo] as $dom) {
+                    if ($host === $dom || str_ends_with($host, '.' . $dom)) {
+                        $coincide = true;
+                        break;
+                    }
+                }
+                if (! $coincide) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'La URL no corresponde al dominio oficial de ' . $tipoRow->nombre . '.',
+                        'errors'  => ['valor' => ['La URL debe corresponder al dominio oficial de ' . $tipoRow->nombre . '.']],
+                    ], 422);
+                }
+            }
+        }
+
+        $clavePlantel = PerfilInstitucionalService::CLAVE_PLANTEL_ITNN;
+        $idMedio = trim((string) ($data['id_medio_contacto'] ?? ''));
+        if ($idMedio === '') {
+            $idMedio = (string) \Illuminate\Support\Str::ulid();
+        }
+
+        $guardado = DB::selectOne('CALL sp_plantel_medio_contacto_guardar(?, ?, ?, ?, ?, ?, ?, ?)', [
+            $idMedio,
+            $clavePlantel,
+            $codigoTipo,
+            $valor,
+            trim((string) ($data['etiqueta'] ?? '')),
+            trim((string) ($data['extension'] ?? '')),
+            $request->boolean('es_principal', false) ? 1 : 0,
+            (int) ($data['orden'] ?? $tipoRow->orden ?? 10),
+        ]);
+
+        $this->perfilService->invalidarCacheIdentidad($clavePlantel);
+        $identidad = $this->perfilService->obtenerIdentidadPublicaCompleta($clavePlantel, true);
+
+        return response()->json([
+            'success'         => true,
+            'message'         => 'Medio de contacto guardado correctamente.',
+            'medio_contacto'  => $guardado,
+            'medios_contacto' => DB::table('vw_plantel_medios_contacto')->where('clave_plantel', $clavePlantel)->get(),
+            'telefonos'       => $identidad['telefonos'],
+            'redes'           => $identidad['redes'],
+        ]);
+    }
+
+    /**
+     * SPEC-018 (#2): Elimina (baja lógica) un medio de contacto unificado vía SP CQRS.
+     */
+    public function eliminarMedioContacto(Request $request): JsonResponse
+    {
+        if ($denegado = $this->autorizarIdentidadItnn($request)) {
+            return $denegado;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'id_medio_contacto' => ['required', 'string', 'size:26'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => 'Identificador de contacto inválido.', 'errors' => $validator->errors()], 422);
+        }
+
+        $clavePlantel = PerfilInstitucionalService::CLAVE_PLANTEL_ITNN;
+        DB::statement('CALL sp_plantel_medio_contacto_eliminar(?, ?)', [
+            trim((string) $request->input('id_medio_contacto')),
+            $clavePlantel,
+        ]);
+
+        $this->perfilService->invalidarCacheIdentidad($clavePlantel);
+        $identidad = $this->perfilService->obtenerIdentidadPublicaCompleta($clavePlantel, true);
+
+        return response()->json([
+            'success'         => true,
+            'message'         => 'Medio de contacto retirado del directorio oficial.',
+            'medios_contacto' => DB::table('vw_plantel_medios_contacto')->where('clave_plantel', $clavePlantel)->get(),
+            'telefonos'       => $identidad['telefonos'],
+            'redes'           => $identidad['redes'],
         ]);
     }
 

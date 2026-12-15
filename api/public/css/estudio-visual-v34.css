@@ -2715,3 +2715,20 @@ html.dark .studio-shell--embedded .studio-btn:not(.studio-btn-gold):not(.studio-
     line-height: 1.1;
     margin-top: 0.6mm;
 }
+
+/* Modal de Vista Previa a Pantalla Completa — SPEC-017 */
+.ed-preview-modal-shell {
+    width: 96vw;
+    max-width: 1440px;
+    height: 92vh;
+    max-height: 92vh;
+}
+
+.ed-preview-iframe {
+    width: 100%;
+    height: 100%;
+    min-height: 76vh;
+    border: 1px solid var(--ri-border, #CBD5E1);
+    border-radius: 0.75rem;
+    background: #FFFFFF;
+}

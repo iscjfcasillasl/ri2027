@@ -761,8 +761,132 @@ function bindGlobalPubEventsOnce() {
             resetComboForm();
         } else if (action === 'save-combo') {
             guardarCombo();
+        } else if (action === 'nueva-publicacion') {
+            resetFormularioPublicacion();
+            activarPestana('editor');
+            qs('pubTitulo')?.focus();
+        } else if (action === 'enviar-notificacion-directa') {
+            enviarNotificacionDirecta();
         }
     });
+
+    document.addEventListener('click', (ev) => {
+        const insertBtn = ev.target?.closest?.('[data-pub-insert]');
+        if (!insertBtn) return;
+        const snippet = insertBtn.getAttribute('data-pub-insert') || '';
+        const area = qs('pubParrafo');
+        if (!area || !snippet) return;
+        const start = area.selectionStart ?? area.value.length;
+        const end = area.selectionEnd ?? area.value.length;
+        area.value = area.value.slice(0, start) + snippet + area.value.slice(end);
+        area.focus();
+        area.setSelectionRange(start + snippet.length, start + snippet.length);
+        actualizarVistaPrevia();
+    });
+}
+
+function renderEventosDirectos() {
+    const eventos = Array.isArray(state.eventos_directos) ? state.eventos_directos : [];
+    const sel = qs('pubDirectaEvento');
+    const lista = qs('pubListaEventosDirectos');
+    if (sel) {
+        renderSelectOptions('pubDirectaEvento', eventos, 'codigo', 'titulo');
+        if (!sel.dataset.boundDirecta) {
+            sel.dataset.boundDirecta = '1';
+            sel.addEventListener('change', () => aplicarPlantillaEventoDirecto(sel.value));
+        }
+    }
+    if (qs('pubDirectaPlantel')) {
+        renderSelectOptions('pubDirectaPlantel', state.catalogos?.planteles || [], 'clave_plantel', 'nombre', '— Opcional: seleccionar plantel EMS —');
+    }
+    if (!lista) return;
+    lista.textContent = '';
+    eventos.forEach((ev) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-600 transition space-y-1 cursor-pointer bg-white dark:bg-slate-900/40';
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2';
+        const title = document.createElement('span');
+        title.className = 'font-black text-slate-800 dark:text-slate-100';
+        title.textContent = ev.titulo || ev.codigo;
+        const badge = document.createElement('span');
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200';
+        badge.textContent = ev.destinatario_defecto || 'Usuario';
+        top.appendChild(title);
+        top.appendChild(badge);
+        const desc = document.createElement('p');
+        desc.className = 'text-[11px] text-slate-500 dark:text-slate-400';
+        desc.textContent = ev.descripcion || '';
+        btn.appendChild(top);
+        btn.appendChild(desc);
+        btn.addEventListener('click', () => {
+            if (qs('pubDirectaEvento')) qs('pubDirectaEvento').value = ev.codigo;
+            aplicarPlantillaEventoDirecto(ev.codigo);
+        });
+        lista.appendChild(btn);
+    });
+    if (eventos.length && sel) {
+        aplicarPlantillaEventoDirecto(sel.value || eventos[0].codigo);
+    }
+}
+
+function aplicarPlantillaEventoDirecto(codigo) {
+    const eventos = Array.isArray(state.eventos_directos) ? state.eventos_directos : [];
+    const ev = eventos.find((e) => e.codigo === codigo);
+    if (!ev) return;
+    if (qs('pubDirectaAsunto')) qs('pubDirectaAsunto').value = ev.asunto_plantilla || '';
+    if (qs('pubDirectaCuerpo')) qs('pubDirectaCuerpo').value = ev.cuerpo_plantilla || '';
+}
+
+async function enviarNotificacionDirecta() {
+    const codigo = (qs('pubDirectaEvento')?.value || '').trim();
+    const correo = (qs('pubDirectaCorreo')?.value || '').trim();
+    const curp = (qs('pubDirectaCurp')?.value || '').trim().toUpperCase();
+    const plantel = (qs('pubDirectaPlantel')?.value || '').trim();
+    const asunto = (qs('pubDirectaAsunto')?.value || '').trim();
+    const cuerpo = (qs('pubDirectaCuerpo')?.value || '').trim();
+
+    if (!codigo || (!correo && !curp && !plantel)) {
+        setStatus('Selecciona un evento e indica un correo, una CURP o un plantel destinatario.', true);
+        return;
+    }
+
+    const endpoint = state.endpoints?.notificacion_directa || '/api/v1/publications/notificacion-directa';
+    const btn = qs('btnEnviarNotifDirecta');
+    if (btn) btn.disabled = true;
+    try {
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                codigo_evento: codigo,
+                correo_destino: correo || null,
+                curp_destinatario: curp || null,
+                clave_plantel: plantel || null,
+                asunto_personalizado: asunto || null,
+                cuerpo_personalizado: cuerpo || null,
+            }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            setStatus(data.message || 'No fue posible encolar la notificación directa.', true);
+            return;
+        }
+        setStatus(data.message || 'Notificación directa encolada correctamente.', false);
+        if (data.outbox && Array.isArray(state.outbox)) {
+            state.outbox.unshift(data.outbox);
+            renderTablaOutbox();
+        }
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 function bindInstancePubEvents() {
@@ -815,6 +939,7 @@ export function inicializarPublicacionesV34() {
     renderTablaPublicaciones();
     renderTablaCombos();
     renderTablaOutbox();
+    renderEventosDirectos();
     sincronizarReglasAudiencia();
 }
 

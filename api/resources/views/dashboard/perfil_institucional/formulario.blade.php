@@ -506,48 +506,79 @@
                 <input type="hidden" name="red_youtube" id="red_youtube" value="{{ old('red_youtube', $perfil?->red_youtube ?? '') }}">
                 <input type="hidden" name="red_tiktok" id="red_tiktok" value="{{ old('red_tiktok', $perfil?->red_tiktok ?? '') }}">
 
-                <!-- GESTIÓN MULTIENTIDAD BD: MÚLTIPLES TELÉFONOS Y REDES SOCIALES PUBLICADAS EN LANDING HOME (PLA-117 / PLA-127) -->
+                <!-- SPEC-018 (#2): DIRECTORIO UNIFICADO DE MEDIOS DE CONTACTO Y REDES SOCIALES (plantel_itnn -> plantel_medios_contacto <- cat_tipos_contacto) -->
                 <div class="md:col-span-2 lg:col-span-3 pt-4 border-t border-slate-200 dark:border-slate-700/80 space-y-4" id="panelEntidadesContactoBD">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <span class="text-[10px] font-black uppercase tracking-wider text-teal-700 dark:text-[#ffcd65]">Entidades Normalizadas · Publicación Directa</span>
-                            <h3 class="text-sm font-black text-slate-800 dark:text-slate-100">Directorio Múltiple de Teléfonos y Redes Sociales del Portal</h3>
+                            <span class="text-[10px] font-black uppercase tracking-wider text-teal-700 dark:text-[#ffcd65]">Entidad Unificada · Validación Dinámica por Tipo</span>
+                            <h3 class="text-sm font-black text-slate-800 dark:text-slate-100">Directorio Unificado de Medios de Contacto y Redes Sociales</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Página web, correo electrónico, teléfono, WhatsApp y redes oficiales en una sola tabla con validación automática.</p>
                         </div>
-                        <button type="button" data-perfil-accion="sincronizar-entidades" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
-                            <i class="fas fa-sync-alt mr-1"></i> Sincronizar Lista
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <span id="contadorMediosContacto" class="text-[11px] font-bold text-slate-500 dark:text-slate-400">0 canal(es) activos</span>
+                            <button type="button" data-perfil-accion="sincronizar-entidades" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
+                                <i class="fas fa-sync-alt mr-1"></i> Sincronizar
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <!-- Multi-Teléfonos -->
-                        <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 space-y-3">
-                            <h4 class="text-xs font-black text-slate-700 dark:text-slate-200">Teléfonos Institucionales Registrados</h4>
-                            <div id="listaTelefonosBD" class="space-y-2 text-xs text-slate-600 dark:text-slate-300">Cargando teléfonos...</div>
-                            @if(!$soloLectura)
-                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                                <select id="nuevoTelTipo" class="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-[11px] font-bold"></select>
-                                <input type="text" id="nuevoTelNumero" maxlength="20" placeholder="Número (ej. 3192330442)" class="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-[11px] font-mono">
-                                <input type="text" id="nuevoTelExt" maxlength="10" placeholder="Ext." class="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-[11px] font-mono">
-                                <button type="button" data-perfil-accion="agregar-telefono" class="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold cursor-pointer">
-                                    + Agregar
+                    @if(!$soloLectura)
+                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/50 space-y-3" id="formMedioContactoUnificado">
+                        <input type="hidden" id="editMedioContactoId" value="">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                            <div class="md:col-span-3 space-y-1">
+                                <label for="nuevoMedioContactoTipo" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">Tipo de Contacto <span class="text-red-500">*</span></label>
+                                <select id="nuevoMedioContactoTipo" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-bold"></select>
+                            </div>
+                            <div class="md:col-span-4 space-y-1">
+                                <label for="nuevoMedioContactoValor" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">Valor / URL / Teléfono / Correo <span class="text-red-500">*</span></label>
+                                <input type="text" id="nuevoMedioContactoValor" maxlength="255" placeholder="https://nortenayarit.tecnm.mx" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-mono">
+                            </div>
+                            <div class="md:col-span-2 space-y-1">
+                                <label for="nuevoMedioContactoEtiqueta" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">Etiqueta / Área</label>
+                                <input type="text" id="nuevoMedioContactoEtiqueta" maxlength="120" placeholder="Ej. Conmutador / Oficial" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs">
+                            </div>
+                            <div class="md:col-span-1 space-y-1 hidden" id="wrapMedioContactoExt">
+                                <label for="nuevoMedioContactoExt" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">Ext.</label>
+                                <input type="text" id="nuevoMedioContactoExt" maxlength="15" placeholder="1001" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-mono">
+                            </div>
+                            <div class="md:col-span-2 flex items-center gap-2">
+                                <button type="button" data-perfil-accion="guardar-medio-contacto" id="btnGuardarMedioContacto" class="flex-1 px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer">
+                                    + Guardar
+                                </button>
+                                <button type="button" data-perfil-accion="cancelar-medio-contacto" id="btnCancelarMedioContacto" class="hidden px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-bold cursor-pointer">
+                                    ✕
                                 </button>
                             </div>
-                            @endif
                         </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <p id="hintValidacionMedioContacto" class="text-slate-500 dark:text-slate-400">Selecciona el tipo de contacto para aplicar la validación correspondiente.</p>
+                            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                <input type="checkbox" id="nuevoMedioContactoPrincipal" class="rounded border-slate-300 text-teal-600">
+                                <span>Marcar como principal de este tipo</span>
+                            </label>
+                        </div>
+                    </div>
+                    @endif
 
-                        <!-- Multi-Redes -->
-                        <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 space-y-3">
-                            <h4 class="text-xs font-black text-slate-700 dark:text-slate-200">Redes Sociales Activas en Portal</h4>
-                            <div id="listaRedesBD" class="space-y-2 text-xs text-slate-600 dark:text-slate-300">Cargando redes...</div>
-                            @if(!$soloLectura)
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                                <select id="nuevaRedCodigo" class="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-[11px] font-bold"></select>
-                                <input type="url" id="nuevaRedUrl" maxlength="255" placeholder="https://..." class="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-[11px]">
-                                <button type="button" data-perfil-accion="guardar-red" class="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold cursor-pointer">
-                                    Guardar Red
-                                </button>
-                            </div>
-                            @endif
+                    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900/40">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse" id="tablaMediosContactoBD">
+                                <thead>
+                                    <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                        <th class="py-2.5 px-3">Tipo de Contacto</th>
+                                        <th class="py-2.5 px-3">Canal / Valor</th>
+                                        <th class="py-2.5 px-3">Etiqueta / Ext.</th>
+                                        <th class="py-2.5 px-3 text-center">Prioridad</th>
+                                        <th class="py-2.5 px-3 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyMediosContactoBD" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                                    <tr>
+                                        <td colspan="5" class="py-6 text-center text-slate-400 italic">Cargando directorio unificado de medios de contacto...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>

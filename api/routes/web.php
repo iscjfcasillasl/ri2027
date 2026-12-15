@@ -510,6 +510,8 @@ Route::middleware('auth:web,api')->group(function () {
     Route::post('/institucional/perfil/telefonos/eliminar', [\App\Http\Controllers\PerfilInstitucionalController::class, 'eliminarTelefono'])->name('institucional.perfil.telefonos.eliminar');
     Route::post('/institucional/perfil/redes', [\App\Http\Controllers\PerfilInstitucionalController::class, 'guardarRedSocial'])->name('institucional.perfil.redes.guardar');
     Route::post('/institucional/perfil/redes/eliminar', [\App\Http\Controllers\PerfilInstitucionalController::class, 'eliminarRedSocial'])->name('institucional.perfil.redes.eliminar');
+    Route::post('/institucional/perfil/medios-contacto/guardar', [\App\Http\Controllers\PerfilInstitucionalController::class, 'guardarMedioContacto'])->name('institucional.perfil.medios_contacto.guardar');
+    Route::post('/institucional/perfil/medios-contacto/eliminar', [\App\Http\Controllers\PerfilInstitucionalController::class, 'eliminarMedioContacto'])->name('institucional.perfil.medios_contacto.eliminar');
     Route::post('/institucional/perfil/director-historico', [\App\Http\Controllers\PerfilInstitucionalController::class, 'registrarDirectorHistorico'])->name('institucional.perfil.director_historico');
     Route::post('/institucional/perfil/director-historico/editar', [\App\Http\Controllers\PerfilInstitucionalController::class, 'editarDirectorHistorico'])->name('institucional.perfil.director_historico.editar');
     Route::post('/institucional/perfil-institucional/medios/guardar', [\App\Http\Controllers\PerfilInstitucionalController::class, 'guardarMedioInstitucional'])->name('institucional.perfil.medios.guardar');

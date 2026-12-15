@@ -1212,6 +1212,33 @@ final class ReconocimientosStudioController extends Controller
             (string) ($user?->curp ?? ''),
         ]);
 
+        // SPEC-017: Espejo bidireccional hacia `medios_institucionales` para tipos que el SP no duplica en
+        // `institucional_recursos_graficos` (LOGO_TECNM, LOGO_SEP, LOGO_RETO_IGUANA -> LOGO_CONVOCATORIA),
+        // manteniendo ambos catálogos institucionales sincronizados para el portal y perfil ITNN.
+        $mapaMedioInst = [
+            'LOGO_TECNM'       => 'LOGO_TECNM',
+            'LOGO_SEP'         => 'LOGO_SEP',
+            'LOGO_RETO_IGUANA' => 'LOGO_CONVOCATORIA',
+        ];
+        if (isset($mapaMedioInst[$tipo])) {
+            try {
+                DB::select('CALL sp_actualizar_o_reemplazar_medio_institucional(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+                    (string) Str::uuid(),
+                    $clavePlantel,
+                    $mapaMedioInst[$tipo],
+                    $nombre,
+                    ltrim($urlPublica, '/'),
+                    $mime,
+                    strlen($binarioEspejo),
+                    'Logotipo institucional actualizado desde Estudio de Plantillas (' . $tipo . ')',
+                    1,
+                    (string) ($user?->curp ?? ''),
+                ]);
+            } catch (\Throwable) {
+                // No interrumpir el registro versionado documental si el catálogo de perfil no acepta el código
+            }
+        }
+
         try {
             app(\App\Services\CacheInstitucionalService::class)->invalidarTodo();
         } catch (\Throwable) {

@@ -84,6 +84,34 @@ final class RetoIguanaPerfilAdapter implements PerfilInstitucionalProvider
             ->all();
 
         if ($activos !== []) {
+            // SPEC-019: Superponer rutas activas de `vw_institucional_recursos_graficos` para reflejar
+            // inmediatamente cualquier actualización de logotipos hecha en Perfil Institucional o Estudio.
+            try {
+                $versiones = DB::table('vw_institucional_recursos_graficos')
+                    ->where('es_activo', 1)
+                    ->pluck('ruta_archivo', 'codigo_tipo_recurso')
+                    ->all();
+                $mapa = [
+                    'LOGO_ITNN'        => 'LOGO_PRINCIPAL',
+                    'LOGO_PRINCIPAL'   => 'LOGO_PRINCIPAL',
+                    'LOGO_TECNM'       => 'LOGO_TECNM',
+                    'LOGO_SEP'         => 'LOGO_SEP',
+                    'LOGO_RETO_IGUANA' => 'LOGO_RETO_IGUANA',
+                    'LOGO_SECUNDARIO'  => 'LOGO_SECUNDARIO',
+                    'ISOTIPO'          => 'ISOTIPO',
+                ];
+                foreach ($activos as &$item) {
+                    $key = strtoupper((string) ($item['asset_key'] ?? ''));
+                    $codRec = $mapa[$key] ?? $key;
+                    if (isset($versiones[$codRec]) && trim((string) $versiones[$codRec]) !== '') {
+                        $item['file_path'] = (string) $versiones[$codRec];
+                    }
+                }
+                unset($item);
+            } catch (\Throwable) {
+                // Conservar activos base si la vista no está disponible
+            }
+
             return $activos;
         }
 

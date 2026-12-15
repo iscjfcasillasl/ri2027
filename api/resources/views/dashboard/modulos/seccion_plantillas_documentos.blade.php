@@ -468,9 +468,9 @@
         </div>
     </div>
 
-    {{-- Modal 3: Vista Previa Limpia Oficial --}}
-    <div id="modalSandboxPreview" class="studio-modal-backdrop is-hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modalSandboxTitle">
-        <div class="ri-modal-shell w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col">
+    {{-- Modal 3: Vista Previa Limpia Oficial (Pantalla Completa · SPEC-017) --}}
+    <div id="modalSandboxPreview" class="studio-modal-backdrop is-hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-3" role="dialog" aria-modal="true" aria-labelledby="modalSandboxTitle">
+        <div class="ri-modal-shell ed-preview-modal-shell overflow-hidden flex flex-col">
             <div class="ri-modal-header">
                 <div>
                     <h3 id="modalSandboxTitle" class="ri-modal-title">Vista Previa del Documento</h3>
@@ -478,8 +478,8 @@
                 </div>
                 <button type="button" class="ri-modal-close" data-studio-action="close-modal" data-modal-id="modalSandboxPreview" aria-label="Cerrar">×</button>
             </div>
-            <div class="p-4 flex-1 overflow-auto bg-slate-100 dark:bg-slate-900 flex justify-center">
-                <iframe id="iframeSandboxV34" class="w-full h-[68vh] rounded-xl border border-slate-300 bg-white" sandbox="allow-same-origin" title="Vista Previa Oficial"></iframe>
+            <div class="p-3 flex-1 overflow-hidden bg-slate-100 dark:bg-slate-900 flex justify-center">
+                <iframe id="iframeSandboxV34" class="ed-preview-iframe" sandbox="allow-same-origin" title="Vista Previa Oficial"></iframe>
             </div>
             <div class="ri-modal-footer">
                 <button type="button" class="ri-btn ri-btn-outline text-xs px-4 py-2 font-bold cursor-pointer" data-studio-action="export-html">Descargar Versión Web</button>

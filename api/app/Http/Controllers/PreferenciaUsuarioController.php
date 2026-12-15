@@ -463,7 +463,9 @@ class PreferenciaUsuarioController extends Controller
             // Actualizar domicilio, género y fecha de nacimiento si fueron capturados (PLA-142 / PLA-143 / PLA-144)
             $calle = !empty($validated['calle']) ? mb_strtoupper(trim((string) $validated['calle']), 'UTF-8') : ($personaActual?->calle ?? null);
             $numExt = !empty($validated['numero_exterior']) ? trim((string) $validated['numero_exterior']) : ($personaActual?->numero_exterior ?? null);
-            $numInt = !empty($validated['numero_interior']) ? trim((string) $validated['numero_interior']) : ($personaActual?->numero_interior ?? null);
+            $numInt = array_key_exists('numero_interior', $validated)
+                ? (trim((string) ($validated['numero_interior'] ?? '')) !== '' ? trim((string) $validated['numero_interior']) : null)
+                : ($personaActual?->numero_interior ?? null);
             $cp = !empty($validated['codigo_postal']) ? trim((string) $validated['codigo_postal']) : ($personaActual?->codigo_postal ?? null);
             $idAsent = !empty($validated['id_asentamiento']) ? trim((string) $validated['id_asentamiento']) : ($personaActual?->id_asentamiento ?? null);
             $generoFinal = !empty($validated['codigo_genero']) ? strtoupper(trim((string) $validated['codigo_genero'])) : ($personaActual?->codigo_genero ?? null);
@@ -486,6 +488,7 @@ class PreferenciaUsuarioController extends Controller
                 ]);
             }
 
+            $user->unsetRelation('persona');
             $actualizado = $rows[0] ?? null;
 
             return response()->json([

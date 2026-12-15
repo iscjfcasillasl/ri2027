@@ -337,7 +337,7 @@ class PlantillaDisenoService
             $limpia = substr($limpia, 7);
         }
 
-        if (! preg_match('#^(images|img|storage)/[A-Za-z0-9/_\.\-]+$#', $limpia)) {
+        if (! preg_match('#^(images|img|storage|institucional)/[A-Za-z0-9/_\.\-]+$#', $limpia)) {
             return '';
         }
 

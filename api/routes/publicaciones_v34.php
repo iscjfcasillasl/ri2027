@@ -41,6 +41,8 @@ Route::middleware('auth:web,api')->prefix('api/v1/publications')->name('publicat
     Route::get('/combos', [PublicacionesComboController::class, 'listarCombos'])->name('combos.index');
     Route::post('/combos', [PublicacionesComboController::class, 'guardarCombo'])->name('combos.store');
     Route::get('/outbox', [PublicacionesComboController::class, 'listarOutbox'])->name('outbox');
+    Route::get('/eventos-directos', [PublicacionesComboController::class, 'listarEventosDirectos'])->name('eventos_directos.index');
+    Route::post('/notificacion-directa', [PublicacionesComboController::class, 'enviarNotificacionDirecta'])->name('notificacion_directa.send');
     Route::post('/media/upload', [PublicacionesComboController::class, 'subirMedia'])->name('media.upload');
 
     Route::get('/', [PublicacionesComboController::class, 'listar'])->name('index');

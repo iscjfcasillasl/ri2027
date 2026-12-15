@@ -541,9 +541,12 @@ HTML;
             }
             $fitRaw = (string) ($el['fit'] ?? 'contain');
             $fit = in_array($fitRaw, ['cover', 'contain'], true) ? $fitRaw : 'contain';
-            if ($src !== '' && (str_starts_with($src, 'data:image/') || str_starts_with($src, '/') || str_starts_with($src, 'http://') || str_starts_with($src, 'https://'))) {
-                $srcSafe = e($src);
-                return "<div style=\"{$posStyle}height:{$h}mm;overflow:hidden;\"><img src=\"{$srcSafe}\" alt=\"Recurso visual\" style=\"width:100%;height:100%;object-fit:{$fit};\" /></div>";
+            if ($src !== '') {
+                $srcRender = $this->normalizarSrcImagenParaRender($src);
+                if ($srcRender !== '') {
+                    $srcSafe = e($srcRender);
+                    return "<div style=\"{$posStyle}height:{$h}mm;overflow:hidden;\"><img src=\"{$srcSafe}\" alt=\"Recurso visual\" style=\"width:100%;height:100%;object-fit:{$fit};\" /></div>";
+                }
             }
             return "<div style=\"{$posStyle}height:{$h}mm;border:0.3mm solid #11244D;display:flex;align-items:center;justify-content:center;font-size:8pt;font-weight:700;color:#11244D;\">ITNN · RETO IGUANA</div>";
         }
@@ -613,8 +616,20 @@ HTML;
     private function renderizarCampoDinamico(array $el, array $datos, string $posStyle): string
     {
         $style = is_array($el['style'] ?? null) ? $el['style'] : [];
-        $token = trim((string) ($el['token'] ?? 'destinatario.nombre_completo'), '{} ');
-        $valor = e($this->hydrator->hidratarTextoPlano('{{' . $token . '}}', $datos));
+        $tokenRaw = trim((string) ($el['token'] ?? ''));
+        if ($tokenRaw === '' && ! empty($el['text'])) {
+            $textoRaw = (string) $el['text'];
+            if (preg_match('/\{\{([^}]+)\}\}/', $textoRaw, $mTok) === 1) {
+                $valor = e($this->hydrator->hidratarTextoPlano($textoRaw, $datos));
+                $token = trim($mTok[1]);
+            } else {
+                $valor = e($textoRaw);
+                $token = '';
+            }
+        } else {
+            $token = trim($tokenRaw !== '' ? $tokenRaw : 'destinatario.nombre_completo', '{} ');
+            $valor = e($this->hydrator->hidratarTextoPlano('{{' . $token . '}}', $datos));
+        }
         $align = in_array((string) ($style['align'] ?? 'left'), ['left', 'center', 'right'], true) ? (string) $style['align'] : 'left';
         $color = $this->sanitizarHex((string) ($style['color'] ?? '#11244D'), '#11244D');
         $fontSize = max(7.0, min(32.0, (float) ($style['fontSize'] ?? 10.5)));
@@ -970,10 +985,13 @@ HTML;
         $html = '';
 
         $bgImg = trim((string) ($cfg['background_image'] ?? ''));
-        if ($bgImg !== '' && (str_starts_with($bgImg, 'data:image/') || str_starts_with($bgImg, '/') || str_starts_with($bgImg, 'http://') || str_starts_with($bgImg, 'https://'))) {
-            $bgFit = in_array((string) ($cfg['background_fit'] ?? 'cover'), ['cover', 'contain'], true) ? (string) $cfg['background_fit'] : 'cover';
-            $bgOp = max(0.05, min(1.0, (float) ($cfg['background_opacity'] ?? 1.0)));
-            $html .= '<img src="' . e($bgImg) . '" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:' . $bgFit . ';opacity:' . $bgOp . ';z-index:0;pointer-events:none;" />';
+        if ($bgImg !== '') {
+            $bgRender = $this->normalizarSrcImagenParaRender($bgImg);
+            if ($bgRender !== '') {
+                $bgFit = in_array((string) ($cfg['background_fit'] ?? 'cover'), ['cover', 'contain'], true) ? (string) $cfg['background_fit'] : 'cover';
+                $bgOp = max(0.05, min(1.0, (float) ($cfg['background_opacity'] ?? 1.0)));
+                $html .= '<img src="' . e($bgRender) . '" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:' . $bgFit . ';opacity:' . $bgOp . ';z-index:0;pointer-events:none;" />';
+            }
         }
 
         $hdrH = max(0.0, min(80.0, (float) ($cfg['header_height_mm'] ?? 0)));
@@ -997,5 +1015,48 @@ HTML;
         }
 
         return $html;
+    }
+
+    /**
+     * Convierte rutas locales de imágenes/logos a data-URI base64 (inmune a subrutas XAMPP,
+     * iframe srcdoc, HTML offline y PDF) con respaldo asset() si es externa (SPEC-017).
+     */
+    private function normalizarSrcImagenParaRender(string $src): string
+    {
+        $limpio = trim($src);
+        if ($limpio === '') {
+            return '';
+        }
+        if (str_starts_with($limpio, 'data:image/')) {
+            return $limpio;
+        }
+        if (str_starts_with($limpio, 'http://') || str_starts_with($limpio, 'https://')) {
+            return $limpio;
+        }
+
+        $rel = ltrim($limpio, '/');
+        $candidatos = [
+            public_path($rel),
+            storage_path('app/public/' . preg_replace('#^storage/#', '', $rel)),
+        ];
+
+        foreach ($candidatos as $rutaFisica) {
+            if (is_file($rutaFisica) && is_readable($rutaFisica)) {
+                $bin = @file_get_contents($rutaFisica);
+                if (is_string($bin) && $bin !== '') {
+                    $ext = strtolower(pathinfo($rutaFisica, PATHINFO_EXTENSION));
+                    $mime = match ($ext) {
+                        'jpg', 'jpeg' => 'image/jpeg',
+                        'webp' => 'image/webp',
+                        'gif' => 'image/gif',
+                        'svg' => 'image/svg+xml',
+                        default => 'image/png',
+                    };
+                    return 'data:' . $mime . ';base64,' . base64_encode($bin);
+                }
+            }
+        }
+
+        return asset($rel);
     }
 }

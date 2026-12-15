@@ -30,6 +30,12 @@ class PerfilInstitucionalService
         Cache::forget(self::CLAVE_CACHE . '_' . $clavePlantel);
         Cache::forget(self::CLAVE_CACHE_PUBLICA . '_' . $clavePlantel);
         Cache::forget('identidad_institucional_catalogo');
+        try {
+            app(CacheInstitucionalService::class)->invalidarNamespace(CacheInstitucionalService::NS_CONVOCATORIAS);
+            app(ConvocatoriaPublicadaService::class)->invalidarCache();
+        } catch (\Throwable) {
+            // Sin caché activa
+        }
     }
 
     /**
@@ -71,6 +77,9 @@ class PerfilInstitucionalService
                 $redes = DB::table('vw_perfil_redes_sociales')
                     ->where('clave_plantel', $clavePlantel)
                     ->get();
+                $mediosContacto = DB::table('vw_plantel_medios_contacto')
+                    ->where('clave_plantel', $clavePlantel)
+                    ->get();
                 $recursos = DB::table('vw_institucional_recursos_graficos')
                     ->where('clave_plantel', $clavePlantel)
                     ->where('es_activo', 1)
@@ -84,6 +93,7 @@ class PerfilInstitucionalService
                     'perfil'              => $perfil,
                     'telefonos'           => $telefonos,
                     'redes'               => $redes,
+                    'medios_contacto'     => $mediosContacto,
                     'recursos'            => $recursos,
                     'historialDirectores' => $historialDirectores,
                 ];
@@ -92,6 +102,7 @@ class PerfilInstitucionalService
                     'perfil'              => $this->obtenerPerfil($clavePlantel),
                     'telefonos'           => collect(),
                     'redes'               => collect(),
+                    'medios_contacto'     => collect(),
                     'recursos'            => collect(),
                     'historialDirectores' => collect(),
                 ];

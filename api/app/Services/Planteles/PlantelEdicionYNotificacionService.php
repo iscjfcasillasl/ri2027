@@ -551,6 +551,16 @@ final class PlantelEdicionYNotificacionService
             }
         }
 
+        // SPEC-019: Invalidar cachés dependientes de planteles, convocatorias y analítica para propagación inmediata
+        try {
+            $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+            $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+            $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            app(\App\Services\ConvocatoriaPublicadaService::class)->invalidarCache();
+        } catch (\Throwable) {
+            // Sin caché activa
+        }
+
         $plantelActualizado = DB::table('vw_planteles_detalle_completo')
             ->where('clave_plantel', $clavePlantel)
             ->first();

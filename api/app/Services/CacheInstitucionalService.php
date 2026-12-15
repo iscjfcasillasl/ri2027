@@ -69,6 +69,24 @@ class CacheInstitucionalService
         return $siguiente;
     }
 
+    /**
+     * SPEC-019: Invalida en O(1) todos los namespaces institucionales registrados.
+     */
+    public function invalidarTodo(): void
+    {
+        foreach ([
+            self::NS_ANALITICA,
+            self::NS_CONVOCATORIAS,
+            self::NS_PLANTELES,
+            self::NS_PSICOMETRICO,
+            self::NS_RBAC,
+            self::NS_POSTAL,
+            self::NS_CATALOGOS,
+        ] as $ns) {
+            $this->invalidarNamespace($ns);
+        }
+    }
+
     public function obtenerVersion(string $namespace): int
     {
         return (int) Cache::remember(

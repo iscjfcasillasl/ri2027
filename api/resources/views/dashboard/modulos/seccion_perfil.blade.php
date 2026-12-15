@@ -780,9 +780,17 @@
                 body: JSON.stringify(payload)
             });
             const data = await res.json().catch(() => ({}));
-            if (res.ok && data.success && data.datos?.nombre_completo) {
-                const topName = document.getElementById('topbarUserName');
-                if (topName) topName.textContent = data.datos.nombre_completo;
+            if (res.ok && data.success) {
+                if (data.datos?.nombre_completo) {
+                    const topName = document.getElementById('topbarUserName');
+                    if (topName) topName.textContent = data.datos.nombre_completo;
+                    const menuName = document.getElementById('menuUserName');
+                    if (menuName) menuName.textContent = data.datos.nombre_completo;
+                }
+                if (data.datos?.correo_electronico) {
+                    const menuEmail = document.getElementById('menuUserEmail');
+                    if (menuEmail) menuEmail.textContent = data.datos.correo_electronico;
+                }
             }
             if (msg) {
                 msg.className = res.ok && data.success

@@ -72,7 +72,7 @@
                 }
             }
 
-            if (document.getElementById('listaTelefonosBD') || document.getElementById('tablaHistorialDirectoresBD')) {
+            if (document.getElementById('tbodyMediosContactoBD') || document.getElementById('listaTelefonosBD') || document.getElementById('tablaHistorialDirectoresBD')) {
                 this.cargarEntidadesIdentidadBD();
             }
 
@@ -116,6 +116,8 @@
                     else if (acc === 'sincronizar-entidades') this.cargarEntidadesIdentidadBD();
                     else if (acc === 'agregar-telefono') this.agregarTelefonoInstitucionalBD();
                     else if (acc === 'guardar-red') this.guardarRedSocialInstitucionalBD();
+                    else if (acc === 'guardar-medio-contacto') this.guardarMedioContactoBD();
+                    else if (acc === 'cancelar-medio-contacto') this.cancelarEdicionMedioContacto();
                     else if (acc === 'abrir-nuevo-director') this.abrirModalNuevoDirectorItnn();
                     else if (acc === 'cerrar-nuevo-director') this.cerrarModalNuevoDirectorItnn();
                     else if (acc === 'cerrar-editar-director') this.cerrarModalEditarDirectorHistorico();
@@ -731,7 +733,10 @@
                 }
 
                 this.estado.correoDirectorPermanente = data.correo_director_permanente || 'direccion@nortenayarit.tecnm.mx';
+                this.estado.catalogoTiposContacto = Array.isArray(data.catalogo_tipos_contacto) ? data.catalogo_tipos_contacto : [];
+                this.poblarSelectorTiposContacto(this.estado.catalogoTiposContacto);
                 this.renderizarMediosInstitucionalesBD(data.medios_institucionales || []);
+                this.renderizarMediosContactoBD(data.medios_contacto || []);
                 this.renderizarTelefonosBD(data.telefonos || []);
                 this.renderizarRedesBD(data.redes || []);
                 this.renderizarHistorialDirectoresBD(data.historial_directores || []);
@@ -1370,6 +1375,309 @@
             if (res.ok && data.success) {
                 this.renderizarRedesBD(data.redes || []);
                 this.mostrarNotificacion(data.message, 'success');
+            }
+        },
+
+        // =========================================================================
+        // SPEC-018 (#2): DIRECTORIO UNIFICADO DE MEDIOS DE CONTACTO CON HEROICONS
+        // =========================================================================
+        crearHeroiconContacto(nombreIcono) {
+            const paths = {
+                'globe-alt': 'M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5a17.92 17.92 0 0 1-8.716-2.247m0 0A9 9 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418',
+                'envelope': 'M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75',
+                'phone': 'M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z',
+                'chat-bubble-left-right': 'M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155',
+                'share': 'M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z',
+                'camera': 'M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z',
+                'play-circle': 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9.75-3.375 5.25 3.375-5.25 3.375v-6.75Z',
+                'at-symbol': 'M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Zm0 0c0 1.657 1.007 3 2.25 3S21 13.657 21 12a9 9 0 1 0-2.636 6.364M16.5 12V8.25',
+                'musical-note': 'M9 9l10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 0 1-.99-3.467l2.31-.66A2.25 2.25 0 0 0 9 15.553Z',
+                'briefcase': 'M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0',
+                'code-bracket': 'M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5'
+            };
+            const ns = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(ns, 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '1.8');
+            svg.setAttribute('class', 'w-4 h-4 shrink-0 text-teal-600 dark:text-[#ffcd65]');
+            const path = document.createElementNS(ns, 'path');
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('stroke-linejoin', 'round');
+            path.setAttribute('d', paths[nombreIcono] || paths['globe-alt']);
+            svg.appendChild(path);
+            return svg;
+        },
+
+        poblarSelectorTiposContacto(catalogo) {
+            const sel = document.getElementById('nuevoMedioContactoTipo');
+            if (!sel) return;
+            sel.textContent = '';
+            catalogo.forEach((t) => {
+                const opt = document.createElement('option');
+                opt.value = t.codigo_tipo_contacto || '';
+                opt.textContent = t.nombre || t.codigo_tipo_contacto || '';
+                sel.appendChild(opt);
+            });
+            if (!sel.dataset.boundTipoContacto) {
+                sel.dataset.boundTipoContacto = '1';
+                sel.addEventListener('change', () => this.actualizarValidacionTipoContacto());
+            }
+            this.actualizarValidacionTipoContacto();
+        },
+
+        actualizarValidacionTipoContacto() {
+            const sel = document.getElementById('nuevoMedioContactoTipo');
+            const inp = document.getElementById('nuevoMedioContactoValor');
+            const hint = document.getElementById('hintValidacionMedioContacto');
+            const wrapExt = document.getElementById('wrapMedioContactoExt');
+            if (!sel || !inp) return;
+
+            const tipo = (this.estado.catalogoTiposContacto || []).find((t) => t.codigo_tipo_contacto === sel.value);
+            const val = (tipo?.tipo_validacion || 'URL').toUpperCase();
+            inp.placeholder = tipo?.placeholder || 'https://...';
+
+            if (val === 'EMAIL') {
+                inp.type = 'email';
+                if (hint) hint.textContent = 'Validación activa: correo electrónico RFC válido (ej. contacto@nortenayarit.tecnm.mx).';
+            } else if (val === 'TELEFONO' || val === 'WHATSAPP') {
+                inp.type = 'tel';
+                if (hint) hint.textContent = 'Validación activa: número telefónico/WhatsApp de 7 a 15 dígitos (ej. 3192330440).';
+            } else if (val === 'RED_SOCIAL') {
+                inp.type = 'url';
+                if (hint) hint.textContent = `Validación activa: URL oficial de ${tipo?.nombre || 'red social'} iniciando con https://.`;
+            } else {
+                inp.type = 'url';
+                if (hint) hint.textContent = 'Validación activa: URL completa iniciando con https:// o http://.';
+            }
+
+            if (wrapExt) {
+                wrapExt.classList.toggle('hidden', val !== 'TELEFONO');
+            }
+        },
+
+        renderizarMediosContactoBD(lista) {
+            const tbody = document.getElementById('tbodyMediosContactoBD');
+            if (!tbody) return;
+            tbody.textContent = '';
+
+            const contador = document.getElementById('contadorMediosContacto');
+            if (contador) contador.textContent = `${lista.length} canal(es) activos`;
+
+            if (!lista.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 5;
+                td.className = 'py-6 text-center text-slate-400 italic text-xs';
+                td.textContent = 'Sin medios de contacto registrados. Agrega página web, correo, teléfono o redes arriba.';
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+                return;
+            }
+
+            const appEl = document.getElementById('perfilInstitucionalApp');
+            const soloLectura = appEl?.dataset.soloLectura === '1';
+
+            lista.forEach((item) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/40 transition';
+
+                // Col 1: Heroicon + Nombre de tipo
+                const tdTipo = document.createElement('td');
+                tdTipo.className = 'py-2.5 px-3';
+                const wrapTipo = document.createElement('div');
+                wrapTipo.className = 'flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100';
+                wrapTipo.appendChild(this.crearHeroiconContacto(item.icono_heroicon || 'globe-alt'));
+                const spTipo = document.createElement('span');
+                spTipo.textContent = item.nombre_tipo_contacto || item.codigo_tipo_contacto;
+                wrapTipo.appendChild(spTipo);
+                tdTipo.appendChild(wrapTipo);
+
+                // Col 2: Valor (enlace seguro según tipo)
+                const tdVal = document.createElement('td');
+                tdVal.className = 'py-2.5 px-3 font-mono text-[11.5px]';
+                const tipoVal = String(item.tipo_validacion || '').toUpperCase();
+                const valorTxt = String(item.valor || '');
+                if ((tipoVal === 'URL' || tipoVal === 'RED_SOCIAL') && /^https?:\/\//i.test(valorTxt)) {
+                    const a = document.createElement('a');
+                    a.href = valorTxt;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = 'text-teal-700 dark:text-[#ffcd65] hover:underline break-all';
+                    a.textContent = valorTxt;
+                    tdVal.appendChild(a);
+                } else if (tipoVal === 'EMAIL') {
+                    const a = document.createElement('a');
+                    a.href = `mailto:${valorTxt}`;
+                    a.className = 'text-teal-700 dark:text-[#ffcd65] hover:underline';
+                    a.textContent = valorTxt;
+                    tdVal.appendChild(a);
+                } else {
+                    const sp = document.createElement('span');
+                    sp.className = 'text-slate-700 dark:text-slate-200';
+                    sp.textContent = valorTxt;
+                    tdVal.appendChild(sp);
+                }
+
+                // Col 3: Etiqueta + Extensión
+                const tdEtiq = document.createElement('td');
+                tdEtiq.className = 'py-2.5 px-3 text-slate-600 dark:text-slate-300';
+                const partes = [];
+                if (item.etiqueta) partes.push(item.etiqueta);
+                if (item.extension) partes.push(`Ext. ${item.extension}`);
+                tdEtiq.textContent = partes.join(' · ') || '—';
+
+                // Col 4: Principal
+                const tdPrin = document.createElement('td');
+                tdPrin.className = 'py-2.5 px-3 text-center';
+                if (Number(item.es_principal) === 1) {
+                    const badge = document.createElement('span');
+                    badge.className = 'inline-block px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-200';
+                    badge.textContent = 'Principal';
+                    tdPrin.appendChild(badge);
+                } else {
+                    tdPrin.textContent = 'Secundario';
+                    tdPrin.className += ' text-slate-400 text-[10.5px]';
+                }
+
+                // Col 5: Acciones
+                const tdAcc = document.createElement('td');
+                tdAcc.className = 'py-2.5 px-3 text-right whitespace-nowrap';
+                if (!soloLectura) {
+                    const btnEd = document.createElement('button');
+                    btnEd.type = 'button';
+                    btnEd.className = 'px-2 py-1 rounded-md border border-slate-300 dark:border-slate-600 text-[10.5px] font-bold mr-1 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer';
+                    btnEd.textContent = 'Editar';
+                    btnEd.addEventListener('click', () => this.editarMedioContactoBD(item));
+
+                    const btnDel = document.createElement('button');
+                    btnDel.type = 'button';
+                    btnDel.className = 'px-2 py-1 rounded-md border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-[10.5px] font-bold hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer';
+                    btnDel.textContent = 'Quitar';
+                    btnDel.addEventListener('click', () => this.eliminarMedioContactoBD(item.id_medio_contacto, `${item.nombre_tipo_contacto}: ${item.valor}`));
+
+                    tdAcc.appendChild(btnEd);
+                    tdAcc.appendChild(btnDel);
+                }
+
+                tr.appendChild(tdTipo);
+                tr.appendChild(tdVal);
+                tr.appendChild(tdEtiq);
+                tr.appendChild(tdPrin);
+                tr.appendChild(tdAcc);
+                tbody.appendChild(tr);
+            });
+        },
+
+        editarMedioContactoBD(item) {
+            const idEl = document.getElementById('editMedioContactoId');
+            const sel = document.getElementById('nuevoMedioContactoTipo');
+            const val = document.getElementById('nuevoMedioContactoValor');
+            const etiq = document.getElementById('nuevoMedioContactoEtiqueta');
+            const ext = document.getElementById('nuevoMedioContactoExt');
+            const prin = document.getElementById('nuevoMedioContactoPrincipal');
+            const btnSave = document.getElementById('btnGuardarMedioContacto');
+            const btnCan = document.getElementById('btnCancelarMedioContacto');
+
+            if (idEl) idEl.value = item.id_medio_contacto || '';
+            if (sel) sel.value = item.codigo_tipo_contacto || '';
+            this.actualizarValidacionTipoContacto();
+            if (val) val.value = item.valor || '';
+            if (etiq) etiq.value = item.etiqueta || '';
+            if (ext) ext.value = item.extension || '';
+            if (prin) prin.checked = Number(item.es_principal) === 1;
+            if (btnSave) btnSave.textContent = 'Actualizar';
+            if (btnCan) btnCan.classList.remove('hidden');
+            val?.focus();
+        },
+
+        cancelarEdicionMedioContacto() {
+            const idEl = document.getElementById('editMedioContactoId');
+            const val = document.getElementById('nuevoMedioContactoValor');
+            const etiq = document.getElementById('nuevoMedioContactoEtiqueta');
+            const ext = document.getElementById('nuevoMedioContactoExt');
+            const prin = document.getElementById('nuevoMedioContactoPrincipal');
+            const btnSave = document.getElementById('btnGuardarMedioContacto');
+            const btnCan = document.getElementById('btnCancelarMedioContacto');
+
+            if (idEl) idEl.value = '';
+            if (val) val.value = '';
+            if (etiq) etiq.value = '';
+            if (ext) ext.value = '';
+            if (prin) prin.checked = false;
+            if (btnSave) btnSave.textContent = '+ Guardar';
+            if (btnCan) btnCan.classList.add('hidden');
+        },
+
+        async guardarMedioContactoBD() {
+            const idMedio = (document.getElementById('editMedioContactoId')?.value || '').trim();
+            const codigoTipo = (document.getElementById('nuevoMedioContactoTipo')?.value || '').trim();
+            const valor = (document.getElementById('nuevoMedioContactoValor')?.value || '').trim();
+            const etiqueta = (document.getElementById('nuevoMedioContactoEtiqueta')?.value || '').trim();
+            const extension = (document.getElementById('nuevoMedioContactoExt')?.value || '').trim();
+            const esPrincipal = !!document.getElementById('nuevoMedioContactoPrincipal')?.checked;
+
+            if (!codigoTipo || !valor) {
+                return this.mostrarNotificacion('Selecciona el tipo de contacto y captura su valor.', 'error');
+            }
+
+            const btn = document.getElementById('btnGuardarMedioContacto');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(`${this.getBaseUrl()}/institucional/perfil/medios-contacto/guardar`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this._csrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        id_medio_contacto: idMedio || null,
+                        codigo_tipo_contacto: codigoTipo,
+                        valor,
+                        etiqueta: etiqueta || null,
+                        extension: extension || null,
+                        es_principal: esPrincipal
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    return this.mostrarNotificacion(data.message || 'Verifica el formato del medio de contacto.', 'error');
+                }
+                this.renderizarMediosContactoBD(data.medios_contacto || []);
+                this.cancelarEdicionMedioContacto();
+                this.mostrarNotificacion(data.message || 'Medio de contacto guardado.', 'success');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        },
+
+        async eliminarMedioContactoBD(idMedio, descripcion) {
+            const confirmar = typeof window.appConfirm === 'function'
+                ? await window.appConfirm(`¿Deseas retirar "${descripcion}" del directorio de contacto?`, 'Retirar Medio de Contacto')
+                : window.confirm(`¿Retirar "${descripcion}"?`);
+            if (!confirmar) return;
+
+            const res = await fetch(`${this.getBaseUrl()}/institucional/perfil/medios-contacto/eliminar`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': this._csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ id_medio_contacto: idMedio })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success) {
+                this.renderizarMediosContactoBD(data.medios_contacto || []);
+                this.mostrarNotificacion(data.message || 'Medio de contacto retirado.', 'success');
+            } else {
+                this.mostrarNotificacion(data.message || 'No se pudo retirar el medio de contacto.', 'error');
             }
         },
 

@@ -238,6 +238,14 @@ class FasesYDictamenesController extends Controller
             ]);
 
             app(ConvocatoriaPublicadaService::class)->invalidarCache();
+            try {
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+                $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
 
             app(AuditoriaAtomicaService::class)->registrarEvento(
                 'fases_convocatoria',
@@ -484,6 +492,14 @@ class FasesYDictamenesController extends Controller
             }
 
             app(ConvocatoriaPublicadaService::class)->invalidarCache();
+            try {
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+                $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
 
             return response()->json([
                 'success' => true,
@@ -588,6 +604,14 @@ class FasesYDictamenesController extends Controller
             ]);
 
             app(ConvocatoriaPublicadaService::class)->invalidarCache();
+            try {
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+                $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
 
             app(AuditoriaAtomicaService::class)->registrarEvento(
                 'convocatorias',
@@ -637,6 +661,14 @@ class FasesYDictamenesController extends Controller
         try {
             $res = DB::select('CALL sp_activar_convocatoria(?)', [$codigo]);
             app(ConvocatoriaPublicadaService::class)->invalidarCache();
+            try {
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+                $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
 
             return response()->json([
                 'success'      => true,
@@ -728,6 +760,14 @@ class FasesYDictamenesController extends Controller
             ]);
 
             app(ConvocatoriaPublicadaService::class)->invalidarCache();
+            try {
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+                $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
 
             app(AuditoriaAtomicaService::class)->registrarEvento(
                 'convocatorias',
@@ -965,6 +1005,14 @@ class FasesYDictamenesController extends Controller
             }
 
             app(ConvocatoriaPublicadaService::class)->invalidarCache();
+            try {
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+                $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
 
             return response()->json([
                 'success' => true,
@@ -1058,6 +1106,14 @@ class FasesYDictamenesController extends Controller
             ]);
 
             app(ConvocatoriaPublicadaService::class)->invalidarCache();
+            try {
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+                $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
 
             app(AuditoriaAtomicaService::class)->registrarEvento(
                 'convocatoria_seccion',
@@ -1148,6 +1204,14 @@ class FasesYDictamenesController extends Controller
             ]);
 
             app(ConvocatoriaPublicadaService::class)->invalidarCache();
+            try {
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+                $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+                $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
 
             app(AuditoriaAtomicaService::class)->registrarEvento(
                 'cronograma_convocatoria',

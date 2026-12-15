@@ -1,7 +1,9 @@
-# Sesión Activa (Máx. 10 líneas)
+# Sesión Activa — Reto Iguana ITNN (Kit Agéntico v4.3)
 
-- **Estado:** `SPEC-001`..`SPEC-011` publicadas en `origin/dev` (`47233de`); **`SPEC-012`..`SPEC-016` `CERRADAS` en local** (`5/5 CUMPLE` Agente `08`, listas para commit y push)
-- **SPEC activa:** Ninguna (`SPEC-012` Plantillas Oficiales, `SPEC-013` Aislamiento Sandbox `v1.6.0`, `SPEC-014` Blindaje OWASP/RBAC/ABAC, `SPEC-015` Consistencia BD–Formularios, `SPEC-016` Coherencia 1:1 Logos/QR/Kárdex/PageConfig/Grid Real)
-- **Último cambio:** `SPEC-016` (`19/19` pruebas PASS, `213` assertions; QR con logo ITNN, logos BD sin 404, 4 bloques editables de cabecera en Kárdex, `page_config` 1:1 y grid orientativo real sin datos ficticios)
-- **Siguiente paso:** Autorizar commit y push de `SPEC-012`..`SPEC-016` a `origin/dev`
-- **Bloqueos / Alertas:** Ninguno (recordar rotar en Google Cloud Console el `GOOGLE_CLIENT_SECRET` anterior del plan `v16`)
+- **Última actualización:** 2026-12-15
+- **Rama Git activa:** `dev` (tracking `origin/dev`, último push `7d8ecb5`)
+- **Estado de SPECs:** `SPEC-001`..`SPEC-016` cerradas y subidas (`7d8ecb5`); **`SPEC-017`, `SPEC-018`, `SPEC-019` y `SPEC-020` completadas, certificadas `CUMPLE` por Agente 08** y listas en local para aprobación de commit/push a `origin/dev`.
+- **Modelo de Datos vigente:** `v1.7.0` (migraciones hasta `2026_12_15_000173_spec020_catalogo_notificaciones_directas.php`, cero `ENUM`, cero `AUTO_INCREMENT`, CQRS SP-Only/View-Only).
+- **Suite Consolidada Verificada:** `17 passed (109 assertions)` (`Spec017*`, `Spec018*`, `Spec019*`, `Spec020*`, `AccesoDatosSpOnlyTest`).
+- **Zonas Protegidas (`landing-home`, `login-home`):** Intactas (`0` modificaciones).
+- **Siguiente paso sugerido:** Esperar confirmación del usuario para hacer commit y `git push origin dev` del bloque `SPEC-017`..`SPEC-020`.

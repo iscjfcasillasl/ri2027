@@ -948,6 +948,14 @@ class PlantelesEmsController extends Controller
             trim($clavePlantel),
             $nuevoEstado ? 1 : 0,
         ]);
+        try {
+            $cacheSrv = app(\App\Services\CacheInstitucionalService::class);
+            $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_PLANTELES);
+            $cacheSrv->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_ANALITICA);
+            app(\App\Services\ConvocatoriaPublicadaService::class)->invalidarCache();
+        } catch (\Throwable) {
+            // Sin caché activa
+        }
         Log::info("Participación conmutada para plantel {$clavePlantel}: " . ($nuevoEstado ? 'ACTIVO' : 'INACTIVO'));
         return response()->json([
             'success' => true,

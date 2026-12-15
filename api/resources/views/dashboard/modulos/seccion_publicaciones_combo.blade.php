@@ -24,6 +24,11 @@
         </div>
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
             <span class="ri-badge ri-badge-primary font-bold" id="badgeTotalPublicacionesSpa">{{ $totalPublicaciones }} publicaciones</span>
+            @if($esGestion)
+                <button type="button" class="ri-btn ri-btn-primary text-xs px-3.5 py-2 font-black cursor-pointer" data-pub-action="nueva-publicacion">
+                    + Nueva Publicación
+                </button>
+            @endif
             @if($puedeCombos)
                 <a href="#plantillas-documentos" data-nav-modulo="plantillas-documentos"
                    class="ri-btn ri-btn-outline text-xs px-3 py-2 font-bold cursor-pointer">
@@ -40,13 +45,21 @@
 
     <div class="bs-tabs-coupled">
         <ul class="bs-nav-tabs" role="tablist" aria-label="Opciones de Publicaciones y Mensajería">
+            <li class="bs-tab-item">
+                <button type="button" role="tab" aria-selected="true"
+                        data-pub-tab="listado" id="tabBtnPubListado"
+                        class="bs-tab bs-tab-active whitespace-nowrap cursor-pointer">
+                    <span class="size-4 inline-flex items-center justify-center shrink-0">@include('partials.heroicons.clipboard-document-list', ['solid' => false])</span>
+                    <span>{{ $esGestion ? '1. Publicaciones y Mensajes' : 'Avisos para tu Perfil' }}</span>
+                </button>
+            </li>
             @if($esGestion)
                 <li class="bs-tab-item">
-                    <button type="button" role="tab" aria-selected="true"
+                    <button type="button" role="tab" aria-selected="false"
                             data-pub-tab="editor" id="tabBtnPubEditor"
-                            class="bs-tab bs-tab-active whitespace-nowrap cursor-pointer">
+                            class="bs-tab bs-tab-inactive whitespace-nowrap cursor-pointer">
                         <span class="size-4 inline-flex items-center justify-center shrink-0">@include('partials.heroicons.megaphone', ['solid' => false])</span>
-                        <span>1. Redactar y Enviar</span>
+                        <span>2. Editor Avanzado</span>
                     </button>
                 </li>
                 <li class="bs-tab-item">
@@ -54,33 +67,33 @@
                             data-pub-tab="multicanal" id="tabBtnPubMulticanal"
                             class="bs-tab bs-tab-inactive whitespace-nowrap cursor-pointer">
                         <span class="size-4 inline-flex items-center justify-center shrink-0">@include('partials.heroicons.sparkles', ['solid' => false])</span>
-                        <span>2. Vista Previa de Tarjeta y Correo</span>
+                        <span>3. Vista Previa</span>
+                    </button>
+                </li>
+                <li class="bs-tab-item">
+                    <button type="button" role="tab" aria-selected="false"
+                            data-pub-tab="directas" id="tabBtnPubDirectas"
+                            class="bs-tab bs-tab-inactive whitespace-nowrap cursor-pointer">
+                        <span class="size-4 inline-flex items-center justify-center shrink-0">@include('partials.heroicons.bell-alert', ['solid' => false])</span>
+                        <span>4. Notificaciones Directas</span>
                     </button>
                 </li>
             @endif
-            <li class="bs-tab-item">
-                <button type="button" role="tab" aria-selected="{{ $esGestion ? 'false' : 'true' }}"
-                        data-pub-tab="listado" id="tabBtnPubListado"
-                        class="bs-tab {{ $esGestion ? 'bs-tab-inactive' : 'bs-tab-active' }} whitespace-nowrap cursor-pointer">
-                    <span class="size-4 inline-flex items-center justify-center shrink-0">@include('partials.heroicons.clipboard-document-list', ['solid' => false])</span>
-                    <span>{{ $esGestion ? '3. Publicaciones Realizadas' : 'Avisos para tu Perfil' }}</span>
-                </button>
-            </li>
             @if($puedeAprobar)
                 <li class="bs-tab-item">
                     <button type="button" role="tab" aria-selected="false"
                             data-pub-tab="outbox" id="tabBtnPubOutbox"
                             class="bs-tab bs-tab-inactive whitespace-nowrap cursor-pointer">
                         <span class="size-4 inline-flex items-center justify-center shrink-0">@include('partials.heroicons.document-check', ['solid' => false])</span>
-                        <span>4. Historial de Correos</span>
+                        <span>5. Historial de Correos</span>
                     </button>
                 </li>
             @endif
         </ul>
 
         @if($esGestion)
-            {{-- PESTAÑA 1: REDACTAR USANDO PLANTILLA APROBADA --}}
-            <div id="panelPub_editor" data-pub-panel="editor" role="tabpanel" aria-labelledby="tabBtnPubEditor" class="bs-tab-panel-wrapper pub-panel is-active space-y-4">
+            {{-- PESTAÑA 2: EDITOR AVANZADO MULTICANAL (PORTAL WEB + CORREO ELECTRÓNICO) --}}
+            <div id="panelPub_editor" data-pub-panel="editor" role="tabpanel" aria-labelledby="tabBtnPubEditor" class="hidden bs-tab-panel-wrapper pub-panel space-y-4">
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
                     <div class="xl:col-span-7 ri-card p-5 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--ri-border-subtle)]">
@@ -109,13 +122,14 @@
                         </div>
 
                         <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 flex flex-wrap items-center gap-5 text-xs">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">Canales de entrega:</span>
                             <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
-                                <input type="checkbox" id="pubMostrarLanding" class="rounded text-teal-700">
-                                <span>Mostrar en la página principal de inicio</span>
+                                <input type="checkbox" id="pubMostrarLanding" checked class="rounded text-teal-700">
+                                <span>Portal Web (Inicio / Tablero)</span>
                             </label>
                             <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
-                                <input type="checkbox" id="pubEnviarCorreo" class="rounded text-teal-700">
-                                <span>Enviar también por correo electrónico</span>
+                                <input type="checkbox" id="pubEnviarCorreo" checked class="rounded text-teal-700">
+                                <span>Correo Electrónico (Por defecto al usuario o plantel)</span>
                             </label>
                         </div>
 
@@ -140,17 +154,23 @@
 
                         <div class="space-y-2 text-xs">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <label for="pubParrafo" class="ri-label font-bold">Mensaje Principal *</label>
+                                <label for="pubParrafo" class="ri-label font-bold">Mensaje Principal (Editor Avanzado) *</label>
                                 <div class="flex items-center gap-1.5 flex-wrap">
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-black cursor-pointer" data-pub-insert="**texto en negrita**">B</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 italic cursor-pointer" data-pub-insert="*texto en cursiva*">I</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="{{nombre}}">&#123;&#123;nombre&#125;&#125;</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="{{plantel}}">&#123;&#123;plantel&#125;&#125;</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="{{fase}}">&#123;&#123;fase&#125;&#125;</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="{{lugar}}">&#123;&#123;lugar&#125;&#125;</button>
                                     <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2.5 py-1 font-bold cursor-pointer" data-pub-action="toggle-vinetas">
-                                        + Agregar Lista
+                                        + Lista
                                     </button>
                                     <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2.5 py-1 font-bold cursor-pointer" data-pub-action="toggle-callout">
-                                        + Agregar Recuadro
+                                        + Recuadro
                                     </button>
                                 </div>
                             </div>
-                            <textarea id="pubParrafo" rows="4" class="ri-textarea w-full text-xs" placeholder="Escribe aquí el contenido completo de tu publicación o mensaje..."></textarea>
+                            <textarea id="pubParrafo" rows="5" class="ri-textarea w-full text-xs" placeholder="Escribe aquí el contenido completo de tu publicación o mensaje..."></textarea>
                         </div>
 
                         <div id="pubBoxVinetas" class="hidden p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
@@ -293,7 +313,7 @@
                     <div class="ri-card p-5 space-y-3">
                         <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">Tarjeta en Portada</h3>
                         <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 max-w-md shadow-sm bg-white dark:bg-slate-900">
-                            <div id="multiMiniHero" class="p-5 text-white min-h-[150px] flex flex-col justify-end" style="background: linear-gradient(135deg, #0F2942, #0F766E);">
+                            <div id="multiMiniHero" class="p-5 text-white min-h-[150px] flex flex-col justify-end bg-gradient-to-br from-[#0F2942] to-[#0F766E]">
                                 <span id="multiMiniTag" class="text-[10px] font-black uppercase tracking-widest opacity-90">COMUNICADO OFICIAL</span>
                                 <h4 id="multiMiniTitle" class="text-base font-black leading-snug mt-1">Título del comunicado</h4>
                             </div>
@@ -306,7 +326,7 @@
                     <div class="ri-card p-5 space-y-3">
                         <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">Vista Previa de Correo Electrónico</h3>
                         <div class="rounded-2xl overflow-hidden border border-slate-300 bg-white text-slate-800 max-w-lg shadow-sm">
-                            <div id="multiMailHeader" class="p-4 text-center text-white" style="background-color: #0F2942;">
+                            <div id="multiMailHeader" class="p-4 text-center text-white bg-[#0F2942]">
                                 <div class="text-[10px] uppercase tracking-widest opacity-80">TecNM · Instituto Tecnológico del Norte de Nayarit</div>
                                 <div id="multiMailSubject" class="text-sm font-black mt-1">Asunto del correo</div>
                             </div>
@@ -323,10 +343,62 @@
                     <div id="multiPerfilMatrix" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs"></div>
                 </div>
             </div>
+
+            {{-- PESTAÑA 4: NOTIFICACIONES DIRECTAS TRANSACCIONALES (SPEC-020 #6) --}}
+            <div id="panelPub_directas" data-pub-panel="directas" role="tabpanel" aria-labelledby="tabBtnPubDirectas" class="hidden bs-tab-panel-wrapper pub-panel space-y-5">
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                    <div class="xl:col-span-5 ri-card p-5 space-y-3">
+                        <div>
+                            <span class="text-[10px] font-black uppercase tracking-wider text-teal-700 dark:text-[#ffcd65]">Catálogo Transaccional Completo (10 Escenarios)</span>
+                            <h3 class="text-sm font-black text-slate-900 dark:text-white">Notificaciones Directas al Alumno, Usuario o Plantel</h3>
+                            <p class="text-xs ri-text-soft">Selecciona un evento para cargar su plantilla y enviarlo directamente al correo del usuario o plantel.</p>
+                        </div>
+                        <div id="pubListaEventosDirectos" class="space-y-2 max-h-[420px] overflow-y-auto pr-1 text-xs"></div>
+                    </div>
+
+                    <div class="xl:col-span-7 ri-card p-5 space-y-4">
+                        <div class="border-b border-[var(--ri-border-subtle)] pb-3">
+                            <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">Envío de Notificación Directa por Correo Oficial</h3>
+                            <p class="text-xs ri-text-soft">Resuelve automáticamente el correo por defecto del alumno (CURP) o del plantel EMS si no capturas un correo manual.</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                            <div class="md:col-span-2">
+                                <label for="pubDirectaEvento" class="ri-label font-bold block mb-1">Evento Transaccional *</label>
+                                <select id="pubDirectaEvento" class="ri-select w-full text-xs font-bold"></select>
+                            </div>
+                            <div>
+                                <label for="pubDirectaCorreo" class="ri-label font-bold block mb-1">Correo Directo (Opcional si indicas CURP o Plantel)</label>
+                                <input type="email" id="pubDirectaCorreo" class="ri-input w-full text-xs font-mono" placeholder="alumno@plantel.edu.mx">
+                            </div>
+                            <div>
+                                <label for="pubDirectaCurp" class="ri-label font-bold block mb-1">CURP del Alumno / Usuario (Por defecto)</label>
+                                <input type="text" id="pubDirectaCurp" maxlength="18" class="ri-input w-full text-xs font-mono uppercase" placeholder="18 caracteres">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="pubDirectaPlantel" class="ri-label font-bold block mb-1">Plantel EMS (Por defecto al correo institucional del plantel)</label>
+                                <select id="pubDirectaPlantel" class="ri-select w-full text-xs"></select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="pubDirectaAsunto" class="ri-label font-bold block mb-1">Asunto del Correo *</label>
+                                <input type="text" id="pubDirectaAsunto" maxlength="220" class="ri-input w-full text-xs font-bold">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="pubDirectaCuerpo" class="ri-label font-bold block mb-1">Mensaje Directo *</label>
+                                <textarea id="pubDirectaCuerpo" rows="4" class="ri-textarea w-full text-xs"></textarea>
+                            </div>
+                        </div>
+                        <div class="flex justify-end pt-2 border-t border-[var(--ri-border-subtle)]">
+                            <button type="button" id="btnEnviarNotifDirecta" class="ri-btn ri-btn-primary text-xs px-5 py-2.5 font-black cursor-pointer" data-pub-action="enviar-notificacion-directa">
+                                Enviar Notificación Directa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         @endif
 
-        {{-- PESTAÑA 3: PUBLICACIONES REALIZADAS --}}
-        <div id="panelPub_listado" data-pub-panel="listado" role="tabpanel" aria-labelledby="tabBtnPubListado" class="{{ $esGestion ? 'hidden' : '' }} bs-tab-panel-wrapper pub-panel space-y-4">
+        {{-- PESTAÑA 1 (POR DEFECTO): PUBLICACIONES Y MENSAJES REALIZADOS --}}
+        <div id="panelPub_listado" data-pub-panel="listado" role="tabpanel" aria-labelledby="tabBtnPubListado" class="bs-tab-panel-wrapper pub-panel is-active space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">

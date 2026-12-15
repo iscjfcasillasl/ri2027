@@ -28,7 +28,7 @@
 <!-- Plantilla Modular Base Predeterminada (theme-default.css) -->
 <link rel="stylesheet" href="{{ $rutaThemeDefault }}" id="link-tema-default-activo">
 
-<style id="estilos-paleta-convocatoria-dinamica">
+<style id="estilos-paleta-convocatoria-dinamica" @if(!empty($cspNonce)) nonce="{{ $cspNonce }}" @endif>
     :root {
         /* ---- Acentos dinámicos de la Convocatoria Activa (única vía permitida) ---- */
         @if(!empty($paletaColores?->color_primario))

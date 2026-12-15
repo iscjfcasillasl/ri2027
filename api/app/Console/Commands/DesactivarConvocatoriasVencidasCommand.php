@@ -24,6 +24,16 @@ class DesactivarConvocatoriasVencidasCommand extends Command
         $res = DB::select('CALL sp_desactivar_convocatorias_vencidas()');
         $desactivadas = (int) ($res[0]->desactivadas ?? 0);
 
+        if ($desactivadas > 0) {
+            try {
+                app(\App\Services\CacheInstitucionalService::class)->invalidarNamespace(\App\Services\CacheInstitucionalService::NS_CONVOCATORIAS);
+                app(\App\Services\ConvocatoriaPublicadaService::class)->invalidarCache();
+                \App\Models\PerfilColorConvocatoria::invalidarCache();
+            } catch (\Throwable) {
+                // Sin caché activa
+            }
+        }
+
         $this->info("Convocatorias desactivadas por ciclo de vida: {$desactivadas}.");
 
         return self::SUCCESS;
