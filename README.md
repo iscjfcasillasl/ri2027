@@ -98,11 +98,11 @@ npm run build                                  # Tailwind/Vite
 
 ```powershell
 cd api
-php artisan test                  # suite completa (BD reto_iguanas)
+php artisan test                  # suite completa (BD reto_iguanas_v2)
 php artisan test --filter=HomogeneizacionVisual
 ```
 
-La suite se ejecuta contra **`reto_iguanas`** (`phpunit.xml`), la BD activa del proyecto;
+La suite se ejecuta contra **`reto_iguanas_v2`** (`phpunit.xml`), la BD activa del proyecto;
 muchas pruebas usan transacciones, pero la corrida puede crear datos de prueba. El
 respaldo `respaldos/retoiguana_pre_reto_iguanas_*.sql` permite restaurar el estado previo
 a PLA-041. **No apuntar nunca los tests a `retoiguana`** (BD histórica intacta). Se
@@ -229,7 +229,7 @@ Guía completa: [`docs/explorador-workspace.md`](docs/explorador-workspace.md).
 
 ## 10. Subdirectories & System Boundaries (EGM Root Blueprint)
 
-- [api](./api/README.md) — Aplicación principal Laravel 12 / PHP 8.2+ que aloja la arquitectura hexagonal (`Domain`, `Application`, `Infrastructure`), paneles Filament v5 (`Admin` y `Director`), componentes Livewire 4, vistas Blade, migraciones 5NF, procedimientos almacenados (`sp_*`) y vistas de lectura (`vw_*`).
+- [api](./api/README.md) — Aplicación principal Laravel 13 / PHP 8.3+ que aloja la arquitectura hexagonal (`Domain`, `Application`, `Infrastructure`), paneles Filament v5 (`Admin` y `Director`), componentes Livewire 4, vistas Blade, migraciones 5NF, procedimientos almacenados (`sp_*`) y vistas de lectura (`vw_*`).
 - [python](./python/README.md) — Servicios analíticos y scripts ETL en Python 3.11+ para detección psicométrica de reactivos críticos (índice de error $\ge 75\%$), extracción del catálogo nacional SEP de planteles EMS y generación documental oficial (`.docx`).
 - [scripts](./scripts/README.md) — Scripts de administración DevOps y respaldos transaccionales automatizados de MySQL/MariaDB (`backup_mysql.sh`) con verificación criptográfica SHA-256.
 

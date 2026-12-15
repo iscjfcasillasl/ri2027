@@ -1,0 +1,98 @@
+/* Estilos estructurales de Misión Instinto Consola (extraídos a archivo externo CSP-safe · SPEC-010) */
+    .game-viewport {
+        position: relative;
+        width: 100%;
+        height: calc(100vh - 150px);
+        min-height: 460px;
+        background: var(--itnn-navy-deep);
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 18px 38px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.1);
+    }
+    .game-viewport:fullscreen,
+    .game-viewport:-webkit-full-screen {
+        width: 100vw !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        border-radius: 0 !important;
+        background: var(--itnn-navy-deep) !important;
+    }
+    #misionInstintoCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        cursor: pointer;
+        touch-action: none;
+    }
+    .rank-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid var(--ri-border-strong);
+        background: var(--ri-surface-muted);
+        color: var(--ri-text-secondary);
+    }
+    .rank-pill.unlocked {
+        border-color: var(--ri-accent);
+        background: var(--ri-accent-soft);
+        color: var(--ri-accent);
+    }
+    .rank-pill.completed {
+        border-color: var(--ri-accent);
+        background: var(--ri-accent);
+        color: var(--ri-text-inverse);
+    }
+    .mi-arcade-dialog {
+        width: 100%;
+        max-width: 72rem;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--ri-surface);
+        color: var(--ri-text);
+        border: 1px solid var(--ri-border-strong);
+        border-radius: 1.5rem;
+        overflow: hidden;
+    }
+    .mi-arcade-scroll {
+        overflow-y: auto;
+        flex: 1 1 auto;
+    }
+    .mi-arcade-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 0.875rem;
+    }
+    .mi-arcade-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.625rem;
+        padding: 0.9rem;
+        border-radius: 1rem;
+        background-color: var(--ri-surface-muted);
+        border: 1px solid var(--ri-border);
+    }
+    .mi-arcade-profile-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 0.625rem;
+        align-items: end;
+    }
+
+    /* Clases semánticas CSP-safe para Exploración Vocacional L1 (SPEC-011) */
+    .mi-voc-hero-banner {
+        background: linear-gradient(135deg, var(--ri-primary-dark) 0%, var(--ri-primary-light) 55%, var(--ri-accent) 100%);
+    }
+    .mi-voc-progress-fill {
+        background: linear-gradient(90deg, var(--ri-accent) 0%, var(--ri-accent-hover) 60%, var(--ri-amber) 100%);
+    }
