@@ -621,45 +621,6 @@ function buildElementNode(el, mode, interactive) {
     } else if (type === 'shape' || type === 'shape_block') {
         node.style.height = `${el.h_mm}mm`;
         node.style.background = el.fill || '#FACC15';
-    } else if (type === 'qr' || type === 'qr_block') {
-        addLabel('Código QR:');
-        const chkUrl = document.createElement('label');
-        chkUrl.className = 'ed-inline-check';
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.checked = Boolean(el.showUrl);
-        cb.addEventListener('change', () => { pushUndo(); el.showUrl = cb.checked; renderCanvas(); });
-        chkUrl.append(cb, document.createTextNode('Mostrar URL debajo del QR'));
-
-        const btnAddUrl = document.createElement('button');
-        btnAddUrl.type = 'button';
-        btnAddUrl.className = 'ed-ctl-btn ed-ctl-primary';
-        btnAddUrl.textContent = '+ Insertar campo Dirección de Validación QR';
-        btnAddUrl.addEventListener('click', () => handleAction('add-qr-url'));
-
-        bar.append(chkUrl, btnAddUrl);
-    } else if (type === 'pagination') {
-        addLabel('Paginación:');
-        const selFmt = document.createElement('select');
-        selFmt.className = 'ed-ctx-select';
-        [['long', 'Página 1 de 3'], ['short', '1 / 3'], ['sheet', 'Hoja 1 de 3']].forEach(([v, t]) => {
-            const o = document.createElement('option');
-            o.value = v;
-            o.textContent = t;
-            selFmt.appendChild(o);
-        });
-        selFmt.value = el.format || 'long';
-        selFmt.addEventListener('change', () => { pushUndo(); el.format = selFmt.value; renderCanvas(); });
-
-        const chkRep = document.createElement('label');
-        chkRep.className = 'ed-inline-check';
-        const cbR = document.createElement('input');
-        cbR.type = 'checkbox';
-        cbR.checked = Boolean(el.repeatOnAllPages);
-        cbR.addEventListener('change', () => { pushUndo(); el.repeatOnAllPages = cbR.checked; renderCanvas(); });
-        chkRep.append(cbR, document.createTextNode('Repetir en todas las páginas'));
-
-        bar.append(selFmt, chkRep);
     } else if (type === 'button') {
         node.style.height = `${el.h_mm}mm`;
         node.style.display = 'flex';
@@ -674,7 +635,9 @@ function buildElementNode(el, mode, interactive) {
     } else if (type === 'image' || type === 'logo') {
         node.style.height = `${el.h_mm}mm`;
         node.style.overflow = 'hidden';
-        const resolvedSrc = el.src ? appUrl(el.src) : (el.logoCode ? getActiveLogoUrl(el.logoCode) : '');
+        const resolvedSrc = type === 'logo'
+            ? ((el.logoCode ? getActiveLogoUrl(el.logoCode) : '') || (el.src ? appUrl(el.src) : ''))
+            : (el.src ? appUrl(el.src) : '');
         if (resolvedSrc) {
             const img = document.createElement('img');
             img.src = resolvedSrc;
@@ -992,6 +955,24 @@ function openEditor(tpl) {
     if (qs('checkBordeDecorativo')) qs('checkBordeDecorativo').checked = Number(st.currentTpl.borde_decorativo ?? 1) === 1;
     if (qs('selectMascaraFolio')) qs('selectMascaraFolio').value = st.currentTpl.mascara_folio_codigo || 'STANDARD_HEX';
 
+    const pgInit = (st.currentTpl?.schema_json && typeof st.currentTpl.schema_json === 'object' && st.currentTpl.schema_json.page_config)
+        ? st.currentTpl.schema_json.page_config
+        : {};
+    if (qs('inputHeaderHeightMm')) qs('inputHeaderHeightMm').value = String(Number(pgInit.header_height_mm || 0));
+    if (qs('inputHeaderBg')) qs('inputHeaderBg').value = pgInit.header_bg || '#11244D';
+    if (qs('inputFooterHeightMm')) qs('inputFooterHeightMm').value = String(Number(pgInit.footer_height_mm || 0));
+    if (qs('inputFooterBg')) qs('inputFooterBg').value = pgInit.footer_bg || '#11244D';
+    if (qs('inputBackgroundImageUrl')) qs('inputBackgroundImageUrl').value = pgInit.background_image || '';
+    if (qs('inputWatermarkText')) qs('inputWatermarkText').value = pgInit.watermark_text || '';
+    ['inputHeaderHeightMm', 'inputHeaderBg', 'inputFooterHeightMm', 'inputFooterBg', 'inputBackgroundImageUrl', 'inputWatermarkText'].forEach((ctlId) => {
+        const ctl = qs(ctlId);
+        if (ctl && ctl.dataset.pgBound !== '1') {
+            ctl.dataset.pgBound = '1';
+            ctl.addEventListener('input', () => renderCanvas());
+            ctl.addEventListener('change', () => renderCanvas());
+        }
+    });
+
     renderDynamicFieldsStrip();
     renderCanvas();
     renderLayersPanel();
@@ -1074,6 +1055,62 @@ function renderCanvas() {
 
     applyCanvasZoomLayout();
     layer.replaceChildren();
+
+    // Renderizar capas globales de página (fondo imagen, encabezado, pie y marca de agua · SPEC-016)
+    const pgCfg = getCurrentPageConfig();
+    if (pgCfg.background_image) {
+        const bgImg = document.createElement('img');
+        bgImg.src = appUrl(pgCfg.background_image);
+        bgImg.alt = '';
+        bgImg.style.position = 'absolute';
+        bgImg.style.inset = '0';
+        bgImg.style.width = '100%';
+        bgImg.style.height = '100%';
+        bgImg.style.objectFit = pgCfg.background_fit || 'cover';
+        bgImg.style.opacity = String(pgCfg.background_opacity ?? 1);
+        bgImg.style.pointerEvents = 'none';
+        layer.appendChild(bgImg);
+    }
+    if (Number(pgCfg.header_height_mm || 0) > 0) {
+        const hdrBand = document.createElement('div');
+        hdrBand.style.position = 'absolute';
+        hdrBand.style.left = '0';
+        hdrBand.style.right = '0';
+        hdrBand.style.top = '0';
+        hdrBand.style.height = `${Number(pgCfg.header_height_mm)}mm`;
+        hdrBand.style.background = pgCfg.header_bg || '#11244D';
+        hdrBand.style.pointerEvents = 'none';
+        layer.appendChild(hdrBand);
+    }
+    if (Number(pgCfg.footer_height_mm || 0) > 0) {
+        const ftrBand = document.createElement('div');
+        ftrBand.style.position = 'absolute';
+        ftrBand.style.left = '0';
+        ftrBand.style.right = '0';
+        ftrBand.style.bottom = '0';
+        ftrBand.style.height = `${Number(pgCfg.footer_height_mm)}mm`;
+        ftrBand.style.background = pgCfg.footer_bg || '#11244D';
+        ftrBand.style.pointerEvents = 'none';
+        layer.appendChild(ftrBand);
+    }
+    if (pgCfg.watermark_text) {
+        const wm = document.createElement('div');
+        wm.style.position = 'absolute';
+        wm.style.inset = '0';
+        wm.style.display = 'flex';
+        wm.style.alignItems = 'center';
+        wm.style.justifyContent = 'center';
+        wm.style.pointerEvents = 'none';
+        const wmSpan = document.createElement('span');
+        wmSpan.textContent = pgCfg.watermark_text;
+        wmSpan.style.fontSize = '38pt';
+        wmSpan.style.fontWeight = '900';
+        wmSpan.style.color = '#11244D';
+        wmSpan.style.opacity = String(pgCfg.watermark_opacity ?? 0.08);
+        wmSpan.style.transform = 'rotate(-28deg)';
+        wm.appendChild(wmSpan);
+        layer.appendChild(wm);
+    }
 
     st.elements.forEach((el) => {
         if (el.hidden) return;
@@ -1583,6 +1620,20 @@ function renderContextualBar() {
         colB.value = el.bgColor || '#0F766E';
         colB.addEventListener('change', () => { pushUndo(); el.bgColor = colB.value; renderCanvas(); });
         bar.append(inpT, inpU, colB);
+    } else if (type === 'line' || type === 'shape' || type === 'shape_block') {
+        addLabel(type === 'line' ? 'Línea:' : 'Forma:');
+        const colShape = document.createElement('input');
+        colShape.type = 'color';
+        colShape.className = 'ed-ctl-color';
+        colShape.title = 'Color de forma o línea';
+        colShape.value = type === 'line' ? (el.color || '#0F766E') : (el.fill || '#FACC15');
+        colShape.addEventListener('change', () => {
+            pushUndo();
+            if (type === 'line') el.color = colShape.value;
+            else el.fill = colShape.value;
+            renderCanvas();
+        });
+        bar.append(colShape);
     } else {
         // Texto / Campo Dinámico (exacto a Captura 2 y 3!)
         addLabel('Texto / Dato:');
@@ -1608,13 +1659,16 @@ function renderContextualBar() {
             renderContextualBar();
         });
 
-        const inpTxt = document.createElement('input');
-        inpTxt.type = 'text';
+        const valorTextoActual = type === 'field' ? (el.labelText || el.text || '') : (el.text || '');
+        const esMultilinea = valorTextoActual.includes('\n');
+        const inpTxt = document.createElement(esMultilinea ? 'textarea' : 'input');
+        if (!esMultilinea) inpTxt.type = 'text';
+        else inpTxt.rows = 2;
         inpTxt.className = 'ed-ctx-input';
-        inpTxt.value = type === 'field' ? (el.labelText || '') : (el.text || '');
-        inpTxt.placeholder = type === 'field' ? 'Etiqueta del campo (ej. ESTUDIANTE:)' : 'Escribe o edita el texto aquí...';
+        inpTxt.value = valorTextoActual;
+        inpTxt.placeholder = type === 'field' ? 'Etiqueta o texto del campo...' : 'Escribe o edita el texto aquí...';
         inpTxt.addEventListener('input', () => {
-            if (type === 'field') el.labelText = inpTxt.value;
+            if (type === 'field' && el.labelText !== undefined) el.labelText = inpTxt.value;
             else el.text = inpTxt.value;
             renderCanvas();
             renderLayersPanel();
@@ -1633,7 +1687,53 @@ function renderContextualBar() {
         }
     }
 
+    // Controles numéricos de posición y tamaño (X, Y, Ancho, Alto en mm · SPEC-016)
+    const posFields = [
+        ['X', 'x_mm', 'x'],
+        ['Y', 'y_mm', 'y'],
+        ['An', 'w_mm', 'w'],
+        ['Al', 'h_mm', 'h'],
+    ];
+    posFields.forEach(([lbl, keyMm, keyShort]) => {
+        const wrap = document.createElement('label');
+        wrap.className = 'ed-inline-field';
+        const sp = document.createElement('span');
+        sp.textContent = `${lbl}:`;
+        const num = document.createElement('input');
+        num.type = 'number';
+        num.step = '0.5';
+        num.className = 'ed-ctl-input w-14';
+        num.value = String(Number(el[keyMm] ?? el[keyShort] ?? 0));
+        num.addEventListener('change', () => {
+            const v = Number(num.value);
+            if (!Number.isFinite(v)) return;
+            pushUndo();
+            el[keyMm] = v;
+            el[keyShort] = v;
+            renderCanvas();
+        });
+        wrap.append(sp, num);
+        bar.appendChild(wrap);
+    });
+
     appendPageAlignControls(bar, el);
+}
+
+function getCurrentPageConfig() {
+    const base = (st.currentTpl?.schema_json && typeof st.currentTpl.schema_json === 'object' && st.currentTpl.schema_json.page_config)
+        ? st.currentTpl.schema_json.page_config
+        : {};
+    return {
+        background_image: String(qs('inputBackgroundImageUrl')?.value ?? base.background_image ?? '').trim(),
+        background_fit: base.background_fit || 'cover',
+        background_opacity: Number(base.background_opacity ?? 1.0),
+        header_height_mm: Number(qs('inputHeaderHeightMm')?.value ?? base.header_height_mm ?? 0),
+        header_bg: String(qs('inputHeaderBg')?.value ?? base.header_bg ?? '#11244D'),
+        footer_height_mm: Number(qs('inputFooterHeightMm')?.value ?? base.footer_height_mm ?? 0),
+        footer_bg: String(qs('inputFooterBg')?.value ?? base.footer_bg ?? '#11244D'),
+        watermark_text: String(qs('inputWatermarkText')?.value ?? base.watermark_text ?? '').trim(),
+        watermark_opacity: Number(base.watermark_opacity ?? 0.08),
+    };
 }
 
 function openDataGridColumnsModal(el) {
@@ -1765,8 +1865,9 @@ function insertDynamicField(campo) {
    ========================================================================= */
 async function refreshTemplates() {
     const res = await apiJson(apiUrl('plantillas'));
-    if (res.ok && Array.isArray(res.data?.data)) {
-        st.plantillas = res.data.data;
+    const lista = Array.isArray(res.data?.plantillas) ? res.data.plantillas : res.data?.data;
+    if (res.ok && Array.isArray(lista)) {
+        st.plantillas = lista;
         renderCatalog();
     }
 }
@@ -1780,17 +1881,19 @@ async function saveCurrentTemplate(asCopy = false) {
     const fondo = qs('inputColorFondo')?.value || '#FFFFFF';
     const borde = qs('checkBordeDecorativo')?.checked ? 1 : 0;
     const mascara = qs('selectMascaraFolio')?.value || 'STANDARD_HEX';
+    const estadoGuardar = asCopy ? 'BORRADOR' : (st.currentTpl.estado_codigo || 'BORRADOR');
 
     const payload = {
         id: asCopy ? null : (st.currentTpl.id || null),
         titulo: asCopy ? `${titulo} (Copia)` : titulo,
         codigo_tipo_documento: tipo,
+        estado_codigo: estadoGuardar,
         papel_codigo: papel,
         orientacion: orient,
         mascara_folio_codigo: mascara,
         color_fondo: fondo,
         borde_decorativo: borde,
-        schema_json: { version: '3.6', total_pages: st.totalPages, elements: st.elements },
+        schema_json: { version: '3.6', total_pages: st.totalPages, page_config: getCurrentPageConfig(), elements: st.elements },
         global_style_json: { font_family: 'Montserrat, Inter, sans-serif', color: '#11244D', font_size_pt: 11 },
     };
 
@@ -1802,8 +1905,8 @@ async function saveCurrentTemplate(asCopy = false) {
     if (res.ok && res.data?.success) {
         const saved = res.data?.data || res.data?.plantilla;
         if (saved && saved.id) {
-            st.currentTpl = saved;
-            if (qs('inputTituloPlantilla')) qs('inputTituloPlantilla').value = saved.titulo || payload.titulo;
+            st.currentTpl = { ...st.currentTpl, ...payload, ...saved };
+            if (qs('inputTituloPlantilla')) qs('inputTituloPlantilla').value = st.currentTpl.titulo || payload.titulo;
         }
         st.undoStack = [];
         st.redoStack = [];

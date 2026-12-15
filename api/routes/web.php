@@ -233,9 +233,9 @@ Route::middleware(['auth:web,api', 'throttle:mision-telemetria'])
 
 // Rutas Públicas de Descarga y Verificación de Reconocimiento Oficial (Tamaño Carta y QR con Logo ITNN)
 
-Route::get('/reconocimiento/qr/{folio}', [\App\Http\Controllers\PsicometricoEstudianteController::class, 'generarQrConLogo'])->name('reconocimiento.qr');
+Route::get('/reconocimiento/qr/{folio}', [\App\Http\Controllers\PsicometricoEstudianteController::class, 'generarQrConLogo'])->middleware('throttle:30,1')->name('reconocimiento.qr');
 
-Route::get('/reconocimiento/pdf/{folio}', [\App\Http\Controllers\PsicometricoEstudianteController::class, 'descargarPdfCarta'])->name('reconocimiento.pdf');
+Route::get('/reconocimiento/pdf/{folio}', [\App\Http\Controllers\PsicometricoEstudianteController::class, 'descargarPdfCarta'])->middleware('throttle:30,1')->name('reconocimiento.pdf');
 
 
 
@@ -686,7 +686,7 @@ Route::middleware('auth:web,api')->group(function () {
 
 // =========================================================================
 
-Route::middleware('auth:web,api')->prefix('dashboard/rbac')->group(function () {
+Route::middleware(['auth:web,api', 'role:ADM,SUPER_ADMIN,DIR_ITNN,SUB_ACAD'])->prefix('dashboard/rbac')->group(function () {
 
     Route::post('/roles', [\App\Http\Controllers\RbacGestionController::class, 'crearRol'])->name('rbac.roles.crear');
 
@@ -726,7 +726,7 @@ Route::middleware('auth:web,api')->prefix('dashboard/rbac')->group(function () {
 });
 
 // Consulta Pública de Constancias y Reconocimientos en el Libro Maestro (PLA-101)
-Route::get('/api/public/certificados/consultar', [\App\Http\Controllers\PsicometricoEstudianteController::class, 'consultarFolioLibroMaestro'])->name('public.certificados.consultar');
+Route::get('/api/public/certificados/consultar', [\App\Http\Controllers\PsicometricoEstudianteController::class, 'consultarFolioLibroMaestro'])->middleware('throttle:30,1')->name('public.certificados.consultar');
 
 // =========================================================================
 // 11. Generador de Reconocimientos v3.4 — API Estudio Visual, DRM y Portal QR (PLA-155)

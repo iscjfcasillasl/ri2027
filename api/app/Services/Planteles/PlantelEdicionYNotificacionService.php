@@ -211,7 +211,7 @@ final class PlantelEdicionYNotificacionService
         $request->validate([
             'nombre' => 'nullable|string|max:350',
             'nombre_corto' => 'nullable|string|max:100',
-            'tipo_sostenimiento' => 'nullable|string|max:25',
+            'tipo_sostenimiento' => 'nullable|string|max:20',
             'codigo_subsistema' => 'nullable|string|max:50',
             'codigo_postal' => 'nullable|string|digits:5',
             'id_asentamiento' => 'nullable|string|size:5|exists:asentamientos,id_asentamiento',
@@ -228,8 +228,8 @@ final class PlantelEdicionYNotificacionService
             'director_primer_apellido' => 'nullable|string|max:100',
             'director_segundo_apellido' => 'nullable|string|max:100',
             'director_correo' => 'nullable|email|max:150',
-            'director_telefono' => 'nullable|string|max:25',
-            'director_codigo_genero' => 'nullable|string|max:10',
+            'director_telefono' => 'nullable|string|max:20',
+            'director_codigo_genero' => 'nullable|string|max:1|in:M,F,H,X',
             'director_fecha_nacimiento' => 'nullable|date',
             'logo_plantel' => 'nullable|image|max:3072',
         ]);

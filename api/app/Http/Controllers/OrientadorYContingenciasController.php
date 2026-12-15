@@ -1517,10 +1517,24 @@ class OrientadorYContingenciasController extends Controller
             return response()->json(['success' => false, 'message' => 'Sesión requerida.'], 401);
         }
 
-        return response()->json([
-            'success' => true,
-            'firmas'  => DB::table('vw_firmas_autografas_vigentes')->get(),
-        ]);
+        $rol = strtoupper($this->rbac->obtenerRolEfectivo($user));
+        if (in_array($rol, ['SUPER_ADMIN', 'ADM', 'ADMIN', 'DIR_ITNN', 'SUB_ACAD', 'JEFE_CB', 'COORD_ITNN'], true)) {
+            return response()->json([
+                'success' => true,
+                'firmas'  => DB::table('vw_firmas_autografas_vigentes')->get(),
+            ]);
+        }
+
+        if ($rol === 'DIR_EMS') {
+            return response()->json([
+                'success' => true,
+                'firmas'  => DB::table('vw_firmas_autografas_vigentes')
+                    ->where('curp_autoridad', strtoupper((string) $user->curp))
+                    ->get(),
+            ]);
+        }
+
+        return response()->json(['success' => false, 'message' => 'No autorizado para consultar firmas autógrafas institucionales.'], 403);
     }
 
     /**

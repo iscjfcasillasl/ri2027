@@ -26,13 +26,13 @@ final class SandboxLoad1090Seeder extends Seeder
         $codigoConvocatoria = self::CODIGO_CONVOCATORIA;
         $this->command?->info("Preparando convocatoria SANDBOX aislada (es_sandbox = 1): {$codigoConvocatoria}");
 
-        $planteles = DB::table('vw_planteles_activos')
+        $planteles = DB::table('vw_planteles_sandbox')
             ->whereNotNull('codigo_subsistema')
             ->limit(20)
             ->get();
 
         if ($planteles->count() < 2) {
-            throw new \RuntimeException('Se requieren al menos 2 planteles activos en vw_planteles_activos.');
+            throw new \RuntimeException('Se requieren al menos 2 planteles aislados en vw_planteles_sandbox (es_sandbox = 1).');
         }
 
         $ejes = DB::table('vw_cat_ejes_conocimiento_activos')

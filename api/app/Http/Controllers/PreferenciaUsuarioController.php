@@ -418,7 +418,7 @@ class PreferenciaUsuarioController extends Controller
             'numero_exterior'    => ['nullable', 'string', 'max:20'],
             'numero_interior'    => ['nullable', 'string', 'max:20'],
             'codigo_postal'      => ['nullable', 'string', 'max:5'],
-            'id_asentamiento'    => ['nullable', 'string', 'max:30'],
+            'id_asentamiento'    => ['nullable', 'string', 'max:5'],
             'codigo_genero'      => ['nullable', 'string', 'in:M,F,H'],
             'fecha_nacimiento'   => ['nullable', 'date'],
         ];
@@ -472,7 +472,7 @@ class PreferenciaUsuarioController extends Controller
             }
             $fechaNacFinal = !empty($validated['fecha_nacimiento']) ? trim((string) $validated['fecha_nacimiento']) : ($personaActual?->fecha_nacimiento ? substr((string) $personaActual->fecha_nacimiento, 0, 10) : null);
 
-            if ($calle !== null || $cp !== null || $generoFinal !== null || $fechaNacFinal !== null) {
+            if ($calle !== null || $numExt !== null || $numInt !== null || $cp !== null || $idAsent !== null || $generoFinal !== null || $fechaNacFinal !== null) {
                 DB::statement('CALL sp_actualizar_domicilio_y_foto_participante(?, ?, ?, ?, ?, ?, ?, ?, ?)', [
                     (string) $user->curp,
                     $generoFinal,

@@ -1841,7 +1841,7 @@ function handleAction(action, triggerEl) {
         case 'activate-template-row': {
             const tplId = triggerEl?.dataset?.tplId;
             if (!tplId) return;
-            apiJson(`/api/reconocimientos/v34/plantillas/${encodeURIComponent(tplId)}/activar`, {
+            apiFetch(`/api/reconocimientos/v34/plantillas/${encodeURIComponent(tplId)}/activar`, {
                 method: 'POST',
                 body: JSON.stringify({}),
             }).then((res) => {

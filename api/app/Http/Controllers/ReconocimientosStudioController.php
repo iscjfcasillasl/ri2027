@@ -452,6 +452,14 @@ final class ReconocimientosStudioController extends Controller
             ? $globalStyle
             : ($globalStyle !== null ? (string) json_encode($globalStyle, JSON_UNESCAPED_UNICODE) : null);
 
+        $estadoSolicitado = trim((string) $request->input('estado_codigo', ''));
+        if ($estadoSolicitado === '') {
+            $estadoExistente = $request->filled('id')
+                ? (string) (DB::table('vw_doc_plantillas')->where('id', $id)->value('estado_codigo') ?? '')
+                : '';
+            $estadoSolicitado = $estadoExistente !== '' ? $estadoExistente : 'BORRADOR';
+        }
+
         $res = DB::selectOne(
             'CALL sp_doc_guardar_plantilla(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
@@ -462,7 +470,7 @@ final class ReconocimientosStudioController extends Controller
                 (string) $request->input('codigo_tipo_documento'),
                 $prefijo,
                 (string) ($request->input('origen_categoria_codigo') ?: 'ACTIVO'),
-                (string) ($request->input('estado_codigo') ?: 'ACTIVA'),
+                $estadoSolicitado,
                 $request->input('codigo_convocatoria') ? (string) $request->input('codigo_convocatoria') : null,
                 $anio,
                 (string) ($request->input('nombre_evento') ?: "Reto Iguana {$anio}"),
@@ -1179,10 +1187,18 @@ final class ReconocimientosStudioController extends Controller
             $saneado = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $saneado) ?? '';
             $saneado = preg_replace('/javascript\s*:/i', '', $saneado) ?? '';
             Storage::disk('public')->put($rutaRelativa, $saneado);
+            $binarioEspejo = $saneado;
             $sha256 = hash('sha256', $saneado);
         } else {
             Storage::disk('public')->putFileAs('plantillas_media/logos', $file, $nombre);
+            $binarioEspejo = (string) file_get_contents((string) $file->getRealPath());
             $sha256 = hash_file('sha256', (string) $file->getRealPath()) ?: hash('sha256', $nombre);
+        }
+
+        // Espejo físico en public/storage/plantillas_media/logos cuando public/storage no es symlink (Windows/XAMPP)
+        $dirPublicLogos = public_path('storage/plantillas_media/logos');
+        if (! is_link(public_path('storage')) && (is_dir($dirPublicLogos) || @mkdir($dirPublicLogos, 0755, true)) && is_writable($dirPublicLogos)) {
+            @file_put_contents($dirPublicLogos . DIRECTORY_SEPARATOR . $nombre, $binarioEspejo);
         }
 
         $urlPublica = '/storage/' . $rutaRelativa;
@@ -1248,11 +1264,26 @@ final class ReconocimientosStudioController extends Controller
             return response()->json(['success' => false, 'message' => 'No autenticado.'], 401);
         }
 
-        $rol = strtoupper((string) ($user->codigo_rol ?? ''));
-        $curpObjetivo = strtoupper(trim((string) ($curp ?? $user->curp ?? '')));
+        $rbacSrv = app(\App\Services\Rbac\RbacAutorizacionService::class);
+        $rol = strtoupper($rbacSrv->obtenerRolEfectivo($user));
+        $curpActor = strtoupper(trim((string) ($user->curp ?? '')));
+        $curpObjetivo = strtoupper(trim((string) ($curp ?? $curpActor)));
 
-        if ($rol === 'ALUM' && $curpObjetivo !== strtoupper((string) $user->curp)) {
-            return response()->json(['success' => false, 'message' => 'No autorizado para consultar el kárdex de otro estudiante.'], 403);
+        if ($rol === 'ALUM') {
+            if ($curpObjetivo !== $curpActor) {
+                return response()->json(['success' => false, 'message' => 'No autorizado para consultar el kárdex de otro estudiante.'], 403);
+            }
+        } elseif (in_array($rol, ['SUPER_ADMIN', 'ADM', 'ADMIN', 'DIR_ITNN', 'SUB_ACAD', 'JEFE_CB', 'COORD_ITNN'], true)) {
+            // Ámbito institucional completo autorizado
+        } elseif (in_array($rol, ['DIR_EMS', 'COORD_EMS', 'DOC_ORIENT', 'DOC_EMS'], true)) {
+            // Aislamiento ABAC estricto por plantel (SCHOOL)
+            $plantelActor = strtoupper(trim((string) ($user->clave_plantel_asignada ?? '')));
+            $plantelAlumno = strtoupper(trim((string) (DB::table('vw_alumnos_perfil')->where('curp', $curpObjetivo)->value('clave_plantel_actual') ?? '')));
+            if ($plantelActor === '' || $plantelAlumno === '' || $plantelActor !== $plantelAlumno) {
+                return response()->json(['success' => false, 'message' => 'No autorizado para consultar el kárdex de un estudiante fuera de su plantel.'], 403);
+            }
+        } else {
+            return response()->json(['success' => false, 'message' => 'No cuenta con privilegios para descargar el kárdex estudiantil.'], 403);
         }
 
         $plantilla = DB::table('vw_doc_plantillas')

@@ -20,15 +20,15 @@ class UsuariosDemoSandboxSeeder extends Seeder
     {
         $ahora = Carbon::now();
         $hashPasswordDemo = Hash::make('P@55word&2027');
-        $plantelDemo = '18DCT0100F'; // CBTIS 100 - Plantel EMS acreditado
+        $plantelDemo = \App\Services\SandboxGuardService::PLANTEL_DEMO_PRINCIPAL; // Plantel Sandbox aislado (18DEMO0001D)
 
-        // Asegurar existencia del plantel demo en planteles_medio_superior
+        // Asegurar existencia del plantel sandbox aislado en planteles_medio_superior
         $existePlantel = DB::table('planteles_medio_superior')->where('clave_plantel', $plantelDemo)->exists();
         if (!$existePlantel) {
-            $plantelDemo = DB::table('planteles_medio_superior')->value('clave_plantel') ?? '18DCT0100F';
+            $plantelDemo = DB::table('planteles_medio_superior')->where('es_sandbox', 1)->value('clave_plantel') ?? '18DEMO0001D';
         }
 
-        $convocatoria = DB::table('convocatorias')->where('activo', 1)->value('codigo_convocatoria') ?? 'CONV2027';
+        $convocatoria = DB::table('convocatorias')->where('es_sandbox', 1)->where('activo', 1)->value('codigo_convocatoria') ?? 'CONV-SANDBOX-2027';
 
         // =====================================================================
         // 1. PERSONAL COMPLETO DEL PLANTEL DEMO (Director, Coordinador, Evaluador)

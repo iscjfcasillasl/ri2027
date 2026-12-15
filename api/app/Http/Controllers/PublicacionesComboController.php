@@ -148,6 +148,9 @@ final class PublicacionesComboController extends Controller
         if (! $user) {
             abort(401, 'Debe iniciar sesión para acceder al módulo de Publicaciones.');
         }
+        if (! $this->puedeCrearOEditar($user)) {
+            abort(403, 'No cuenta con privilegios para acceder al Editor de Publicaciones.');
+        }
 
         $ctx = $this->construirBootstrap($user);
 
@@ -167,6 +170,9 @@ final class PublicacionesComboController extends Controller
         $user = $this->resolverUsuario();
         if (! $user) {
             return response()->json(['success' => false, 'message' => 'No autenticado.'], 401);
+        }
+        if (! $this->puedeCrearOEditar($user)) {
+            return response()->json(['success' => false, 'message' => 'No autorizado para consultar plantillas de publicación.'], 403);
         }
 
         return response()->json([

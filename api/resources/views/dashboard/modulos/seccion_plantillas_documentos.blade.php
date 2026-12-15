@@ -327,6 +327,30 @@
                             <option value="BASE36">Compacto</option>
                         </select>
                     </label>
+                    <label class="ed-inline-field" title="Altura en mm de la banda superior de encabezado (0 = desactivado)">
+                        <span>Encab. mm:</span>
+                        <input type="number" id="inputHeaderHeightMm" class="ed-ctl-input w-16" min="0" max="80" step="1" value="0">
+                    </label>
+                    <label class="ed-color-lbl" title="Color de fondo de encabezado">
+                        <span>Encab.</span>
+                        <input type="color" id="inputHeaderBg" class="ed-ctl-color" value="#11244D">
+                    </label>
+                    <label class="ed-inline-field" title="Altura en mm de la banda inferior de pie de página (0 = desactivado)">
+                        <span>Pie mm:</span>
+                        <input type="number" id="inputFooterHeightMm" class="ed-ctl-input w-16" min="0" max="60" step="1" value="0">
+                    </label>
+                    <label class="ed-color-lbl" title="Color de fondo de pie de página">
+                        <span>Pie</span>
+                        <input type="color" id="inputFooterBg" class="ed-ctl-color" value="#11244D">
+                    </label>
+                    <label class="ed-inline-field" title="URL o ruta pública de imagen de fondo del documento">
+                        <span>Fondo Img:</span>
+                        <input type="text" id="inputBackgroundImageUrl" class="ed-ctl-input w-36" placeholder="/img/fondo.png">
+                    </label>
+                    <label class="ed-inline-field" title="Texto de marca de agua diagonal (opcional)">
+                        <span>Marca agua:</span>
+                        <input type="text" id="inputWatermarkText" class="ed-ctl-input w-28" placeholder="Opcional">
+                    </label>
                 </div>
             </div>
 

@@ -914,8 +914,13 @@ class PlantelesEmsController extends Controller
     /**
      * Retorna el detalle completo de un plantel EMS por CCT.
      */
-    public function obtener(string $clavePlantel): JsonResponse
+    public function obtener(Request $request, string $clavePlantel): JsonResponse
     {
+        $user = $this->resolverUsuario($request);
+        if (! $this->tienePermisoEdicion($user)) {
+            return response()->json(['success' => false, 'message' => 'No autorizado para consultar el detalle privado del plantel.'], 403);
+        }
+
         return $this->edicionService->obtenerDetalle($clavePlantel, $this->convocatoriaActiva());
     }
 

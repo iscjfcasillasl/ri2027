@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SandboxGuardService
 {
-    public const PLANTEL_DEMO_PRINCIPAL = '18DCT0100F';
+    public const PLANTEL_DEMO_PRINCIPAL = '18DEMO0001D';
 
     /** @var array<int, string> */
     private const CAMPOS_CONTRASENA = [
@@ -54,9 +54,10 @@ class SandboxGuardService
         $actor = $user ?? $this->resolverUsuarioActivo();
 
         $porSesion = $req->hasSession() && (bool) $req->session()->get('es_sesion_sandbox', false);
+        $porBanderaBd = $actor !== null && (int) ($actor->es_sandbox ?? 0) === 1;
         $porCurpDemo = $actor !== null && $this->esCurpDemo((string) $actor->curp);
 
-        return $porSesion || $porCurpDemo;
+        return $porSesion || $porBanderaBd || $porCurpDemo;
     }
 
     public function esCurpDemo(?string $curp): bool
@@ -68,7 +69,11 @@ class SandboxGuardService
     public function esCorreoDemo(?string $correo): bool
     {
         $norm = strtolower(trim((string) $correo));
-        return $norm !== '' && (str_starts_with($norm, 'demo.') || str_contains($norm, '@retoiguana.mx'));
+        return $norm !== '' && (
+            str_starts_with($norm, 'demo.')
+            || str_starts_with($norm, 'sandbox.')
+            || str_ends_with($norm, '@sandbox.retoiguana.mx')
+        );
     }
 
     public function solicitaCambioContrasena(Request $request): bool

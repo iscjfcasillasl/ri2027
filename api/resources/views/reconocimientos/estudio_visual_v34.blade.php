@@ -245,8 +245,8 @@
                     <div class="dyn-cat-pills" id="dynCategoriesBar">
                         <span class="ribbon-label">Categoría:</span>
                         <button type="button" class="dyn-cat-btn is-active" data-dyn-cat="PARTICIPANTE">1. Participante</button>
-                        <button type="button" class="dyn-cat-btn" data-dyn-cat="PLANTEL_EMS">2. Plantel EMS</button>
-                        <button type="button" class="dyn-cat-btn" data-dyn-cat="CERTAMEN_PREMIO">3. Certamen y Premio</button>
+                        <button type="button" class="dyn-cat-btn" data-dyn-cat="PLANTEL">2. Plantel EMS</button>
+                        <button type="button" class="dyn-cat-btn" data-dyn-cat="CERTAMEN">3. Certamen y Premio</button>
                         <button type="button" class="dyn-cat-btn" data-dyn-cat="LIBRO_MAESTRO">4. Libro Maestro</button>
                         <button type="button" class="dyn-cat-btn" data-dyn-cat="INSTITUCION">5. Institución</button>
                     </div>

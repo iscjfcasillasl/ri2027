@@ -15,6 +15,7 @@
 | `v1.3.0` | `2026-12-15` | `SPEC-005` | MariaDB `10.4.32` / MySQL `8.0+` | Eliminación de índice duplicado `idx_hap_plantel_fechafin` y creación de índices compuestos cubrientes `idx_hap_curp_inicio_plantel` y `idx_planteles_subsistema_activo_del` | `historial_alumnos_plantel`, `planteles_medio_superior` | Migración reversible `2026_12_15_000166`. |
 | `v1.4.0` | `2026-12-15` | `SPEC-008` | MariaDB `10.4.32` / MySQL `8.0+` | Integridad referencial ABAC: +2 FKs explícitas en `usuario_planteles` (`fk_usuario_planteles_persona` -> `personas.curp`, `fk_usuario_planteles_plantel` -> `planteles_medio_superior.clave_plantel`) | `usuario_planteles` | Migración reversible `2026_12_15_000167`. |
 | `v1.5.0` | `2026-12-15` | `SPEC-009` | MariaDB `10.4.32` / MySQL `8.0+` | Integridad referencial total: +2 FKs en `noticias_reacciones` y +4 FKs en `plantel_ventana_eje` | `noticias_reacciones`, `plantel_ventana_eje` | Migración reversible `2026_12_15_000168`. |
+| `v1.6.0` | `2026-12-15` | `SPEC-013` | MariaDB `10.4.32` / MySQL `8.0+` | Aislamiento Sandbox vs. Real: columna `es_sandbox` + índices en 11 tablas, convocatoria `CONV-SANDBOX-2027`, cuarentena, requisitado `18DEMO*`/`DEMO*` y filtro `es_sandbox = 0` en vistas productivas + `vw_planteles_sandbox` | 11 tablas nucleares/transaccionales, `vw_planteles_activos`, `vw_planteles_sandbox`, `vw_inscripciones_aspirantes`, `vw_ranking_snapshot_detalle`, `vw_mi_l1_sesiones_resumen`, `vw_mi_l2_sesiones_resumen` | Migración reversible `2026_12_15_000169`. |
 
 ---
 

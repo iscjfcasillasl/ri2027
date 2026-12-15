@@ -373,15 +373,15 @@ class FasesYDictamenesController extends Controller
             'fecha_cierre_inscripcion' => 'required|date|after_or_equal:fecha_inicio_inscripcion',
             'fecha_fase1_inicio'       => 'nullable|date',
             'fecha_fase1_fin'          => 'nullable|date|after_or_equal:fecha_fase1_inicio',
-            'fecha_evento'             => 'nullable|date',
+            'fecha_evento'             => 'nullable|date|after_or_equal:fecha_cierre_inscripcion',
             'objetivo_general'         => 'nullable|string|max:3000',
             'indicaciones_generales'   => 'nullable|string|max:10000',
             'sede_campus'              => 'nullable|string|max:150',
             'permite_registro'         => 'nullable|boolean',
             'archivo_banner'           => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
-            'archivo_logotipo'         => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:3072',
-            'archivo_logo_tecnm'       => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:3072',
-            'archivo_logo_itnn'        => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:3072',
+            'archivo_logotipo'         => 'nullable|file|mimes:jpg,jpeg,png,webp|max:3072',
+            'archivo_logo_tecnm'       => 'nullable|file|mimes:jpg,jpeg,png,webp|max:3072',
+            'archivo_logo_itnn'        => 'nullable|file|mimes:jpg,jpeg,png,webp|max:3072',
         ]);
 
         if ($validator->fails()) {

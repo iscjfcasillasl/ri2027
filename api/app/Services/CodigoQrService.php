@@ -245,9 +245,9 @@ class CodigoQrService
 
     /**
      * Genera un Código QR vectorial SVG real (estándar ISO/IEC 18004) escaneable por lectores
-     * móviles y compatible con navegador, Chromium PDF y DomPDF sin dependencias externas.
+     * móviles y compatible con navegador, Chromium PDF y DomPDF, incrustando el logo del ITNN al centro.
      */
-    public function generarSvg(string $payload, string $colorHex = '#11244D', int $quiet = 2): string
+    public function generarSvg(string $payload, string $colorHex = '#11244D', int $quiet = 2, ?string $logoPath = null, bool $conLogo = true): string
     {
         $matrix = $this->generarMatriz($payload);
         $modules = count($matrix);
@@ -266,11 +266,86 @@ class CodigoQrService
         }
 
         $d = implode('', $paths);
+        $logoMarkup = $conLogo ? $this->construirCapaLogoCentroSvg($total, $logoPath) : '';
 
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $total . ' ' . $total . '" width="100%" height="100%" shape-rendering="crispEdges" role="img" aria-label="Código QR de Validación Oficial">'
             . '<rect width="' . $total . '" height="' . $total . '" fill="#FFFFFF"/>'
             . '<path d="' . $d . '" fill="' . $color . '"/>'
+            . $logoMarkup
             . '</svg>';
+    }
+
+    private function construirCapaLogoCentroSvg(int $total, ?string $logoPath = null): string
+    {
+        $rutaFisica = $this->resolverRutaLogoItnn($logoPath);
+        if ($rutaFisica === null) {
+            return '';
+        }
+
+        $binario = @file_get_contents($rutaFisica);
+        if (! is_string($binario) || $binario === '') {
+            return '';
+        }
+
+        $ext = strtolower(pathinfo($rutaFisica, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            'svg' => 'image/svg+xml',
+            default => 'image/png',
+        };
+        $dataUri = 'data:' . $mime . ';base64,' . base64_encode($binario);
+
+        $badgeSize = round($total * 0.21, 2);
+        $badgePos = round(($total - $badgeSize) / 2, 2);
+        $imgPad = round($badgeSize * 0.12, 2);
+        $imgSize = round($badgeSize - ($imgPad * 2), 2);
+        $imgPos = round($badgePos + $imgPad, 2);
+        $radius = round($badgeSize * 0.18, 2);
+
+        return '<rect x="' . $badgePos . '" y="' . $badgePos . '" width="' . $badgeSize . '" height="' . $badgeSize . '" rx="' . $radius . '" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.25"/>'
+            . '<image href="' . $dataUri . '" x="' . $imgPos . '" y="' . $imgPos . '" width="' . $imgSize . '" height="' . $imgSize . '" preserveAspectRatio="xMidYMid meet"/>';
+    }
+
+    private function resolverRutaLogoItnn(?string $logoPath = null): ?string
+    {
+        if (is_string($logoPath) && trim($logoPath) !== '' && is_file($logoPath)) {
+            return $logoPath;
+        }
+
+        static $rutaCache = null;
+        if ($rutaCache !== null) {
+            return $rutaCache !== '' ? $rutaCache : null;
+        }
+
+        try {
+            $rutaBd = \Illuminate\Support\Facades\DB::table('vw_institucional_recursos_graficos')
+                ->whereIn('codigo_tipo_recurso', ['LOGO_PRINCIPAL', 'LOGO_ITNN'])
+                ->where('es_activo', 1)
+                ->orderByDesc('version')
+                ->value('ruta_archivo');
+
+            if (is_string($rutaBd) && trim($rutaBd) !== '') {
+                $rel = ltrim(trim($rutaBd), '/');
+                $candidatos = [
+                    public_path($rel),
+                    storage_path('app/public/' . preg_replace('#^storage/#', '', $rel)),
+                ];
+                foreach ($candidatos as $cand) {
+                    if (is_file($cand)) {
+                        $rutaCache = $cand;
+                        return $cand;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Fallback local
+        }
+
+        $fallback = public_path('images/logos/logo_itnn.png');
+        $rutaCache = is_file($fallback) ? $fallback : '';
+
+        return $rutaCache !== '' ? $rutaCache : null;
     }
 
     /**

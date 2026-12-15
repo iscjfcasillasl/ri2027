@@ -90,10 +90,8 @@ final class PlantillaDatosOrigenService
             : '';
 
         if ($modo === 'real' && $curp !== '') {
-            $reales = $this->consultarFilasReales($codigo, $curp);
-            if (count($reales) > 0) {
-                return $reales;
-            }
+            // En modo real JAMÁS inyectar filas ficticias de muestra cuando el alumno aún no tiene datos
+            return $this->consultarFilasReales($codigo, $curp);
         }
 
         if ($modo === 'extremo') {
@@ -150,13 +148,23 @@ final class PlantillaDatosOrigenService
         $estudiantes = [];
 
         try {
-            // Priorizar alumnos que ya tienen resultados evaluados en vw_resultados_alumnos_detalle
+            // Priorizar alumnos que tienen perfil orientativo real en vw_perfil_macro_area_puntaje + resultados
+            $curpsConPerfil = DB::table('vw_perfil_macro_area_puntaje')
+                ->select('curp_alumno')
+                ->distinct()
+                ->limit($limite)
+                ->pluck('curp_alumno')
+                ->all();
+
             $curpsConResultados = DB::table('vw_resultados_alumnos_detalle')
                 ->select('curp_alumno')
                 ->distinct()
                 ->limit($limite)
                 ->pluck('curp_alumno')
                 ->all();
+
+            $curpsPriorizadas = array_values(array_unique(array_merge($curpsConPerfil, $curpsConResultados)));
+            $curpsConResultados = array_slice($curpsPriorizadas, 0, $limite);
 
             $query = DB::table('vw_alumnos_inscritos_resultados')
                 ->select([
@@ -303,6 +311,33 @@ final class PlantillaDatosOrigenService
                             'afinidad' => (string) round($pts),
                             'nivel' => $pts >= 80 ? 'Alta afinidad' : ($pts >= 60 ? 'Afinidad media' : 'Complementaria'),
                             'descripcion' => (string) ($r->descripcion_macro_area ?? 'Indicador orientativo no clínico de interés vocacional.'),
+                        ];
+                    })
+                    ->all(),
+
+                'CARRERAS_AFINES' => DB::table('vw_orientador_arquetipos')
+                    ->where('curp_alumno', $curp)
+                    ->limit(6)
+                    ->get()
+                    ->map(static fn (object $r): array => [
+                        'carrera' => (string) ($r->carrera_sugerida ?? $r->nombre_arquetipo ?? 'Ingeniería ITNN'),
+                        'area' => (string) ($r->macro_area_dominante ?? $r->arquetipo ?? 'STEM'),
+                        'porcentaje' => isset($r->afinidad_pct) ? number_format((float) $r->afinidad_pct, 1) . '%' : 'Afinidad Alta',
+                        'campus' => 'ITNN · TecNM',
+                    ])
+                    ->all(),
+
+                'INDICADORES_APTITUD' => DB::table('vw_perfil_estimacion')
+                    ->where('curp_alumno', $curp)
+                    ->orderByDesc('puntaje_estimado')
+                    ->limit(6)
+                    ->get()
+                    ->map(static function (object $r): array {
+                        $pts = max(0.0, min(100.0, (float) ($r->puntaje_estimado ?? $r->valor ?? 0)));
+                        return [
+                            'dimension' => (string) ($r->nombre_dimension ?? $r->codigo_dimension ?? 'Dimensión'),
+                            'puntaje' => number_format($pts, 1),
+                            'nivel' => $pts >= 80 ? 'Fortaleza destacada' : ($pts >= 60 ? 'En consolidación' : 'En exploración'),
                         ];
                     })
                     ->all(),

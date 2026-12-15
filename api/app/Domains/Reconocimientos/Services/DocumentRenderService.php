@@ -141,8 +141,11 @@ final class DocumentRenderService
 HTML;
             }
 
+            $pageConfig = is_array($schema['page_config'] ?? null) ? $schema['page_config'] : [];
+            $pageLayersHtml = $this->construirCapasPaginaHtml($pageConfig);
+
             $breakStyle = $pageNum < $maxPage ? 'page-break-after:always;break-after:page;' : '';
-            $sheetsHtml .= "<div class=\"doc-sheet\" style=\"{$breakStyle}\">{$marcoHtml}{$selloSandbox}{$bloquesHtml}</div>";
+            $sheetsHtml .= "<div class=\"doc-sheet\" style=\"{$breakStyle}\">{$pageLayersHtml}{$marcoHtml}{$selloSandbox}{$bloquesHtml}</div>";
         }
 
         return <<<HTML
@@ -190,9 +193,9 @@ HTML;
         $idPlantilla = e((string) ($plantilla['id_plantilla'] ?? 'PLT-ITNN'));
         $ownerHash = strtolower(trim($drmOwnerPasswordHash));
 
-        // Extraer únicamente el contenido interno de .doc-sheet
+        // Extraer únicamente el contenido interno de .doc-sheet (con o sin atributo style)
         $bodySheet = $docHtml;
-        if (preg_match('/<div class="doc-sheet">([\s\S]*?)<\/div>\s*<\/body>/i', $docHtml, $m) === 1) {
+        if (preg_match('/<div class="doc-sheet"[^>]*>([\s\S]*?)<\/div>\s*<\/body>/i', $docHtml, $m) === 1) {
             $bodySheet = $m[1];
         }
 
@@ -529,8 +532,15 @@ HTML;
         }
 
         if ($type === 'image' || $type === 'logo') {
-            $src = trim((string) ($el['src'] ?? ''));
-            $fit = in_array((string) ($el['fit'] ?? 'contain'), ['cover', 'contain'], true) ? (string) $el['fit'] : 'contain';
+            $src = '';
+            if ($type === 'logo' && ! empty($el['logoCode'])) {
+                $src = $this->resolverLogoActivoPorCodigo((string) $el['logoCode']);
+            }
+            if ($src === '') {
+                $src = trim((string) ($el['src'] ?? ''));
+            }
+            $fitRaw = (string) ($el['fit'] ?? 'contain');
+            $fit = in_array($fitRaw, ['cover', 'contain'], true) ? $fitRaw : 'contain';
             if ($src !== '' && (str_starts_with($src, 'data:image/') || str_starts_with($src, '/') || str_starts_with($src, 'http://') || str_starts_with($src, 'https://'))) {
                 $srcSafe = e($src);
                 return "<div style=\"{$posStyle}height:{$h}mm;overflow:hidden;\"><img src=\"{$srcSafe}\" alt=\"Recurso visual\" style=\"width:100%;height:100%;object-fit:{$fit};\" /></div>";
@@ -914,5 +924,78 @@ HTML;
     private function escaparTitulo(array $plantilla): string
     {
         return e((string) ($plantilla['titulo'] ?? 'Reconocimiento Oficial ITNN'));
+    }
+
+    /**
+     * Resuelve la ruta pública de un logo institucional activo a partir de su código (SPEC-012).
+     */
+    private function resolverLogoActivoPorCodigo(string $logoCode): string
+    {
+        static $cache = [];
+        $code = strtoupper(trim($logoCode));
+        if ($code === '') {
+            return '';
+        }
+        if (array_key_exists($code, $cache)) {
+            return $cache[$code];
+        }
+
+        try {
+            $ruta = \Illuminate\Support\Facades\DB::table('vw_institucional_recursos_graficos')
+                ->where('codigo_tipo_recurso', $code)
+                ->where('es_activo', 1)
+                ->orderByDesc('version')
+                ->value('ruta_archivo');
+
+            if (is_string($ruta) && trim($ruta) !== '') {
+                $limpia = ltrim(trim($ruta), '/');
+                return $cache[$code] = str_starts_with($limpia, 'http://') || str_starts_with($limpia, 'https://')
+                    ? $limpia
+                    : '/' . $limpia;
+            }
+        } catch (\Throwable) {
+            // Fallback seguro si no existe recurso activo
+        }
+
+        return $cache[$code] = '';
+    }
+
+    /**
+     * Renderiza capas globales de hoja (`page_config`: fondo, encabezado, pie de página y marca de agua · SPEC-016).
+     *
+     * @param array<string, mixed> $cfg
+     */
+    private function construirCapasPaginaHtml(array $cfg): string
+    {
+        $html = '';
+
+        $bgImg = trim((string) ($cfg['background_image'] ?? ''));
+        if ($bgImg !== '' && (str_starts_with($bgImg, 'data:image/') || str_starts_with($bgImg, '/') || str_starts_with($bgImg, 'http://') || str_starts_with($bgImg, 'https://'))) {
+            $bgFit = in_array((string) ($cfg['background_fit'] ?? 'cover'), ['cover', 'contain'], true) ? (string) $cfg['background_fit'] : 'cover';
+            $bgOp = max(0.05, min(1.0, (float) ($cfg['background_opacity'] ?? 1.0)));
+            $html .= '<img src="' . e($bgImg) . '" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:' . $bgFit . ';opacity:' . $bgOp . ';z-index:0;pointer-events:none;" />';
+        }
+
+        $hdrH = max(0.0, min(80.0, (float) ($cfg['header_height_mm'] ?? 0)));
+        if ($hdrH > 0) {
+            $hdrBg = $this->sanitizarHex((string) ($cfg['header_bg'] ?? '#11244D'), '#11244D');
+            $html .= "<div style=\"position:absolute;left:0;right:0;top:0;height:{$hdrH}mm;background:{$hdrBg};z-index:1;pointer-events:none;\"></div>";
+        }
+
+        $ftrH = max(0.0, min(60.0, (float) ($cfg['footer_height_mm'] ?? 0)));
+        if ($ftrH > 0) {
+            $ftrBg = $this->sanitizarHex((string) ($cfg['footer_bg'] ?? '#11244D'), '#11244D');
+            $html .= "<div style=\"position:absolute;left:0;right:0;bottom:0;height:{$ftrH}mm;background:{$ftrBg};z-index:1;pointer-events:none;\"></div>";
+        }
+
+        $wmText = trim((string) ($cfg['watermark_text'] ?? ''));
+        if ($wmText !== '') {
+            $wmOp = max(0.02, min(0.4, (float) ($cfg['watermark_opacity'] ?? 0.08)));
+            $html .= '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;overflow:hidden;">'
+                . '<span style="font-size:38pt;font-weight:900;letter-spacing:4px;color:#11244D;opacity:' . $wmOp . ';transform:rotate(-28deg);text-transform:uppercase;white-space:nowrap;">' . e($wmText) . '</span>'
+                . '</div>';
+        }
+
+        return $html;
     }
 }
