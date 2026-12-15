@@ -445,141 +445,102 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <!-- Sitio Web (Obligatorio) -->
-                <div class="space-y-1.5">
-                    <label for="sitio_web" class="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                        Sitio Web Institucional <span class="text-red-500 font-black">*</span>
-                    </label>
-                    <input 
-                        type="url" 
-                        name="sitio_web" 
-                        id="sitio_web" 
-                        required
-                        value="{{ old('sitio_web', $perfil?->sitio_web ?? 'https://nortenayarit.tecnm.mx') }}"
-                        placeholder="https://nortenayarit.tecnm.mx"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-100 text-xs font-mono focus:ring-2 focus:ring-teal-500 outline-none transition"
-                    />
-                    <p class="text-[11px] text-red-500 hidden error-msg"></p>
+            {{-- Campos planos ocultos y auto-sincronizados desde el Directorio Unificado (cero duplicidad visual, compatibilidad 100 % con sp_guardar_perfil_institucional) --}}
+            <input type="hidden" name="sitio_web" id="sitio_web" value="{{ old('sitio_web', $perfil?->sitio_web ?? 'https://nortenayarit.tecnm.mx') }}">
+            <input type="hidden" name="correo_institucional" id="correo_institucional" value="{{ old('correo_institucional', $perfil?->correo_institucional ?? 'contacto@nortenayarit.tecnm.mx') }}">
+            <input type="hidden" name="correo_soporte" id="correo_soporte" value="{{ old('correo_soporte', $perfil?->correo_soporte ?? '') }}">
+            <input type="hidden" name="telefono_principal" id="telefono_principal" value="{{ old('telefono_principal', $perfil?->telefono_principal ?? '3192330440') }}">
+            <input type="hidden" name="extension_telefonica" id="extension_telefonica" value="{{ old('extension_telefonica', $perfil?->extension_telefonica ?? '') }}">
+            <input type="hidden" name="telefono_secundario" id="telefono_secundario" value="{{ old('telefono_secundario', $perfil?->telefono_secundario ?? '') }}">
+            <input type="hidden" name="telefono_soporte" id="telefono_soporte" value="{{ old('telefono_soporte', $perfil?->telefono_soporte ?? '') }}">
+            <input type="hidden" name="red_facebook" id="red_facebook" value="{{ old('red_facebook', $perfil?->red_facebook ?? '') }}">
+            <input type="hidden" name="red_twitter_x" id="red_twitter_x" value="{{ old('red_twitter_x', $perfil?->red_twitter_x ?? '') }}">
+            <input type="hidden" name="red_instagram" id="red_instagram" value="{{ old('red_instagram', $perfil?->red_instagram ?? '') }}">
+            <input type="hidden" name="red_youtube" id="red_youtube" value="{{ old('red_youtube', $perfil?->red_youtube ?? '') }}">
+            <input type="hidden" name="red_tiktok" id="red_tiktok" value="{{ old('red_tiktok', $perfil?->red_tiktok ?? '') }}">
+
+            <!-- SPEC-018 / SPEC-021: DIRECTORIO UNIFICADO DE MEDIOS DE CONTACTO Y REDES SOCIALES (Cero duplicidad + Heroicons en campos y acciones) -->
+            <div class="space-y-4" id="panelEntidadesContactoBD">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-black uppercase tracking-wider text-teal-700 dark:text-[#ffcd65]">Entidad Unificada · Validación Dinámica por Tipo</span>
+                        <h3 class="text-sm font-black text-slate-800 dark:text-slate-100">Directorio Unificado de Medios de Contacto y Redes Sociales</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="contadorMediosContacto" class="ri-badge ri-badge-primary text-[11px] font-bold">0 canal(es) activos</span>
+                        <x-ui.action-icon icon="arrow-path" label="Sincronizar directorio de medios de contacto" data-perfil-accion="sincronizar-entidades" />
+                    </div>
                 </div>
 
-                <!-- Correo Electrónico Institucional (Obligatorio) -->
-                <div class="space-y-1.5">
-                    <label for="correo_institucional" class="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                        Correo Institucional <span class="text-red-500 font-black">*</span>
-                    </label>
-                    <input 
-                        type="email" 
-                        name="correo_institucional" 
-                        id="correo_institucional" 
-                        required
-                        value="{{ old('correo_institucional', $perfil?->correo_institucional ?? 'contacto@nortenayarit.tecnm.mx') }}"
-                        placeholder="contacto@nortenayarit.tecnm.mx"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-100 text-xs font-mono focus:ring-2 focus:ring-teal-500 outline-none transition"
-                    />
-                    <p class="text-[11px] text-red-500 hidden error-msg"></p>
-                </div>
-
-                <!-- Correo Soporte Técnico Plataforma -->
-                <div class="space-y-1.5">
-                    <label for="correo_soporte" class="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                        Correo Soporte Técnico Plataforma
-                    </label>
-                    <input 
-                        type="email" 
-                        name="correo_soporte" 
-                        id="correo_soporte" 
-                        value="{{ old('correo_soporte', $perfil?->correo_soporte ?? '') }}"
-                        placeholder="soporte.retoiguana@nortenayarit.tecnm.mx"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-100 text-xs font-mono focus:ring-2 focus:ring-teal-500 outline-none transition"
-                    />
-                </div>
-
-                {{-- Campos planos preservados de forma transparente para compatibilidad con sp_guardar_perfil_institucional --}}
-                <input type="hidden" name="telefono_principal" id="telefono_principal" value="{{ old('telefono_principal', $perfil?->telefono_principal ?? '3192330440') }}">
-                <input type="hidden" name="extension_telefonica" id="extension_telefonica" value="{{ old('extension_telefonica', $perfil?->extension_telefonica ?? '') }}">
-                <input type="hidden" name="telefono_secundario" id="telefono_secundario" value="{{ old('telefono_secundario', $perfil?->telefono_secundario ?? '') }}">
-                <input type="hidden" name="telefono_soporte" id="telefono_soporte" value="{{ old('telefono_soporte', $perfil?->telefono_soporte ?? '') }}">
-                <input type="hidden" name="red_facebook" id="red_facebook" value="{{ old('red_facebook', $perfil?->red_facebook ?? '') }}">
-                <input type="hidden" name="red_twitter_x" id="red_twitter_x" value="{{ old('red_twitter_x', $perfil?->red_twitter_x ?? '') }}">
-                <input type="hidden" name="red_instagram" id="red_instagram" value="{{ old('red_instagram', $perfil?->red_instagram ?? '') }}">
-                <input type="hidden" name="red_youtube" id="red_youtube" value="{{ old('red_youtube', $perfil?->red_youtube ?? '') }}">
-                <input type="hidden" name="red_tiktok" id="red_tiktok" value="{{ old('red_tiktok', $perfil?->red_tiktok ?? '') }}">
-
-                <!-- SPEC-018 (#2): DIRECTORIO UNIFICADO DE MEDIOS DE CONTACTO Y REDES SOCIALES (plantel_itnn -> plantel_medios_contacto <- cat_tipos_contacto) -->
-                <div class="md:col-span-2 lg:col-span-3 pt-4 border-t border-slate-200 dark:border-slate-700/80 space-y-4" id="panelEntidadesContactoBD">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <span class="text-[10px] font-black uppercase tracking-wider text-teal-700 dark:text-[#ffcd65]">Entidad Unificada · Validación Dinámica por Tipo</span>
-                            <h3 class="text-sm font-black text-slate-800 dark:text-slate-100">Directorio Unificado de Medios de Contacto y Redes Sociales</h3>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Página web, correo electrónico, teléfono, WhatsApp y redes oficiales en una sola tabla con validación automática.</p>
+                @if(!$soloLectura)
+                <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/50 space-y-3" id="formMedioContactoUnificado">
+                    <input type="hidden" id="editMedioContactoId" value="">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                        <div class="md:col-span-3 space-y-1">
+                            <label for="nuevoMedioContactoTipo" class="ri-label block text-[11px] font-bold">Tipo de Contacto <span class="text-red-500">*</span></label>
+                            <div class="ri-input-icon-wrap">
+                                <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="globe-alt" class="w-4 h-4" /></span>
+                                <select id="nuevoMedioContactoTipo" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span id="contadorMediosContacto" class="text-[11px] font-bold text-slate-500 dark:text-slate-400">0 canal(es) activos</span>
-                            <button type="button" data-perfil-accion="sincronizar-entidades" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
-                                <i class="fas fa-sync-alt mr-1"></i> Sincronizar
+                        <div class="md:col-span-4 space-y-1">
+                            <label for="nuevoMedioContactoValor" class="ri-label block text-[11px] font-bold">Valor / URL / Teléfono / Correo <span class="text-red-500">*</span></label>
+                            <div class="ri-input-icon-wrap">
+                                <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="link" class="w-4 h-4" /></span>
+                                <input type="text" id="nuevoMedioContactoValor" maxlength="255" placeholder="https://nortenayarit.tecnm.mx" class="ri-input ri-input-with-icon w-full text-xs font-mono">
+                            </div>
+                        </div>
+                        <div class="md:col-span-3 space-y-1">
+                            <label for="nuevoMedioContactoEtiqueta" class="ri-label block text-[11px] font-bold">Etiqueta / Área</label>
+                            <div class="ri-input-icon-wrap">
+                                <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="tag" class="w-4 h-4" /></span>
+                                <input type="text" id="nuevoMedioContactoEtiqueta" maxlength="120" placeholder="Ej. Conmutador / Oficial" class="ri-input ri-input-with-icon w-full text-xs">
+                            </div>
+                        </div>
+                        <div class="md:col-span-1 space-y-1 hidden" id="wrapMedioContactoExt">
+                            <label for="nuevoMedioContactoExt" class="ri-label block text-[11px] font-bold">Ext.</label>
+                            <div class="ri-input-icon-wrap">
+                                <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="hashtag" class="w-3.5 h-3.5" /></span>
+                                <input type="text" id="nuevoMedioContactoExt" maxlength="15" placeholder="1001" class="ri-input ri-input-with-icon w-full text-xs font-mono">
+                            </div>
+                        </div>
+                        <div class="md:col-span-1 flex items-center justify-end gap-1.5">
+                            <button type="button" data-perfil-accion="guardar-medio-contacto" id="btnGuardarMedioContacto" title="Guardar medio de contacto" aria-label="Guardar medio de contacto" class="ri-btn ri-btn-primary inline-flex items-center justify-center w-9 h-9 p-0 rounded-xl cursor-pointer">
+                                <x-ui.heroicon name="plus" class="w-4 h-4" />
+                            </button>
+                            <button type="button" data-perfil-accion="cancelar-medio-contacto" id="btnCancelarMedioContacto" title="Cancelar edición" aria-label="Cancelar edición" class="hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
+                                <x-ui.heroicon name="x-mark" class="w-4 h-4" />
                             </button>
                         </div>
                     </div>
-
-                    @if(!$soloLectura)
-                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/50 space-y-3" id="formMedioContactoUnificado">
-                        <input type="hidden" id="editMedioContactoId" value="">
-                        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
-                            <div class="md:col-span-3 space-y-1">
-                                <label for="nuevoMedioContactoTipo" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">Tipo de Contacto <span class="text-red-500">*</span></label>
-                                <select id="nuevoMedioContactoTipo" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-bold"></select>
-                            </div>
-                            <div class="md:col-span-4 space-y-1">
-                                <label for="nuevoMedioContactoValor" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">Valor / URL / Teléfono / Correo <span class="text-red-500">*</span></label>
-                                <input type="text" id="nuevoMedioContactoValor" maxlength="255" placeholder="https://nortenayarit.tecnm.mx" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-mono">
-                            </div>
-                            <div class="md:col-span-2 space-y-1">
-                                <label for="nuevoMedioContactoEtiqueta" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">Etiqueta / Área</label>
-                                <input type="text" id="nuevoMedioContactoEtiqueta" maxlength="120" placeholder="Ej. Conmutador / Oficial" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs">
-                            </div>
-                            <div class="md:col-span-1 space-y-1 hidden" id="wrapMedioContactoExt">
-                                <label for="nuevoMedioContactoExt" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">Ext.</label>
-                                <input type="text" id="nuevoMedioContactoExt" maxlength="15" placeholder="1001" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-mono">
-                            </div>
-                            <div class="md:col-span-2 flex items-center gap-2">
-                                <button type="button" data-perfil-accion="guardar-medio-contacto" id="btnGuardarMedioContacto" class="flex-1 px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer">
-                                    + Guardar
-                                </button>
-                                <button type="button" data-perfil-accion="cancelar-medio-contacto" id="btnCancelarMedioContacto" class="hidden px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-bold cursor-pointer">
-                                    ✕
-                                </button>
-                            </div>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                            <p id="hintValidacionMedioContacto" class="text-slate-500 dark:text-slate-400">Selecciona el tipo de contacto para aplicar la validación correspondiente.</p>
-                            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                                <input type="checkbox" id="nuevoMedioContactoPrincipal" class="rounded border-slate-300 text-teal-600">
-                                <span>Marcar como principal de este tipo</span>
-                            </label>
-                        </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <p id="hintValidacionMedioContacto" class="text-slate-500 dark:text-slate-400">Selecciona el tipo de contacto para aplicar la validación correspondiente.</p>
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                            <input type="checkbox" id="nuevoMedioContactoPrincipal" class="rounded border-slate-300 text-teal-600">
+                            <span>Marcar como principal</span>
+                        </label>
                     </div>
-                    @endif
+                </div>
+                @endif
 
-                    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900/40">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse" id="tablaMediosContactoBD">
-                                <thead>
-                                    <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                        <th class="py-2.5 px-3">Tipo de Contacto</th>
-                                        <th class="py-2.5 px-3">Canal / Valor</th>
-                                        <th class="py-2.5 px-3">Etiqueta / Ext.</th>
-                                        <th class="py-2.5 px-3 text-center">Prioridad</th>
-                                        <th class="py-2.5 px-3 text-right">Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tbodyMediosContactoBD" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                                    <tr>
-                                        <td colspan="5" class="py-6 text-center text-slate-400 italic">Cargando directorio unificado de medios de contacto...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900/40">
+                    <div class="overflow-x-auto">
+                        <table class="ri-table w-full text-left border-collapse" id="tablaMediosContactoBD">
+                            <thead>
+                                <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                    <th class="py-2.5 px-3">Tipo de Contacto</th>
+                                    <th class="py-2.5 px-3">Canal / Valor</th>
+                                    <th class="py-2.5 px-3">Etiqueta / Ext.</th>
+                                    <th class="py-2.5 px-3 text-center">Prioridad</th>
+                                    <th class="py-2.5 px-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyMediosContactoBD" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-slate-400 italic">Cargando directorio unificado de medios de contacto...</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

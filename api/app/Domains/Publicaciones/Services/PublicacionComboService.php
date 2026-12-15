@@ -21,6 +21,26 @@ final class PublicacionComboService
     ) {}
 
     /**
+     * SPEC-021: Resuelve la imagen de portada por defecto del evento (Logo Reto Iguana definido en Perfil Institucional).
+     */
+    public function resolverPortadaPorDefectoEvento(): string
+    {
+        try {
+            $ruta = DB::table('vw_institucional_recursos_graficos')
+                ->where('codigo_tipo_recurso', 'LOGO_RETO_IGUANA')
+                ->where('es_activo', 1)
+                ->value('ruta_archivo');
+            if (is_string($ruta) && trim($ruta) !== '') {
+                return '/' . ltrim(trim($ruta), '/');
+            }
+        } catch (\Throwable) {
+            // Respaldo estándar
+        }
+
+        return '/images/logos/logo-reto-iguana.png';
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function obtenerCatalogosYCombos(): array
@@ -154,6 +174,19 @@ final class PublicacionComboService
         $this->validator->validarCoherenciaAudiencia($audiencia, $mostrarLanding, $enviarCorreo);
 
         $contenidoSanitizado = $this->validator->validarYSanitizarContenido($datos['content_schema_json'] ?? ['bloques' => []]);
+        $tituloLimpio = trim((string) $datos['titulo']);
+
+        // SPEC-021: Slug automático desde título + portada por defecto = Logo Reto Iguana del Perfil Institucional
+        if (empty($contenidoSanitizado['meta']['slug'])) {
+            $contenidoSanitizado['meta']['slug'] = Str::slug($tituloLimpio) ?: ('publicacion-' . strtolower(Str::random(6)));
+        }
+        if (empty($contenidoSanitizado['meta']['portada_url'])) {
+            $contenidoSanitizado['meta']['portada_url'] = $this->resolverPortadaPorDefectoEvento();
+        }
+        if (empty($contenidoSanitizado['meta']['marco_oficial_url'])) {
+            $contenidoSanitizado['meta']['marco_oficial_url'] = '/images/marcos/marco_oficial_publicacion.svg';
+        }
+
         $tipoCod = strtoupper(trim((string) $datos['tipo_publicacion_cod']));
 
         $comboId = trim((string) ($datos['combo_id'] ?? ''));

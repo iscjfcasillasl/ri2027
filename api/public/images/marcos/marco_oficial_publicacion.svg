@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="riTopBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1B396A"/>
+      <stop offset="65%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#FFCD65"/>
+    </linearGradient>
+    <linearGradient id="riBotBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0F2942" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#1B396A" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <!-- Borde perimetral institucional -->
+  <rect x="8" y="8" width="1184" height="659" rx="14" fill="none" stroke="#1B396A" stroke-width="10"/>
+  <rect x="18" y="18" width="1164" height="639" rx="10" fill="none" stroke="#FFCD65" stroke-width="2.5" stroke-opacity="0.85"/>
+  <!-- Franja superior acento -->
+  <rect x="13" y="13" width="1174" height="14" rx="4" fill="url(#riTopBar)"/>
+  <!-- Pleca inferior oficial -->
+  <rect x="13" y="616" width="1174" height="46" rx="4" fill="url(#riBotBar)"/>
+  <text x="36" y="644" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">TECNM · INSTITUTO TECNOLÓGICO DEL NORTE DE NAYARIT</text>
+  <text x="1164" y="644" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" fill="#FFCD65" letter-spacing="1">RETO IGUANA OFICIAL</text>
+</svg>

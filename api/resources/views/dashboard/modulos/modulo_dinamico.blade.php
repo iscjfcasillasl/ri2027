@@ -89,6 +89,8 @@
         @else
             @include('dashboard.modulos.seccion_tipos_usuario')
         @endif
+    @elseif($modulo === 'reportes')
+        @include('dashboard.modulos.seccion_reportes_ejecutivos')
     @elseif(in_array($modulo, ['resultados', 'resultados-fase1', 'rankings', 'finalistas'], true))
         @include('dashboard.modulos.seccion_resultados')
     @elseif(in_array($modulo, ['psicometrico-vocacional', 'mi-iq-vocacional', 'iq-vocacional-alumnos'], true))

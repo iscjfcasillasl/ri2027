@@ -35,8 +35,8 @@
                     Administrar Plantillas
                 </a>
             @endif
-            <button type="button" class="ri-btn ri-btn-outline text-xs px-3 py-2 font-bold cursor-pointer" data-pub-action="refresh">
-                Actualizar
+            <button type="button" title="Actualizar lista" aria-label="Actualizar lista" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer" data-pub-action="refresh">
+                <x-ui.heroicon name="arrow-path" class="w-4 h-4" />
             </button>
         </div>
     </div>
@@ -109,15 +109,24 @@
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                             <div>
                                 <label for="pubCombo" class="ri-label font-bold block mb-1">1. Plantilla Oficial *</label>
-                                <select id="pubCombo" class="ri-select w-full text-xs font-bold"></select>
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="swatch" class="w-4 h-4" /></span>
+                                    <select id="pubCombo" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
+                                </div>
                             </div>
                             <div>
                                 <label for="pubTipo" class="ri-label font-bold block mb-1">2. Tipo de Aviso *</label>
-                                <select id="pubTipo" class="ri-select w-full text-xs font-bold"></select>
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="megaphone" class="w-4 h-4" /></span>
+                                    <select id="pubTipo" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
+                                </div>
                             </div>
                             <div>
                                 <label for="pubAudiencia" class="ri-label font-bold block mb-1">3. ¿Quién lo verá? *</label>
-                                <select id="pubAudiencia" class="ri-select w-full text-xs font-bold"></select>
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="users" class="w-4 h-4" /></span>
+                                    <select id="pubAudiencia" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
+                                </div>
                             </div>
                         </div>
 
@@ -136,15 +145,32 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                             <div class="md:col-span-2">
                                 <label for="pubTitulo" class="ri-label font-bold block mb-1">Título del Aviso o Mensaje *</label>
-                                <input type="text" id="pubTitulo" class="ri-input w-full text-xs font-bold" maxlength="220" placeholder="Ej. Inicio de evaluaciones — Reto Iguana 2027">
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="document-text" class="w-4 h-4" /></span>
+                                    <input type="text" id="pubTitulo" class="ri-input ri-input-with-icon w-full text-xs font-bold" maxlength="220" placeholder="Ej. Inicio de evaluaciones — Reto Iguana 2027">
+                                </div>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="pubSlug" class="ri-label font-bold block mb-1">Enlace Amigable (Slug Web)</label>
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="link" class="w-4 h-4" /></span>
+                                    <input type="text" id="pubSlug" class="ri-input ri-input-with-icon w-full text-xs font-mono" maxlength="140" placeholder="inicio-de-evaluaciones-reto-iguana-2027">
+                                </div>
+                                <p class="text-[10.5px] text-slate-500 mt-0.5">Se genera automáticamente desde el título · URL pública: <span id="pubSlugPreview" class="font-mono text-teal-700 dark:text-[#ffcd65]">/noticias/...</span></p>
                             </div>
                             <div>
                                 <label for="pubSubtitulo" class="ri-label font-bold block mb-1">Subtítulo (Opcional)</label>
-                                <input type="text" id="pubSubtitulo" class="ri-input w-full text-xs" maxlength="260" placeholder="Ej. Dirigido a estudiantes y docentes asesores">
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="tag" class="w-4 h-4" /></span>
+                                    <input type="text" id="pubSubtitulo" class="ri-input ri-input-with-icon w-full text-xs" maxlength="260" placeholder="Ej. Dirigido a estudiantes y docentes asesores">
+                                </div>
                             </div>
                             <div>
                                 <label for="pubConvocatoria" class="ri-label font-bold block mb-1">Convocatoria</label>
-                                <select id="pubConvocatoria" class="ri-select w-full text-xs"></select>
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="calendar" class="w-4 h-4" /></span>
+                                    <select id="pubConvocatoria" class="ri-select ri-input-with-icon w-full text-xs"></select>
+                                </div>
                             </div>
                             <div class="md:col-span-2">
                                 <label for="pubResumen" class="ri-label font-bold block mb-1">Resumen Corto para Tarjeta</label>
@@ -158,10 +184,10 @@
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-black cursor-pointer" data-pub-insert="**texto en negrita**">B</button>
                                     <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 italic cursor-pointer" data-pub-insert="*texto en cursiva*">I</button>
-                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="{{nombre}}">&#123;&#123;nombre&#125;&#125;</button>
-                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="{{plantel}}">&#123;&#123;plantel&#125;&#125;</button>
-                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="{{fase}}">&#123;&#123;fase&#125;&#125;</button>
-                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="{{lugar}}">&#123;&#123;lugar&#125;&#125;</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="@{{nombre}}">@{{nombre}}</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="@{{plantel}}">@{{plantel}}</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="@{{fase}}">@{{fase}}</button>
+                                    <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-mono cursor-pointer" data-pub-insert="@{{lugar}}">@{{lugar}}</button>
                                     <button type="button" class="ri-btn ri-btn-outline text-[11px] px-2.5 py-1 font-bold cursor-pointer" data-pub-action="toggle-vinetas">
                                         + Lista
                                     </button>
@@ -200,11 +226,57 @@
                             </div>
                         </div>
 
-                        {{-- Imagen Opcional --}}
+                        {{-- Portada Oficial con Marco Automático + Fallback Logo Reto Iguana (SPEC-021) --}}
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 space-y-3 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span class="font-black text-slate-800 dark:text-slate-100 block">Imagen de Portada con Marco Oficial</span>
+                                    <span class="text-[10.5px] text-slate-500">Si no subes una portada, se usará automáticamente el Logo Reto Iguana del Perfil Institucional.</span>
+                                </div>
+                                <label class="inline-flex items-center gap-1.5 font-bold cursor-pointer">
+                                    <input type="checkbox" id="pubAplicarMarcoOficial" checked class="rounded text-teal-700">
+                                    <span>Aplicar marco oficial</span>
+                                </label>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                                <div class="sm:col-span-5 relative aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center">
+                                    <img id="pubPortadaPreview" src="{{ $bootstrap['portada_default_url'] ?? '/images/logos/logo-reto-iguana.png' }}" alt="Portada de publicación" class="w-full h-full object-contain">
+                                    <img id="pubPortadaMarcoOverlay" src="{{ $bootstrap['marco_oficial_url'] ?? '/images/marcos/marco_oficial_publicacion.svg' }}" alt="Marco oficial" class="absolute inset-0 w-full h-full object-fill pointer-events-none">
+                                </div>
+                                <div class="sm:col-span-7 space-y-2">
+                                    <input type="hidden" id="pubPortadaUrl" value="">
+                                    <input type="file" id="pubPortadaFile" accept="image/png,image/jpeg,image/webp" class="ri-input w-full text-xs py-1.5">
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" data-pub-action="reset-portada-default" class="ri-btn ri-btn-outline text-[11px] px-2.5 py-1 font-bold cursor-pointer">
+                                            Usar Logo Reto Iguana por defecto
+                                        </button>
+                                        <span id="pubPortadaEstadoBadge" class="ri-badge ri-badge-muted text-[10px]">Por defecto (Logo Reto Iguana)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Imágenes Libres en el Cuerpo de la Publicación (SPEC-021) --}}
                         <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
                             <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-black text-slate-800 dark:text-slate-100">Imágenes en el Cuerpo (Acomodo Libre + Marco Oficial)</span>
+                                <span id="pubMediaUploadBadge" class="ri-badge ri-badge-muted text-[10px]">0 imagen(es) en cuerpo</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="file" id="pubGaleriaFile" accept="image/png,image/jpeg,image/webp" class="ri-input flex-1 text-xs py-1.5">
+                                <button type="button" data-pub-action="agregar-imagen-cuerpo" title="Subir y agregar imagen al cuerpo" aria-label="Subir y agregar imagen al cuerpo" class="ri-btn ri-btn-primary text-xs px-3 py-2 font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                                    <x-ui.heroicon name="photo" class="w-4 h-4" />
+                                    <span>+ Imagen</span>
+                                </button>
+                            </div>
+                            <div id="pubGaleriaLista" class="space-y-2"></div>
+                        </div>
+
+                        {{-- Imagen Opcional (compatibilidad) --}}
+                        <div class="hidden p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="font-bold text-slate-800 dark:text-slate-100">Imagen de Apoyo (Opcional)</span>
-                                <span id="pubMediaUploadBadge" class="ri-badge ri-badge-muted text-[10px]">Sin imagen adjunta</span>
+                                <span id="pubMediaUploadBadgeLegacy" class="ri-badge ri-badge-muted text-[10px]">Sin imagen adjunta</span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
                                 <div class="sm:col-span-2">
@@ -364,23 +436,38 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                             <div class="md:col-span-2">
                                 <label for="pubDirectaEvento" class="ri-label font-bold block mb-1">Evento Transaccional *</label>
-                                <select id="pubDirectaEvento" class="ri-select w-full text-xs font-bold"></select>
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="bell-alert" class="w-4 h-4" /></span>
+                                    <select id="pubDirectaEvento" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
+                                </div>
                             </div>
                             <div>
                                 <label for="pubDirectaCorreo" class="ri-label font-bold block mb-1">Correo Directo (Opcional si indicas CURP o Plantel)</label>
-                                <input type="email" id="pubDirectaCorreo" class="ri-input w-full text-xs font-mono" placeholder="alumno@plantel.edu.mx">
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="envelope" class="w-4 h-4" /></span>
+                                    <input type="email" id="pubDirectaCorreo" class="ri-input ri-input-with-icon w-full text-xs font-mono" placeholder="alumno@plantel.edu.mx">
+                                </div>
                             </div>
                             <div>
                                 <label for="pubDirectaCurp" class="ri-label font-bold block mb-1">CURP del Alumno / Usuario (Por defecto)</label>
-                                <input type="text" id="pubDirectaCurp" maxlength="18" class="ri-input w-full text-xs font-mono uppercase" placeholder="18 caracteres">
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="identification" class="w-4 h-4" /></span>
+                                    <input type="text" id="pubDirectaCurp" maxlength="18" class="ri-input ri-input-with-icon w-full text-xs font-mono uppercase" placeholder="18 caracteres">
+                                </div>
                             </div>
                             <div class="md:col-span-2">
                                 <label for="pubDirectaPlantel" class="ri-label font-bold block mb-1">Plantel EMS (Por defecto al correo institucional del plantel)</label>
-                                <select id="pubDirectaPlantel" class="ri-select w-full text-xs"></select>
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="building-library" class="w-4 h-4" /></span>
+                                    <select id="pubDirectaPlantel" class="ri-select ri-input-with-icon w-full text-xs"></select>
+                                </div>
                             </div>
                             <div class="md:col-span-2">
                                 <label for="pubDirectaAsunto" class="ri-label font-bold block mb-1">Asunto del Correo *</label>
-                                <input type="text" id="pubDirectaAsunto" maxlength="220" class="ri-input w-full text-xs font-bold">
+                                <div class="ri-input-icon-wrap">
+                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="document-text" class="w-4 h-4" /></span>
+                                    <input type="text" id="pubDirectaAsunto" maxlength="220" class="ri-input ri-input-with-icon w-full text-xs font-bold">
+                                </div>
                             </div>
                             <div class="md:col-span-2">
                                 <label for="pubDirectaCuerpo" class="ri-label font-bold block mb-1">Mensaje Directo *</label>

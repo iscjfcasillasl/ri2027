@@ -9,6 +9,8 @@ let csrfToken = '';
 let objetivosSeleccionados = [];
 let publicacionActivaId = null;
 let mediaAssetActiva = null;
+let imagenesCuerpo = [];
+let slugEditadoManualmente = false;
 let globalPubEventsBound = false;
 
 function qs(id) {
@@ -196,6 +198,8 @@ function buildBloquesContenido() {
             id: 'b4',
             tipo: 'IMAGEN_MARCO',
             asset_ulid: mediaAssetActiva.id,
+            url: mediaAssetActiva.url_web || '',
+            aplicar_marco: Boolean(qs('pubAplicarMarcoOficial')?.checked ?? true),
             alineacion: 'center',
             escala_pct: Number(qs('pubImgEscala')?.value || 75),
             alt: (qs('pubImgLeyenda')?.value || qs('pubTitulo')?.value || 'Imagen oficial ITNN').trim(),
@@ -203,11 +207,48 @@ function buildBloquesContenido() {
         });
     }
 
+    imagenesCuerpo.forEach((imgItem, idx) => {
+        if (!imgItem?.url) return;
+        bloques.push({
+            id: `img_${idx + 1}`,
+            tipo: 'IMAGEN_MARCO',
+            asset_ulid: imgItem.asset_ulid || '',
+            url: imgItem.url,
+            aplicar_marco: imgItem.aplicar_marco !== false,
+            alineacion: imgItem.alineacion || 'center',
+            escala_pct: Number(imgItem.escala_pct || 75),
+            alt: imgItem.alt || qs('pubTitulo')?.value || 'Fotografía oficial',
+            leyenda: imgItem.leyenda || '',
+        });
+    });
+
     if (ctaTexto.trim() !== '' && ctaUrl.trim() !== '') {
         bloques.push({ id: 'b5', tipo: 'BOTON_CTA', texto: ctaTexto.trim(), url: ctaUrl.trim() });
     }
 
     return bloques;
+}
+
+function slugifyTexto(txt) {
+    return String(txt || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 140);
+}
+
+function buildMetaContenido() {
+    const titulo = qs('pubTitulo')?.value || '';
+    const slugVal = (qs('pubSlug')?.value || '').trim() || slugifyTexto(titulo);
+    const portadaDefault = state.portada_default_url || '/images/logos/logo-reto-iguana.png';
+    const portadaUrl = (qs('pubPortadaUrl')?.value || '').trim() || portadaDefault;
+    return {
+        slug: slugVal,
+        portada_url: portadaUrl,
+        aplicar_marco_oficial: Boolean(qs('pubAplicarMarcoOficial')?.checked ?? true),
+        marco_oficial_url: state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg',
+    };
 }
 
 function renderBloquesEnContenedor(container, bloques) {
@@ -234,14 +275,26 @@ function renderBloquesEnContenedor(container, bloques) {
             if (b.titulo) box.appendChild(createEl('div', 'font-bold text-slate-900', b.titulo));
             if (b.texto) box.appendChild(createEl('div', 'text-slate-700', b.texto));
             container.appendChild(box);
-        } else if (b.tipo === 'IMAGEN_MARCO' && mediaAssetActiva?.url_web) {
-            const fig = createEl('figure', 'text-center space-y-1');
+        } else if (b.tipo === 'IMAGEN_MARCO' && (b.url || mediaAssetActiva?.url_web)) {
+            const alignCls = b.alineacion === 'left'
+                ? 'mr-auto text-left'
+                : (b.alineacion === 'right' ? 'ml-auto text-right' : 'mx-auto text-center');
+            const fig = createEl('figure', `space-y-1 ${alignCls}`);
+            fig.style.width = b.alineacion === 'full' ? '100%' : `${b.escala_pct || 75}%`;
+            const frame = createEl('div', 'relative rounded-lg overflow-hidden border border-slate-200 bg-white');
             const img = document.createElement('img');
-            img.src = mediaAssetActiva.url_web;
+            img.src = b.url || mediaAssetActiva.url_web;
             img.alt = b.alt || 'Imagen institucional';
-            img.style.width = `${b.escala_pct || 75}%`;
-            img.className = 'mx-auto rounded-lg border border-slate-200';
-            fig.appendChild(img);
+            img.className = 'w-full h-auto block';
+            frame.appendChild(img);
+            if (b.aplicar_marco !== false) {
+                const ov = document.createElement('img');
+                ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
+                ov.alt = 'Marco oficial';
+                ov.className = 'absolute inset-0 w-full h-full object-fill pointer-events-none';
+                frame.appendChild(ov);
+            }
+            fig.appendChild(frame);
             if (b.leyenda) fig.appendChild(createEl('figcaption', 'text-[11px] text-slate-500', b.leyenda));
             container.appendChild(fig);
         } else if (b.tipo === 'BOTON_CTA') {
@@ -358,6 +411,35 @@ function cargarPublicacionEnEditor(pub) {
     if (qs('pubCtaTexto')) qs('pubCtaTexto').value = bCta?.texto || '';
     if (qs('pubCtaUrl')) qs('pubCtaUrl').value = bCta?.url || '';
 
+    // SPEC-021: Rehidratar slug, portada oficial y galería de imágenes del cuerpo
+    const meta = schema?.meta || {};
+    const slugRest = meta.slug || slugifyTexto(pub.titulo || '');
+    slugEditadoManualmente = Boolean(meta.slug);
+    if (qs('pubSlug')) qs('pubSlug').value = slugRest;
+    if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = `/noticias/${slugRest || '...'}`;
+
+    const defPortada = state.portada_default_url || '/images/logos/logo-reto-iguana.png';
+    const portadaRest = meta.portada_url || defPortada;
+    if (qs('pubPortadaUrl')) qs('pubPortadaUrl').value = meta.portada_url || '';
+    if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = portadaRest;
+    if (qs('pubPortadaEstadoBadge')) qs('pubPortadaEstadoBadge').textContent = meta.portada_url ? 'Portada personalizada + Marco oficial' : 'Por defecto (Logo Reto Iguana)';
+    const conMarco = meta.aplicar_marco_oficial !== false;
+    if (qs('pubAplicarMarcoOficial')) qs('pubAplicarMarcoOficial').checked = conMarco;
+    qs('pubPortadaMarcoOverlay')?.classList.toggle('hidden', !conMarco);
+
+    imagenesCuerpo = bloques
+        .filter((b) => b.tipo === 'IMAGEN_MARCO' && b.url)
+        .map((b) => ({
+            asset_ulid: b.asset_ulid || '',
+            url: b.url,
+            alineacion: b.alineacion || 'center',
+            escala_pct: Number(b.escala_pct || 75),
+            aplicar_marco: b.aplicar_marco !== false,
+            alt: b.alt || 'Fotografía oficial',
+            leyenda: b.leyenda || '',
+        }));
+    renderGaleriaCuerpo();
+
     objetivosSeleccionados = Array.isArray(pub.objetivos)
         ? pub.objetivos.map((o) => ({ tipo: o.tipo_objetivo_cod, clave: o.clave_objetivo }))
         : [];
@@ -370,16 +452,44 @@ function cargarPublicacionEnEditor(pub) {
 function resetFormularioPublicacion() {
     publicacionActivaId = null;
     mediaAssetActiva = null;
+    imagenesCuerpo = [];
+    slugEditadoManualmente = false;
     objetivosSeleccionados = [];
     if (qs('pubFormModeTitle')) qs('pubFormModeTitle').textContent = 'Nueva Publicación o Mensaje Institucional';
-    ['pubTitulo', 'pubSubtitulo', 'pubResumen', 'pubParrafo', 'pubVinetasTexto', 'pubCalloutTitulo', 'pubCalloutTexto', 'pubCtaTexto', 'pubCtaUrl', 'pubImgLeyenda', 'pubCorreosManuales'].forEach((id) => {
+    ['pubTitulo', 'pubSlug', 'pubSubtitulo', 'pubResumen', 'pubParrafo', 'pubVinetasTexto', 'pubCalloutTitulo', 'pubCalloutTexto', 'pubCtaTexto', 'pubCtaUrl', 'pubImgLeyenda', 'pubCorreosManuales'].forEach((id) => {
         if (qs(id)) qs(id).value = '';
     });
-    if (qs('pubMediaUploadBadge')) qs('pubMediaUploadBadge').textContent = 'Sin imagen adjunta';
+    if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = '/noticias/...';
+    if (qs('pubAplicarMarcoOficial')) qs('pubAplicarMarcoOficial').checked = true;
+    qs('pubPortadaMarcoOverlay')?.classList.remove('hidden');
+    aplicarPortadaPorDefecto();
+    renderGaleriaCuerpo();
     qs('pubBoxVinetas')?.classList.add('hidden');
     qs('pubBoxCallout')?.classList.add('hidden');
     renderObjetivosChips();
     sincronizarReglasAudiencia();
+}
+
+function crearHeroiconAccion(nombre) {
+    const paths = {
+        'pencil-square': 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10',
+        'check-badge': 'M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z',
+        'x-circle': 'm9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+    };
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('class', 'w-4 h-4');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('d', paths[nombre] || paths['pencil-square']);
+    svg.appendChild(path);
+    return svg;
 }
 
 function renderTablaPublicaciones() {
@@ -427,28 +537,37 @@ function renderTablaPublicaciones() {
         tr.appendChild(createEl('td', 'p-3 text-center', pub.mostrar_en_landing_home ? 'Portada + Panel' : 'Segmentado / Privado'));
 
         const tdAcc = createEl('td', 'p-3 text-center');
-        const accWrap = createEl('div', 'flex items-center justify-center gap-1.5 flex-wrap');
+        const accWrap = createEl('div', 'inline-flex items-center justify-center gap-1.5');
 
         if (state.usuario?.puede_crear && estado !== 'CANCELADA') {
-            const btnEdit = createEl('button', 'pub-btn pub-btn-secondary', 'Editar');
+            const btnEdit = createEl('button', 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer');
             btnEdit.type = 'button';
+            btnEdit.title = 'Editar publicación';
+            btnEdit.setAttribute('aria-label', 'Editar publicación');
             btnEdit.dataset.pubAction = 'edit-pub';
             btnEdit.dataset.pubId = pub.id;
+            btnEdit.appendChild(crearHeroiconAccion('pencil-square'));
             accWrap.appendChild(btnEdit);
         }
         if (state.usuario?.puede_aprobar && (estado === 'BORRADOR' || estado === 'EN_REVISION')) {
-            const btnApr = createEl('button', 'pub-btn pub-btn-primary', 'Publicar');
+            const btnApr = createEl('button', 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition cursor-pointer');
             btnApr.type = 'button';
+            btnApr.title = 'Aprobar y publicar';
+            btnApr.setAttribute('aria-label', 'Aprobar y publicar');
             btnApr.dataset.pubAction = 'approve';
             btnApr.dataset.pubId = pub.id;
             btnApr.dataset.pubLanding = pub.mostrar_en_landing_home ? '1' : '0';
+            btnApr.appendChild(crearHeroiconAccion('check-badge'));
             accWrap.appendChild(btnApr);
         }
         if (state.usuario?.puede_aprobar && estado !== 'CANCELADA') {
-            const btnCan = createEl('button', 'pub-btn pub-btn-danger', 'Cancelar');
+            const btnCan = createEl('button', 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer');
             btnCan.type = 'button';
+            btnCan.title = 'Cancelar publicación';
+            btnCan.setAttribute('aria-label', 'Cancelar publicación');
             btnCan.dataset.pubAction = 'cancel';
             btnCan.dataset.pubId = pub.id;
+            btnCan.appendChild(crearHeroiconAccion('x-circle'));
             accWrap.appendChild(btnCan);
         }
         tdAcc.appendChild(accWrap);
@@ -574,7 +693,11 @@ async function guardarPublicacion(aprobarInmediatamente = false) {
         titulo: qs('pubTitulo')?.value || '',
         subtitulo: qs('pubSubtitulo')?.value || '',
         resumen_corto: qs('pubResumen')?.value || '',
-        content_schema_json: { bloques: buildBloquesContenido() },
+        content_schema_json: {
+            schema_version: '1.2',
+            meta: buildMetaContenido(),
+            bloques: buildBloquesContenido(),
+        },
         objetivos: objetivosSeleccionados.slice(),
     };
 
@@ -767,6 +890,10 @@ function bindGlobalPubEventsOnce() {
             qs('pubTitulo')?.focus();
         } else if (action === 'enviar-notificacion-directa') {
             enviarNotificacionDirecta();
+        } else if (action === 'reset-portada-default') {
+            aplicarPortadaPorDefecto();
+        } else if (action === 'agregar-imagen-cuerpo') {
+            subirYAgregarImagenCuerpo();
         }
     });
 
@@ -902,11 +1029,164 @@ function bindInstancePubEvents() {
     });
     qs('pubFiltroEstadoTabla')?.addEventListener('change', renderTablaPublicaciones);
 
-    ['pubAudiencia', 'pubTipo', 'pubCombo', 'pubMostrarLanding', 'pubEnviarCorreo', 'pubTitulo', 'pubSubtitulo', 'pubResumen', 'pubParrafo', 'pubVinetasTexto', 'pubCalloutVariante', 'pubCalloutTitulo', 'pubCalloutTexto', 'pubCtaTexto', 'pubCtaUrl', 'pubImgEscala', 'pubImgLeyenda'].forEach((id) => {
+    ['pubAudiencia', 'pubTipo', 'pubCombo', 'pubMostrarLanding', 'pubEnviarCorreo', 'pubTitulo', 'pubSlug', 'pubSubtitulo', 'pubResumen', 'pubParrafo', 'pubVinetasTexto', 'pubCalloutVariante', 'pubCalloutTitulo', 'pubCalloutTexto', 'pubCtaTexto', 'pubCtaUrl', 'pubImgEscala', 'pubImgLeyenda', 'pubAplicarMarcoOficial'].forEach((id) => {
         const el = qs(id);
         if (!el) return;
         el.addEventListener('input', actualizarVistaPrevia);
         el.addEventListener('change', sincronizarReglasAudiencia);
+    });
+
+    qs('pubTitulo')?.addEventListener('input', (ev) => {
+        if (!slugEditadoManualmente && qs('pubSlug')) {
+            const s = slugifyTexto(ev.target.value);
+            qs('pubSlug').value = s;
+            if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = `/noticias/${s || '...'}`;
+        }
+    });
+    qs('pubSlug')?.addEventListener('input', (ev) => {
+        slugEditadoManualmente = ev.target.value.trim() !== '';
+        const s = slugifyTexto(ev.target.value);
+        if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = `/noticias/${s || '...'}`;
+    });
+    qs('pubAplicarMarcoOficial')?.addEventListener('change', (ev) => {
+        qs('pubPortadaMarcoOverlay')?.classList.toggle('hidden', !ev.target.checked);
+        actualizarVistaPrevia();
+    });
+    qs('pubPortadaFile')?.addEventListener('change', subirPortadaConMarco);
+}
+
+function aplicarPortadaPorDefecto() {
+    const defUrl = state.portada_default_url || '/images/logos/logo-reto-iguana.png';
+    if (qs('pubPortadaUrl')) qs('pubPortadaUrl').value = '';
+    if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = defUrl;
+    if (qs('pubPortadaEstadoBadge')) qs('pubPortadaEstadoBadge').textContent = 'Por defecto (Logo Reto Iguana)';
+    if (qs('pubPortadaFile')) qs('pubPortadaFile').value = '';
+    actualizarVistaPrevia();
+}
+
+async function subirPortadaConMarco(ev) {
+    const file = ev.target?.files?.[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append('archivo', file);
+    form.append('alt_text', (qs('pubTitulo')?.value || 'Portada de publicación oficial').trim());
+    try {
+        const res = await apiFetch(state.endpoints.media_upload, { method: 'POST', body: form });
+        const url = res?.asset?.url_web || '';
+        if (url) {
+            if (qs('pubPortadaUrl')) qs('pubPortadaUrl').value = url;
+            if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = url;
+            if (qs('pubPortadaEstadoBadge')) qs('pubPortadaEstadoBadge').textContent = 'Portada personalizada + Marco oficial';
+            setStatus('Portada cargada y enmarcada con el diseño oficial de publicaciones.', false);
+            actualizarVistaPrevia();
+        }
+    } catch (err) {
+        setStatus(err.message || 'No se pudo subir la imagen de portada.', true);
+    }
+}
+
+async function subirYAgregarImagenCuerpo() {
+    const inp = qs('pubGaleriaFile');
+    const file = inp?.files?.[0];
+    if (!file) {
+        setStatus('Selecciona una fotografía o imagen para agregarla al cuerpo.', true);
+        return;
+    }
+    const form = new FormData();
+    form.append('archivo', file);
+    form.append('alt_text', (qs('pubTitulo')?.value || 'Fotografía de publicación').trim());
+    try {
+        const res = await apiFetch(state.endpoints.media_upload, { method: 'POST', body: form });
+        const asset = res?.asset;
+        if (asset?.url_web) {
+            imagenesCuerpo.push({
+                asset_ulid: asset.id || '',
+                url: asset.url_web,
+                alineacion: 'center',
+                escala_pct: 75,
+                aplicar_marco: Boolean(qs('pubAplicarMarcoOficial')?.checked ?? true),
+                alt: asset.alt_text || 'Fotografía oficial',
+                leyenda: '',
+            });
+            if (inp) inp.value = '';
+            renderGaleriaCuerpo();
+            actualizarVistaPrevia();
+            setStatus('Imagen agregada al cuerpo con marco oficial. Puedes ajustar su alineación y tamaño.', false);
+        }
+    } catch (err) {
+        setStatus(err.message || 'No se pudo subir la imagen al cuerpo.', true);
+    }
+}
+
+function renderGaleriaCuerpo() {
+    const box = qs('pubGaleriaLista');
+    const badge = qs('pubMediaUploadBadge');
+    if (badge) badge.textContent = `${imagenesCuerpo.length} imagen(es) en cuerpo`;
+    if (!box) return;
+    clearElement(box);
+
+    imagenesCuerpo.forEach((item, idx) => {
+        const row = createEl('div', 'p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-[11px]');
+        const thumbWrap = createEl('div', 'sm:col-span-2 relative aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-50');
+        const img = document.createElement('img');
+        img.src = item.url;
+        img.alt = item.alt || 'Imagen';
+        img.className = 'w-full h-full object-cover';
+        thumbWrap.appendChild(img);
+        if (item.aplicar_marco !== false) {
+            const ov = document.createElement('img');
+            ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
+            ov.alt = 'Marco';
+            ov.className = 'absolute inset-0 w-full h-full object-fill pointer-events-none';
+            thumbWrap.appendChild(ov);
+        }
+        row.appendChild(thumbWrap);
+
+        const selAlign = document.createElement('select');
+        selAlign.className = 'sm:col-span-2 ri-select text-[11px]';
+        [['left', 'Izquierda'], ['center', 'Centro'], ['right', 'Derecha'], ['full', 'Ancho 100%']].forEach(([v, l]) => {
+            const o = document.createElement('option');
+            o.value = v; o.textContent = l;
+            if (item.alineacion === v) o.selected = true;
+            selAlign.appendChild(o);
+        });
+        selAlign.addEventListener('change', (e) => { item.alineacion = e.target.value; actualizarVistaPrevia(); });
+        row.appendChild(selAlign);
+
+        const selScale = document.createElement('select');
+        selScale.className = 'sm:col-span-2 ri-select text-[11px]';
+        [35, 50, 75, 100].forEach((pct) => {
+            const o = document.createElement('option');
+            o.value = String(pct); o.textContent = `${pct}%`;
+            if (Number(item.escala_pct) === pct) o.selected = true;
+            selScale.appendChild(o);
+        });
+        selScale.addEventListener('change', (e) => { item.escala_pct = Number(e.target.value); actualizarVistaPrevia(); });
+        row.appendChild(selScale);
+
+        const inpCap = document.createElement('input');
+        inpCap.type = 'text';
+        inpCap.className = 'sm:col-span-4 ri-input text-[11px]';
+        inpCap.placeholder = 'Pie de foto (opcional)';
+        inpCap.value = item.leyenda || '';
+        inpCap.addEventListener('input', (e) => { item.leyenda = e.target.value; actualizarVistaPrevia(); });
+        row.appendChild(inpCap);
+
+        const acc = createEl('div', 'sm:col-span-2 flex items-center justify-end gap-1');
+        const btnDel = createEl('button', 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-red-200 dark:border-red-800 text-red-600 hover:bg-red-50 cursor-pointer');
+        btnDel.type = 'button';
+        btnDel.title = 'Quitar imagen del cuerpo';
+        btnDel.setAttribute('aria-label', 'Quitar imagen del cuerpo');
+        btnDel.appendChild(crearHeroiconAccion('x-circle'));
+        btnDel.addEventListener('click', () => {
+            imagenesCuerpo.splice(idx, 1);
+            renderGaleriaCuerpo();
+            actualizarVistaPrevia();
+        });
+        acc.appendChild(btnDel);
+        row.appendChild(acc);
+
+        box.appendChild(row);
     });
 }
 

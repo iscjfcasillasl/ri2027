@@ -84,14 +84,16 @@ class Spec020PublicacionesSimplificadasYNotificacionesDirectasTest extends TestC
 
     public function test_vista_publicaciones_muestra_listado_primero_editor_avanzado_y_notificaciones_directas(): void
     {
-        $blade = (string) file_get_contents(resource_path('views/dashboard/modulos/seccion_publicaciones_combo.blade.php'));
+        $admin = $this->obtenerSuperAdmin();
 
-        $this->assertStringContainsString('data-pub-action="nueva-publicacion"', $blade);
-        $this->assertStringContainsString('2. Editor Avanzado', $blade);
-        $this->assertStringContainsString('4. Notificaciones Directas', $blade);
-        $this->assertStringContainsString('data-pub-insert="{{nombre}}"', $blade);
-        $this->assertStringContainsString('Portal Web (Inicio / Tablero)', $blade);
-        $this->assertStringContainsString('Correo Electrónico (Por defecto al usuario o plantel)', $blade);
-        $this->assertStringNotContainsString('style="background', $blade);
+        // Render Blade real de seccion_publicaciones_combo sin error 500 (verifica todos los partials.heroicons.*)
+        $html = view('dashboard.modulos.seccion_publicaciones_combo', ['user' => $admin])->render();
+        $this->assertStringContainsString('moduloPublicacionesComboV34', $html);
+        $this->assertStringContainsString('data-pub-action="nueva-publicacion"', $html);
+        $this->assertStringContainsString('2. Editor Avanzado', $html);
+        $this->assertStringContainsString('4. Notificaciones Directas', $html);
+        $this->assertStringContainsString('Portal Web (Inicio / Tablero)', $html);
+        $this->assertStringContainsString('Correo Electrónico (Por defecto al usuario o plantel)', $html);
+        $this->assertStringNotContainsString('style="background', $html);
     }
 }

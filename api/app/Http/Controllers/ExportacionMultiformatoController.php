@@ -58,6 +58,10 @@ class ExportacionMultiformatoController extends Controller
             'fortalezas-debilidades' => $this->exportarFortalezasDebilidades($formato, $user),
             'subsistemas'            => $this->exportarSubsistemas($formato),
             'participacion'          => $this->exportarSubsistemas($formato, 'Reporte Regional de Participación por Subsistema'),
+            'participacion-plantel'  => $this->exportarParticipacionPlantel($formato, $clavePlantel, $esAmbitoGlobal),
+            'avance-evaluaciones'    => $this->exportarAvanceEvaluaciones($formato),
+            'emision-documentos'     => $this->exportarEmisionDocumentos($formato, $clavePlantel, $esAmbitoGlobal),
+            'integridad-datos'       => $this->exportarIntegridadDatos($formato, $esAmbitoGlobal),
             'conversion'             => $this->exportarConversionVocacional($formato, $clavePlantel, $esAmbitoGlobal),
             default                  => abort(404, 'Módulo de exportación no reconocido.'),
         };
@@ -357,5 +361,109 @@ class ExportacionMultiformatoController extends Controller
         }
 
         return $this->exportService->exportarPorFormato($formato, 'Libro Maestro Oficial 2027', $encabezados, $filas);
+    }
+
+    /**
+     * SPEC-022: Reporte ejecutivo de participación y avance por plantel EMS (es_sandbox = 0).
+     */
+    private function exportarParticipacionPlantel(string $formato, ?string $clavePlantel, bool $esAmbitoGlobal): Response|StreamedResponse
+    {
+        $q = DB::table('vw_reporte_participacion_plantel')->orderByDesc('alumnos_inscritos')->orderBy('nombre_plantel');
+        if (! $esAmbitoGlobal && $clavePlantel) {
+            $q->where('clave_plantel', $clavePlantel);
+        }
+        $rows = $q->get();
+        $encabezados = ['Clave Plantel', 'Plantel EMS', 'Subsistema', 'Estatus', 'Inscritos', 'Exámenes Iniciados', 'Exámenes Finalizados', '% Avance', 'Promedio'];
+        $filas = [];
+        foreach ($rows as $r) {
+            $filas[] = [
+                $r->clave_plantel,
+                $r->nombre_plantel,
+                $r->nombre_subsistema,
+                $r->codigo_estado_participacion,
+                (int) $r->alumnos_inscritos,
+                (int) $r->examenes_iniciados,
+                (int) $r->examenes_finalizados,
+                (float) $r->pct_avance_evaluacion . '%',
+                (float) $r->promedio_calificacion,
+            ];
+        }
+
+        return $this->exportService->exportarPorFormato($formato, 'Participación y Cobertura por Plantel EMS (Operación Real)', $encabezados, $filas);
+    }
+
+    /**
+     * SPEC-022: Reporte operativo de avance de evaluaciones por eje temático (es_sandbox = 0).
+     */
+    private function exportarAvanceEvaluaciones(string $formato): Response|StreamedResponse
+    {
+        $rows = DB::table('vw_reporte_avance_evaluaciones_y_contingencias')->orderBy('codigo_eje')->get();
+        $encabezados = ['Código Eje', 'Eje Temático', 'Inscritos', 'Exámenes Iniciados', 'Exámenes Finalizados', 'Pendientes', 'Promedio'];
+        $filas = [];
+        foreach ($rows as $r) {
+            $filas[] = [
+                $r->codigo_eje,
+                $r->nombre_eje,
+                (int) $r->inscritos_eje,
+                (int) $r->examenes_iniciados,
+                (int) $r->examenes_finalizados,
+                (int) $r->examenes_pendientes,
+                (float) $r->promedio_eje,
+            ];
+        }
+
+        return $this->exportService->exportarPorFormato($formato, 'Avance Operativo de Evaluaciones por Eje Temático', $encabezados, $filas);
+    }
+
+    /**
+     * SPEC-022: Reporte consolidado de emisión de documentos oficiales y Kárdex (es_sandbox = 0).
+     */
+    private function exportarEmisionDocumentos(string $formato, ?string $clavePlantel, bool $esAmbitoGlobal): Response|StreamedResponse
+    {
+        $q = DB::table('vw_reporte_emision_documentos_resumen')->orderByDesc('total_emitidos');
+        if (! $esAmbitoGlobal && $clavePlantel) {
+            $q->where('clave_plantel', $clavePlantel);
+        }
+        $rows = $q->get();
+        $encabezados = ['Tipo Documento', 'Categoría', 'Clave Plantel', 'Plantel', 'Total Emitidos', 'Vigentes', 'Última Expedición'];
+        $filas = [];
+        foreach ($rows as $r) {
+            $filas[] = [
+                $r->codigo_tipo_documento,
+                $r->categoria_documento,
+                $r->clave_plantel,
+                $r->nombre_plantel,
+                (int) $r->total_emitidos,
+                (int) $r->total_vigentes,
+                (string) ($r->ultima_expedicion ?? ''),
+            ];
+        }
+
+        return $this->exportService->exportarPorFormato($formato, 'Consolidado de Emisión de Documentos Oficiales y Kárdex', $encabezados, $filas);
+    }
+
+    /**
+     * SPEC-022: Auditoría de integridad de información requisitada en BD (Real vs. Sandbox).
+     */
+    private function exportarIntegridadDatos(string $formato, bool $esAmbitoGlobal): Response|StreamedResponse
+    {
+        if (! $esAmbitoGlobal) {
+            abort(403, 'Exclusivo para administradores y dirección ITNN.');
+        }
+        $rows = DB::table('vw_reporte_integridad_datos_requisitos')->get();
+        $encabezados = ['Código Requisito', 'Entidad Requisitada', 'Registros Reales', 'Registros Sandbox', 'Mínimo Requerido', 'Estatus'];
+        $filas = [];
+        foreach ($rows as $r) {
+            $filas[] = [
+                $r->codigo_requisito,
+                $r->etiqueta,
+                (int) $r->total_real,
+                (int) $r->total_sandbox,
+                (int) $r->requisito_minimo,
+                $r->estatus_requisito,
+            ];
+        }
+
+        return $this->exportService->exportarPorFormato($formato, 'Verificación de Integridad de Datos Requisitados (Real vs. Sandbox)', $encabezados, $filas);
     }
 }

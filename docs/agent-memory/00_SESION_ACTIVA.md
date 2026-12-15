@@ -1,9 +1,9 @@
 # Sesión Activa — Reto Iguana ITNN (Kit Agéntico v4.3)
 
 - **Última actualización:** 2026-12-15
-- **Rama Git activa:** `dev` (tracking `origin/dev`, último push `7d8ecb5`)
-- **Estado de SPECs:** `SPEC-001`..`SPEC-016` cerradas y subidas (`7d8ecb5`); **`SPEC-017`, `SPEC-018`, `SPEC-019` y `SPEC-020` completadas, certificadas `CUMPLE` por Agente 08** y listas en local para aprobación de commit/push a `origin/dev`.
-- **Modelo de Datos vigente:** `v1.7.0` (migraciones hasta `2026_12_15_000173_spec020_catalogo_notificaciones_directas.php`, cero `ENUM`, cero `AUTO_INCREMENT`, CQRS SP-Only/View-Only).
-- **Suite Consolidada Verificada:** `17 passed (109 assertions)` (`Spec017*`, `Spec018*`, `Spec019*`, `Spec020*`, `AccesoDatosSpOnlyTest`).
+- **Rama Git activa:** `dev` (commit local `724088c` con `SPEC-017`..`SPEC-020`, `SPEC-021` y `SPEC-022` listos en local para commit/push tras aprobación).
+- **Estado de SPECs:** `SPEC-001`..`SPEC-016` en `origin/dev` (`7d8ecb5`); `SPEC-017`..`SPEC-020` en local (`724088c`); **`SPEC-021` y `SPEC-022` cerradas y certificadas `CUMPLE` por Agente 08**.
+- **Modelo de Datos vigente:** `v1.8.0` (migraciones hasta `2026_12_15_000174_spec022_vistas_analitica_y_reportes_reales.php`, aislamiento estricto `es_sandbox = 0`, 0 `ENUM`, 0 `AUTO_INCREMENT`).
+- **Estándar UI vigente:** `v2.0.0` (Heroicons semánticos por defecto en `input`/`select`/`textarea`/`output` y acciones iconográficas en DataGrids).
 - **Zonas Protegidas (`landing-home`, `login-home`):** Intactas (`0` modificaciones).
-- **Siguiente paso sugerido:** Esperar confirmación del usuario para hacer commit y `git push origin dev` del bloque `SPEC-017`..`SPEC-020`.
+- **Siguiente paso sugerido:** Confirmación del usuario para commit de `SPEC-021`..`SPEC-022` y `git push origin dev`.

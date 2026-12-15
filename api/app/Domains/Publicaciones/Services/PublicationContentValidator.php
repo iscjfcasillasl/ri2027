@@ -14,6 +14,7 @@ use HTMLPurifier_Config;
 final class PublicationContentValidator
 {
     private const TIPOS_BLOQUE_PERMITIDOS = [
+        'ENCABEZADO',
         'PARRAFO',
         'LISTA_VINETAS',
         'RECUADRO_DESTACADO',
@@ -63,6 +64,14 @@ final class PublicationContentValidator
             }
 
             $sanitizados[] = match ($tipo) {
+                'ENCABEZADO' => [
+                    'id' => $id,
+                    'tipo' => 'ENCABEZADO',
+                    'nivel' => in_array(strtolower((string) ($bloque['nivel'] ?? 'h2')), ['h2', 'h3'], true)
+                        ? strtolower((string) $bloque['nivel'])
+                        : 'h2',
+                    'texto' => mb_substr(trim(strip_tags((string) ($bloque['texto'] ?? ''))), 0, 180),
+                ],
                 'PARRAFO' => [
                     'id' => $id,
                     'tipo' => 'PARRAFO',
@@ -92,7 +101,9 @@ final class PublicationContentValidator
                     'id' => $id,
                     'tipo' => 'IMAGEN_MARCO',
                     'asset_ulid' => preg_replace('/[^A-Z0-9]/', '', strtoupper((string) ($bloque['asset_ulid'] ?? ''))) ?? '',
-                    'alineacion' => in_array((string) ($bloque['alineacion'] ?? 'center'), ['left', 'center', 'right'], true)
+                    'url' => $this->sanitizarRutaImagen((string) ($bloque['url'] ?? '')),
+                    'aplicar_marco' => array_key_exists('aplicar_marco', $bloque) ? (bool) $bloque['aplicar_marco'] : true,
+                    'alineacion' => in_array((string) ($bloque['alineacion'] ?? 'center'), ['left', 'center', 'right', 'full'], true)
                         ? (string) $bloque['alineacion']
                         : 'center',
                     'escala_pct' => max(25, min(100, (int) ($bloque['escala_pct'] ?? 100))),
@@ -108,10 +119,37 @@ final class PublicationContentValidator
             };
         }
 
+        $metaEntrada = is_array($entrada['meta'] ?? null) ? $entrada['meta'] : [];
+        $slugLimpio = preg_replace('/[^a-z0-9\-]/', '', strtolower(trim((string) ($metaEntrada['slug'] ?? '')))) ?? '';
+        $portadaUrl = $this->sanitizarRutaImagen((string) ($metaEntrada['portada_url'] ?? ''));
+        $marcoUrl = $this->sanitizarRutaImagen((string) ($metaEntrada['marco_oficial_url'] ?? '/images/marcos/marco_oficial_publicacion.svg'));
+
         return [
-            'schema_version' => '1.1',
+            'schema_version' => '1.2',
+            'meta' => [
+                'slug'                  => mb_substr($slugLimpio, 0, 140),
+                'portada_url'           => $portadaUrl,
+                'aplicar_marco_oficial' => array_key_exists('aplicar_marco_oficial', $metaEntrada) ? (bool) $metaEntrada['aplicar_marco_oficial'] : true,
+                'marco_oficial_url'     => $marcoUrl !== '' ? $marcoUrl : '/images/marcos/marco_oficial_publicacion.svg',
+            ],
             'bloques' => $sanitizados,
         ];
+    }
+
+    private function sanitizarRutaImagen(string $raw): string
+    {
+        $val = trim($raw);
+        if ($val === '' || str_contains($val, '..')) {
+            return '';
+        }
+        if (preg_match('#^/(storage|images|img)/[A-Za-z0-9/_\.\-]+$#', $val)) {
+            return $val;
+        }
+        if (preg_match('#^(storage|images|img)/[A-Za-z0-9/_\.\-]+$#', $val)) {
+            return '/' . $val;
+        }
+
+        return '';
     }
 
     /**
