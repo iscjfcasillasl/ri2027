@@ -1,7 +1,7 @@
 # Sesión Activa (Máx. 10 líneas)
 
-- **Estado:** `PLAN-000`, `SPEC-001`, `SPEC-002` y `SPEC-003` publicadas en `origin/dev` (`c8fcd53`); **`SPEC-004` `CERRADA` en local** (`CUMPLE` Agente `08`, pendiente commit/push)
-- **SPEC activa:** Ninguna (roadmap inicial `SPEC-001`..`SPEC-004` completado al 100 %)
-- **Último cambio:** Migración `000165` (`8` tablas `mi_l1_*`/`mi_l2_*`, `3` `vw_mi_l*`, `3` `sp_mi_l*`, snapshots históricos) + `neuro-inclusion.js` (Dislexia, TTS, Viewport Lock) + limpieza de contadores/porcentajes/relojes en L1/L2 (`5/5` pruebas PASS, `347` assertions)
-- **Siguiente paso:** Autorizar commit y push de `SPEC-004` a `origin/dev`, o abrir siguiente prioridad (ej. tuning `EXPLAIN`/`k6` 1,090 VUs o corrección de pruebas legadas detectadas en avatar/pase)
+- **Estado:** `PLAN-000` y `SPEC-001`..`SPEC-004` publicadas en `origin/dev` (`8dd6f2f`); **`SPEC-005` `CERRADA` en local** (`CUMPLE` Agente `08`, pendiente commit/push)
+- **SPEC activa:** Ninguna (`SPEC-001`..`SPEC-005` completadas con veredicto `CUMPLE` independiente)
+- **Último cambio:** Migración `000166` (índice duplicado eliminado + 2 índices compuestos `EXPLAIN`), fix `500` de avatar en `PreferenciaUsuarioController` vía `Storage::disk('public')` y alineación `PLA-155` en `MisionInstintoGameEngineTest` (`14/14` PASS, `106` assertions)
+- **Siguiente paso:** Autorizar commit/push de `SPEC-005` a `origin/dev`, o iniciar siguiente frente (manuales operativos `07`, pruebas de carga `k6` 1,090 VUs o validación visual CDP `9222`)
 - **Bloqueos / Alertas:** Ninguno (recordar rotar en Google Cloud Console el `GOOGLE_CLIENT_SECRET` anterior del plan `v16`)

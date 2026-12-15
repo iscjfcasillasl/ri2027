@@ -61,9 +61,9 @@ class MisionInstintoGameEngineTest extends TestCase
 
         $response = $this->actingAs($user, 'web')->get('/mision-instinto/pase/ABCE281222HTNSML00');
         $response->assertStatus(200);
-        $response->assertSee('Pase Oficial');
-        $response->assertSee('Carta de Aceptación Oficial');
-        $response->assertSee('RI2027-PASE-');
+        $response->assertSee('Carta Oficial de Aceptación y Pase');
+        $response->assertSee('ITNN-2027-ACPT-');
+        $response->assertSee('Verificación oficial:');
         $response->assertSee('Instituto Tecnológico del Norte de Nayarit');
     }
 

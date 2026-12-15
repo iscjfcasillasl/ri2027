@@ -253,32 +253,25 @@ class PreferenciaUsuarioController extends Controller
             $archivo = $request->file('foto');
             $extension = strtolower($archivo->getClientOriginalExtension() ?: 'jpg');
             $nombreArchivo = 'avatar_' . strtolower((string) $user->curp) . '_' . time() . '.' . $extension;
-            $rutaRelativa = 'storage/avatares/' . $nombreArchivo;
+            $rutaDisco = 'avatares/' . $nombreArchivo;
+            $rutaRelativa = 'storage/' . $rutaDisco;
+
+            $binario = (string) file_get_contents((string) $archivo->getRealPath());
+            \Illuminate\Support\Facades\Storage::disk('public')->put($rutaDisco, $binario);
 
             $directorioPublic = public_path('storage/avatares');
-            $directorioStorage = storage_path('app/public/avatares');
-
-            if (!file_exists($directorioPublic)) {
-                @mkdir($directorioPublic, 0755, true);
+            if (!is_link(public_path('storage')) && (is_dir($directorioPublic) || @mkdir($directorioPublic, 0755, true)) && is_writable($directorioPublic)) {
+                @file_put_contents($directorioPublic . DIRECTORY_SEPARATOR . $nombreArchivo, $binario);
             }
-            if (!file_exists($directorioStorage)) {
-                @mkdir($directorioStorage, 0755, true);
-            }
-
-            $archivo->move($directorioPublic, $nombreArchivo);
-            @copy($directorioPublic . DIRECTORY_SEPARATOR . $nombreArchivo, $directorioStorage . DIRECTORY_SEPARATOR . $nombreArchivo);
 
             // Limpieza segura de fotografía personalizada anterior (solo dentro del directorio permitido)
             $fotoAnterior = $user->getRawOriginal('foto_personal_url');
             if (!empty($fotoAnterior) && str_starts_with((string) $fotoAnterior, 'storage/avatares/')) {
                 $archivoSeguro = basename((string) $fotoAnterior);
+                \Illuminate\Support\Facades\Storage::disk('public')->delete('avatares/' . $archivoSeguro);
                 $archivoPrevioPublic = $directorioPublic . DIRECTORY_SEPARATOR . $archivoSeguro;
-                $archivoPrevioStorage = $directorioStorage . DIRECTORY_SEPARATOR . $archivoSeguro;
                 if (is_file($archivoPrevioPublic)) {
                     @unlink($archivoPrevioPublic);
-                }
-                if (is_file($archivoPrevioStorage)) {
-                    @unlink($archivoPrevioStorage);
                 }
             }
 
@@ -349,13 +342,10 @@ class PreferenciaUsuarioController extends Controller
 
             if (!empty($fotoAnterior) && str_starts_with((string) $fotoAnterior, 'storage/avatares/')) {
                 $archivoSeguro = basename((string) $fotoAnterior);
+                \Illuminate\Support\Facades\Storage::disk('public')->delete('avatares/' . $archivoSeguro);
                 $archivoPrevioPublic = public_path('storage/avatares' . DIRECTORY_SEPARATOR . $archivoSeguro);
-                $archivoPrevioStorage = storage_path('app/public/avatares' . DIRECTORY_SEPARATOR . $archivoSeguro);
                 if (is_file($archivoPrevioPublic)) {
                     @unlink($archivoPrevioPublic);
-                }
-                if (is_file($archivoPrevioStorage)) {
-                    @unlink($archivoPrevioStorage);
                 }
             }
 
