@@ -44,6 +44,7 @@ class SecurityHeadersMiddleware
                 "base-uri 'self'",
                 "form-action 'self' https://accounts.google.com",
                 "object-src 'none'",
+                "frame-src 'self' blob:",
                 "frame-ancestors 'self'",
                 "img-src 'self' data: blob: https://*.googleusercontent.com",
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",

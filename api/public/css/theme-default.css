@@ -2805,10 +2805,194 @@ html.dark .career-card__link,
     outline: none;
 }
 
+/* =========================================================================
+   KIT UI FORMULARIOS PROPORCIONALES CON HEROICON + DRAG & DROP (SPEC-003)
+   100% tokens var(--ri-*), contraste WCAG 2.1 AA, claro/oscuro automático.
+   ========================================================================= */
+.ri-required-mark {
+    color: var(--ri-danger);
+    font-weight: 800;
+}
+
+.ri-input-icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.ri-textarea-icon-wrap {
+    align-items: flex-start;
+}
+
+.ri-input-icon-slot {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ri-text-soft);
+    transition: color 150ms ease;
+}
+
+.ri-textarea-icon-slot {
+    top: 0.75rem;
+    transform: none;
+}
+
+.ri-input-icon-wrap:focus-within .ri-input-icon-slot {
+    color: var(--ri-accent);
+}
+
+.ri-field-group.is-invalid .ri-input-icon-slot,
+.ri-field-error {
+    color: var(--ri-danger);
+}
+
+.ri-input-with-icon {
+    padding-left: 2.5rem !important;
+}
+
+.ri-field-group.is-invalid .ri-input,
+.ri-field-group.is-invalid .ri-select {
+    border-color: var(--ri-danger);
+}
+
+/* Componente Global Drag & Drop de Imágenes */
+.ri-dropzone-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ri-dropzone-area {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 9.5rem;
+    padding: 1.25rem;
+    border-radius: 1rem;
+    border: 2px dashed var(--ri-border-strong);
+    background-color: var(--ri-surface-muted);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ri-dropzone-area:hover,
+.ri-dropzone-area:focus-visible,
+.ri-dropzone-area.is-dragover {
+    border-color: var(--ri-accent);
+    background-color: var(--ri-accent-soft);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ri-accent) 18%, transparent);
+}
+
+.ri-dropzone-area.is-invalid {
+    border-color: var(--ri-danger);
+    background-color: var(--ri-danger-soft);
+}
+
+.ri-dropzone-icon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.75rem;
+    background-color: var(--ri-surface);
+    color: var(--ri-accent-ink);
+    border: 1px solid var(--ri-border);
+    margin-bottom: 0.5rem;
+}
+
+.ri-dropzone-title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--ri-text);
+}
+
+.ri-dropzone-subtitle {
+    font-size: 0.75rem;
+    color: var(--ri-text-secondary);
+    margin-top: 0.125rem;
+}
+
+.ri-dropzone-hint {
+    font-size: 0.6875rem;
+    color: var(--ri-text-soft);
+    margin-top: 0.375rem;
+}
+
+.ri-dropzone-preview-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    min-width: 8rem;
+    min-height: 6rem;
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--ri-border);
+    overflow: hidden;
+}
+
+.ri-checkered-bg {
+    background-color: var(--ri-surface);
+    background-image:
+        linear-gradient(45deg, var(--ri-border-subtle) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--ri-border-subtle) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--ri-border-subtle) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--ri-border-subtle) 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.ri-dropzone-preview-img {
+    max-height: 10rem;
+    max-width: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.ri-dropzone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ri-dropzone-meta {
+    font-size: 0.75rem;
+    color: var(--ri-text-muted);
+}
+
+.ri-btn-danger-outline {
+    background-color: transparent;
+    color: var(--ri-danger-ink);
+    border: 1px solid var(--ri-danger);
+    border-radius: 0.625rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ri-btn-danger-outline:hover {
+    background-color: var(--ri-danger);
+    color: var(--ri-text-inverse);
+}
+
 /* Garantizar que [hidden] y variantes ocultas prevalezcan sobre .ri-badge / .ri-btn sin anular utilidades responsivas (hidden md:flex) */
 [hidden],
 .ri-badge.hidden,
 .ri-btn.hidden,
+.ri-dropzone-preview-wrap.hidden,
+.ri-dropzone-empty.hidden,
 .ri-sepomex-results.hidden {
     display: none !important;
 }

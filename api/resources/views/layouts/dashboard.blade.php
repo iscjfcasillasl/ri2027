@@ -33,10 +33,8 @@
     <title>@yield('title', 'Dashboard') — Ciencias Básicas ITNN | Reto Iguana</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
-    <!-- Tipografías institucionales únicas (PLA-041): Inter + Montserrat -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tipografías institucionales autohospedadas (PLA-041 / SPEC-003): Inter + Montserrat -->
+    <link rel="stylesheet" href="{{ asset('css/fonts-locales.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- KaTeX cargado bajo demanda por módulo mediante DashboardShell.cargarKaTeX() (PLA-124) -->
@@ -44,6 +42,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
     <!-- Componente Oficial Predeterminado SEPOMEX Unificado (PLA-148) -->
     <script src="{{ asset('js/core/sepomex-unificado.js') }}" defer></script>
+    <!-- Kit UI Global SPEC-003: Drag & Drop de Imágenes y Protección de Formularios -->
+    <script src="{{ asset('js/core/ri-image-dropzone.js') }}" defer></script>
+    <script src="{{ asset('js/core/ri-form-guard.js') }}" defer></script>
 
     <!-- Tailwind CSS v4 vía Vite y Tema Institucional Unificado (tokens + componentes) -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])

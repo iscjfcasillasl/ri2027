@@ -50,18 +50,18 @@
   - `[Base PLA-133/139]` `landing-home` y `login-home` (split 70/30 sin scroll) aprobados y `BLOQUEADOS`.
   - `[Base PLA-145/148/149]` Todos los modales usan pestañas Wizard-Tab acopladas tipo carpeta y omnibox `<x-buscador-domicilio-sepomex>`.
   - `[Base PLA-160/161/162]` Estudio de Plantillas con editor oculto por defecto, apertura desde DataGrid con miniaturas, barra contextual flotante de edición inline e iconos SVG descriptivos.
-  - `[Pendiente SPEC-003]` Grid proporcional a la longitud real del dato en formularios + icono Heroicon obligatorio dentro de cada `<input>` y componente único Drag & Drop de imágenes con validación binaria/transparencia.
+  - `[Cumplido SPEC-003]` Grid proporcional (`span="xs|sm|md|lg|full"`) + icono Heroicon interno (`<x-ui.input>`, `<x-ui.select>`, `<x-ui.textarea>`, `<x-ui.heroicon>`), protección anti-doble envío / dirty-state (`ri-form-guard.js`) y componente único Drag & Drop (`<x-ui.image-dropzone>` + `ImagenInstitucionalService` con validación binaria/canal alfa/WebP).
 
 ---
 
 ## 4. Registro de Versionamiento por Elemento y Pantalla
 | Elemento / Pantalla | Ruta / Archivo Base Real | Versión Actual | Estado | Último Cambio (`Fecha \| SPEC`) | Notas de Ergonomía / Diseño |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| `tokens-y-tema-global` | `api/resources/css/tokens.css`, `themes/theme-default.css` | `v1.0.0` | `ACTIVO` | `2026-12-08 \| PLAN-000` | Fuente única cromática claro/oscuro (`--ri-*`). |
+| `tokens-y-tema-global` | `api/resources/css/tokens.css`, `themes/theme-default.css`, `public/css/fonts-locales.css` | `v1.1.0` | `ACTIVO` | `2026-12-15 \| SPEC-003` | Fuente única cromática claro/oscuro (`--ri-*`), estilos kit `<x-ui.*>` / Dropzone 100 % tokens y fuentes `Inter`/`Montserrat` autohospedadas. |
 | `landing-home` | `/` (`api/resources/views/livewire/paginas/inicio.blade.php`) | `v1.0.0` | `BLOQUEADO` | `2026-12-08 \| PLAN-000` | Zero-scroll hero, carrusel separado y mapa footer (`PLA-139`). |
 | `login-home` | `/login` (`api/resources/views/auth/login_plataforma.blade.php`) | `v1.0.0` | `BLOQUEADO` | `2026-12-08 \| PLAN-000` | Split 70/30 sin scroll, CSP Nonce estricto (`PLA-133`). |
 | `dashboard-shell` | `/dashboard` (`layouts/dashboard.blade.php`, `dashboard-shell.js`) | `v1.0.0` | `ACTIVO` | `2026-12-08 \| PLAN-000` | Topbar `4rem`, sidebar colapsable `296px/70px`, modo claro/oscuro. |
-| `kit-formularios-base` | `components/wizard-tabs.blade.php`, `buscador-domicilio-sepomex.blade.php`, `.ri-modal-shell` | `v1.0.0` | `ACTIVO` | `2026-12-08 \| PLAN-000` | Wizard-Tabs v2.1 acoplados + SEPOMEX omnibox; pendiente grid proporcional con Heroicon en inputs (`SPEC-003`). |
+| `kit-formularios-base` | `components/ui/{heroicon,input,select,textarea,image-dropzone}.blade.php`, `wizard-tabs.blade.php`, `buscador-domicilio-sepomex.blade.php`, `ri-form-guard.js`, `ri-image-dropzone.js` | `v1.2.0` | `ACTIVO` | `2026-12-15 \| SPEC-003` | Wizard-Tabs v2.1 + SEPOMEX omnibox + grid proporcional con Heroicon interno, anti-doble envío/dirty-state y Drag & Drop con vista previa ajedrezada (adoptado en `seccion_perfil.blade.php`). |
 | `datagrid-institucional` | `partials/ri-datagrid-footer.blade.php`, `public/js/core/ri-datagrid.js` | `v1.0.0` | `ACTIVO` | `2026-12-08 \| PLAN-000` | Paginación `10/20/30` (`PLA-135`). |
 | `sala-examen-competitivo` | `dashboard/modulos/seccion_aplicacion_fase1.blade.php`, `sala-examen-dashboard.js` | `v1.0.0` | `ACTIVO` | `2026-12-08 \| PLAN-000` | Navegación unitaria 1x1, MathJax/KaTeX; pendiente limpiar 9 `.innerHTML`. |
 | `editor-publicaciones` | `publicaciones/editor_publicaciones_v34.blade.php`, `seccion_publicaciones_combo.blade.php` | `v1.0.0` (`v3.4`) | `ACTIVO` | `2026-12-08 \| PLAN-000` | 100% delegación `data-pub-action`, plantillas combo y outbox. |

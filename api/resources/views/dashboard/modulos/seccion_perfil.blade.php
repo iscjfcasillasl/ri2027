@@ -158,54 +158,99 @@
                     </div>
                 </div>
 
-                <!-- Formulario de Datos Permitidos -->
-                <form id="formPerfilGeneralUsuario" class="space-y-4">
+                <!-- Formulario de Datos Permitidos (Grid Proporcional + Heroicons + Guard SPEC-003) -->
+                <form id="formPerfilGeneralUsuario" class="space-y-4" data-ri-guard-submit="1" data-ri-dirty-guard="1">
                     <h3 class="text-xs font-black uppercase tracking-wider" style="color: var(--ri-text);">
                         Editar Datos de Perfil, Contacto y Domicilio
                     </h3>
 
                     @if(!$esAlumno)
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div>
-                                <label for="perfil_nombre" class="ri-label text-xs font-bold mb-1.5 block">Nombre(s) *</label>
-                                <input type="text" id="perfil_nombre" name="nombre" value="{{ $nombrePersona }}" required maxlength="100" class="ri-input w-full uppercase">
-                            </div>
-                            <div>
-                                <label for="perfil_primer_apellido" class="ri-label text-xs font-bold mb-1.5 block">Primer Apellido *</label>
-                                <input type="text" id="perfil_primer_apellido" name="primer_apellido" value="{{ $primerApellidoPersona }}" required maxlength="100" class="ri-input w-full uppercase">
-                            </div>
-                            <div>
-                                <label for="perfil_segundo_apellido" class="ri-label text-xs font-bold mb-1.5 block">Segundo Apellido</label>
-                                <input type="text" id="perfil_segundo_apellido" name="segundo_apellido" value="{{ $segundoApellidoPersona }}" maxlength="100" class="ri-input w-full uppercase">
-                            </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                            <x-ui.input
+                                id="perfil_nombre"
+                                name="nombre"
+                                label="Nombre(s)"
+                                icon="user"
+                                :value="$nombrePersona"
+                                :required="true"
+                                maxlength="100"
+                                span="md"
+                                class="uppercase"
+                            />
+                            <x-ui.input
+                                id="perfil_primer_apellido"
+                                name="primer_apellido"
+                                label="Primer Apellido"
+                                icon="user"
+                                :value="$primerApellidoPersona"
+                                :required="true"
+                                maxlength="100"
+                                span="md"
+                                class="uppercase"
+                            />
+                            <x-ui.input
+                                id="perfil_segundo_apellido"
+                                name="segundo_apellido"
+                                label="Segundo Apellido"
+                                icon="user"
+                                :value="$segundoApellidoPersona"
+                                maxlength="100"
+                                span="md"
+                                class="uppercase"
+                            />
                         </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label for="perfil_genero" class="ri-label text-xs font-bold mb-1.5 block">Género</label>
-                                <select id="perfil_genero" name="codigo_genero" class="ri-select w-full text-xs">
-                                    <option value="">-- Seleccionar --</option>
-                                    <option value="M" {{ in_array(strtoupper(trim((string) $genero)), ['M', 'H', 'MASCULINO', 'HOMBRE'], true) ? 'selected' : '' }}>Masculino</option>
-                                    <option value="F" {{ in_array(strtoupper(trim((string) $genero)), ['F', 'FEMENINO', 'MUJER'], true) ? 'selected' : '' }}>Femenino</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label for="perfil_fecha_nacimiento" class="ri-label text-xs font-bold mb-1.5 block">Fecha de Nacimiento</label>
-                                <input type="date" id="perfil_fecha_nacimiento" name="fecha_nacimiento" value="{{ $personaRow?->fecha_nacimiento ? substr((string) $personaRow->fecha_nacimiento, 0, 10) : '' }}" class="ri-input w-full text-xs font-mono">
-                            </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                            <x-ui.select
+                                id="perfil_genero"
+                                name="codigo_genero"
+                                label="Género"
+                                icon="identification"
+                                span="sm"
+                                class="text-xs"
+                            >
+                                <option value="">-- Seleccionar --</option>
+                                <option value="M" {{ in_array(strtoupper(trim((string) $genero)), ['M', 'H', 'MASCULINO', 'HOMBRE'], true) ? 'selected' : '' }}>Masculino</option>
+                                <option value="F" {{ in_array(strtoupper(trim((string) $genero)), ['F', 'FEMENINO', 'MUJER'], true) ? 'selected' : '' }}>Femenino</option>
+                            </x-ui.select>
+                            <x-ui.input
+                                id="perfil_fecha_nacimiento"
+                                name="fecha_nacimiento"
+                                type="date"
+                                label="Fecha de Nacimiento"
+                                icon="calendar"
+                                :value="$personaRow?->fecha_nacimiento ? substr((string) $personaRow->fecha_nacimiento, 0, 10) : ''"
+                                span="sm"
+                                class="text-xs font-mono"
+                            />
                         </div>
                     @endif
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label for="perfil_correo_contacto" class="ri-label text-xs font-bold mb-1.5 block">Correo Electrónico de Contacto *</label>
-                            <input type="email" id="perfil_correo_contacto" name="correo_electronico" value="{{ $correoPersona }}" required maxlength="150" class="ri-input w-full">
-                            <p class="ri-help mt-1 text-[11px]">Correo donde recibirás notificaciones y documentos del certamen.</p>
-                        </div>
-                        <div>
-                            <label for="perfil_telefono_contacto" class="ri-label text-xs font-bold mb-1.5 block">Teléfono Móvil (10 Dígitos)</label>
-                            <input type="tel" id="perfil_telefono_contacto" name="telefono" value="{{ $telefonoPersona }}" maxlength="10" placeholder="Ej. 3191234501" class="ri-input w-full font-mono">
-                            <p class="ri-help mt-1 text-[11px]">Número directo a 10 dígitos para avisos oficiales.</p>
-                        </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <x-ui.input
+                            id="perfil_correo_contacto"
+                            name="correo_electronico"
+                            type="email"
+                            label="Correo Electrónico de Contacto"
+                            icon="envelope"
+                            :value="$correoPersona"
+                            :required="true"
+                            maxlength="150"
+                            span="lg"
+                            help="Correo donde recibirás notificaciones y documentos del certamen."
+                        />
+                        <x-ui.input
+                            id="perfil_telefono_contacto"
+                            name="telefono"
+                            type="tel"
+                            label="Teléfono Móvil (10 Dígitos)"
+                            icon="device-phone-mobile"
+                            :value="$telefonoPersona"
+                            maxlength="10"
+                            placeholder="Ej. 3191234501"
+                            span="md"
+                            class="font-mono"
+                            help="Número directo a 10 dígitos para avisos oficiales."
+                        />
                     </div>
 
                     <!-- Domicilio Particular con Componente Oficial SEPOMEX Unificado (PLA-148 / PLA-149) -->
@@ -220,26 +265,47 @@
                             titulo="Domicilio Particular" />
 
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
-                            <div class="sm:col-span-6">
-                                <label for="perfil_calle" class="ri-label text-xs font-bold mb-1 block">Calle</label>
-                                <input type="text" id="perfil_calle" name="calle" value="{{ $callePersona }}" maxlength="150" placeholder="Ej. Av. Hidalgo" class="ri-input w-full uppercase text-xs">
-                            </div>
-                            <div class="sm:col-span-3">
-                                <label for="perfil_num_ext" class="ri-label text-xs font-bold mb-1 block">Número</label>
-                                <input type="text" id="perfil_num_ext" name="numero_exterior" value="{{ $numExtPersona }}" maxlength="20" placeholder="Ej. 120 o S/N" class="ri-input w-full font-mono text-xs">
-                            </div>
-                            <div class="sm:col-span-3">
-                                <label for="perfil_num_int" class="ri-label text-xs font-bold mb-1 block">Número interior (opcional)</label>
-                                <input type="text" id="perfil_num_int" name="numero_interior" value="{{ $numIntPersona }}" maxlength="20" placeholder="Opcional" class="ri-input w-full font-mono text-xs">
-                            </div>
+                            <x-ui.input
+                                id="perfil_calle"
+                                name="calle"
+                                label="Calle"
+                                icon="map-pin"
+                                :value="$callePersona"
+                                maxlength="150"
+                                placeholder="Ej. Av. Hidalgo"
+                                span="lg"
+                                class="uppercase text-xs"
+                            />
+                            <x-ui.input
+                                id="perfil_num_ext"
+                                name="numero_exterior"
+                                label="Número"
+                                icon="home"
+                                :value="$numExtPersona"
+                                maxlength="20"
+                                placeholder="Ej. 120 o S/N"
+                                span="sm"
+                                class="font-mono text-xs"
+                            />
+                            <x-ui.input
+                                id="perfil_num_int"
+                                name="numero_interior"
+                                label="Número interior (opcional)"
+                                icon="hashtag"
+                                :value="$numIntPersona"
+                                maxlength="20"
+                                placeholder="Opcional"
+                                span="sm"
+                                class="font-mono text-xs"
+                            />
                         </div>
                     </div>
 
                     <div id="mensajeFeedbackPerfilGeneral" class="hidden p-3 rounded-xl text-xs font-bold"></div>
 
                     <div class="pt-3 flex flex-wrap items-center justify-between gap-3 border-t" style="border-color: var(--ri-border-subtle);">
-                        <button type="submit" id="btnGuardarPerfilGeneral" class="ri-btn ri-btn-primary px-5 py-2.5 rounded-xl font-black text-xs inline-flex items-center gap-2 cursor-pointer shadow-sm">
-                            <i class="fas fa-check"></i>
+                        <button type="submit" id="btnGuardarPerfilGeneral" data-ri-loading-text="Guardando..." class="ri-btn ri-btn-primary px-5 py-2.5 rounded-xl font-black text-xs inline-flex items-center gap-2 cursor-pointer shadow-sm">
+                            <x-ui.heroicon name="check" class="w-4 h-4" />
                             <span>Guardar Datos de Perfil</span>
                         </button>
                         <button type="button" data-perfil-next="avatar" class="ri-btn ri-btn-outline px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">

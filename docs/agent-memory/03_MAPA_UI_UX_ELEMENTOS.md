@@ -23,9 +23,9 @@
 ---
 
 ## 2. Diagnóstico Forense de CSP y Brechas UX Críticas
-1. **Colisión Crítica Laravel vs. Apache en Producción (`retoiguana-vhost.conf:83`):**
-   - `SecurityHeadersMiddleware.php` envía Modo A estricto con `nonce` en `/login` y Modo B con `'unsafe-inline' 'unsafe-eval'` + CDNs (`jsdelivr`, `cdnjs`, `fonts.googleapis`, `accounts.google.com`) en el resto, junto con `Content-Security-Policy-Report-Only`.
-   - En cambio, `deploy/produccion-nativo-1k/apache2/retoiguana-vhost.conf:83` fuerza `Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; ..."`, lo que **sobrescribe a Laravel y bloquearía en producción** Livewire/Alpine, Google OAuth, MathJax/KaTeX/Chart.js/FontAwesome CDN y scripts inline pendientes.
+1. **Colisión Laravel vs. Apache en Producción (`retoiguana-vhost.conf:85`) — RESUELTA (`SPEC-003`):**
+   - `retoiguana-vhost.conf` migró a `Header always setifempty Content-Security-Policy` y `camera=(self)` para actuar solo como respaldo en estáticos sin pisar el nonce dinámico de `SecurityHeadersMiddleware.php` (que ahora incluye `frame-src 'self' blob:`).
+   - `dashboard.blade.php` autohospeda `Inter` y `Montserrat` vía `public/css/fonts-locales.css` (cero `fonts.googleapis.com`) y carga los módulos CSP-safe `ri-image-dropzone.js` y `ri-form-guard.js`.
 2. **Deuda cuantificada hacia CSP `default-src 'self'` puro:**
    - `api/resources/views/` (168 Blade): **123 `onclick=`** en 18 vistas, **~265 `style="..."`** en UI (fuera de `emails/` y `exports/`), **21 `<script>` ejecutables sin nonce** y **1 `.innerHTML`**.
    - `api/public/js/` (75 archivos sin Vite): **148 `.innerHTML`** en módulos propios (`admin.js` [45], `directorio-ems.js` [38], `evaluador.js` [15], `examen.js` [13]) y **61 `onclick=`** en plantillas JS.
