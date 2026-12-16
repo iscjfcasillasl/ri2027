@@ -320,13 +320,6 @@ class AdminController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
-        DB::statement('CALL sp_crear_pregunta_legacy(?, ?, ?, ?, ?)', [
-            $request->category_id,
-            $request->exam_schedule_id,
-            $request->question_text,
-            $request->requires_justification ? 1 : 0,
-            $request->question_type,
-        ]);
         $question = new Question($request->only('category_id', 'exam_schedule_id', 'question_text', 'requires_justification', 'question_type'));
         $question->id = 1;
 
@@ -460,18 +453,6 @@ class AdminController extends Controller
         $passwordPlano = \Illuminate\Support\Str::random(10);
 
         $curpUpper = $request->curp ? strtoupper((string) $request->curp) : null;
-        DB::statement('CALL sp_crear_usuario_legacy(?, ?, ?, ?, ?, ?, ?, ?, ?)', [
-            $request->name,
-            $request->email,
-            bcrypt($passwordPlano),
-            $role?->id ?? 1,
-            $request->school,
-            $request->control_number,
-            $curpUpper,
-            $request->gender,
-            $request->phone,
-        ]);
-
         $user = User::where('curp', $curpUpper)->first() ?? User::where('correo_acceso', $request->email)->first() ?? new User([
             'curp' => $curpUpper,
             'correo_acceso' => $request->email,

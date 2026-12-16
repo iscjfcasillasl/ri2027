@@ -1,4 +1,5 @@
 <div class="w-full bg-[#f8fafc] text-slate-800 min-h-screen py-8 px-4 sm:px-6 lg:px-8 font-sans">
+    <link rel="stylesheet" href="{{ asset('css/publicaciones-v34.css') }}?v={{ file_exists(public_path('css/publicaciones-v34.css')) ? filemtime(public_path('css/publicaciones-v34.css')) : '1' }}">
     <div class="max-w-5xl mx-auto space-y-8">
 
         <!-- =========================================================================
@@ -121,13 +122,20 @@
                     </figure>
                 @endif
 
-                <div class="prose prose-slate max-w-none text-slate-800 leading-relaxed text-sm sm:text-base space-y-5">
+                <div class="ri-editorial-doc prose prose-slate max-w-none text-slate-800 leading-relaxed text-sm sm:text-base space-y-5 flow-root">
+                    @php
+                        $validadorPub = app(\App\Domains\Publicaciones\Services\PublicationContentValidator::class);
+                    @endphp
                     @foreach($bloquesEditorial as $bloque)
                         @php $tipoB = strtoupper((string) ($bloque['tipo'] ?? '')); @endphp
                         @if($tipoB === 'ENCABEZADO' && !empty($bloque['texto']))
                             <h2 class="text-xl font-black text-slate-900 pt-2">{{ $bloque['texto'] }}</h2>
-                        @elseif($tipoB === 'PARRAFO' && !empty($bloque['html']))
-                            <div>{!! nl2br(e(strip_tags((string) $bloque['html']))) !!}</div>
+                        @elseif(in_array($tipoB, ['PARRAFO', 'DOCUMENTO_WORD'], true) && !empty($bloque['html']))
+                            @php
+                                $rawHtml = (string) $bloque['html'];
+                                $htmlSeguro = $validadorPub->purificarHtmlEditorial($rawHtml);
+                            @endphp
+                            <div class="ri-doc-flow flow-root">{!! $htmlSeguro !== '' ? $htmlSeguro : nl2br(e(strip_tags($rawHtml))) !!}</div>
                         @elseif($tipoB === 'LISTA_VINETAS' && !empty($bloque['items']))
                             <ul class="list-disc pl-6 space-y-1.5">
                                 @foreach($bloque['items'] as $itemLista)
@@ -144,17 +152,21 @@
                                 @endif
                             </div>
                         @elseif($tipoB === 'IMAGEN_MARCO' && !empty($bloque['url']))
-                            @php
-                                $al = (string) ($bloque['alineacion'] ?? 'center');
-                                $esc = max(25, min(100, (int) ($bloque['escala_pct'] ?? 75)));
-                                $widthCls = match (true) {
-                                    $al === 'full' || $esc >= 90 => 'w-full',
-                                    $esc >= 65 => 'w-full sm:w-3/4',
-                                    $esc >= 45 => 'w-full sm:w-1/2',
-                                    default => 'w-full sm:w-2/5',
-                                };
-                                $alignCls = $al === 'left' ? 'mr-auto text-left' : ($al === 'right' ? 'ml-auto text-right' : 'mx-auto text-center');
-                            @endphp
+                                @php
+                                    $al = (string) ($bloque['alineacion'] ?? 'center');
+                                    $esc = max(25, min(100, (int) ($bloque['escala_pct'] ?? 75)));
+                                    $widthCls = match (true) {
+                                        $al === 'full' || $esc >= 90 => 'w-full',
+                                        $esc >= 65 => 'w-full sm:w-3/4',
+                                        $esc >= 45 => 'w-full sm:w-1/2',
+                                        default => 'w-full sm:w-2/5',
+                                    };
+                                    $alignCls = match ($al) {
+                                        'left' => 'sm:float-left sm:mr-6 sm:mb-3 text-left',
+                                        'right' => 'sm:float-right sm:ml-6 sm:mb-3 text-right',
+                                        default => 'mx-auto text-center clear-both',
+                                    };
+                                @endphp
                             <figure class="{{ $widthCls }} {{ $alignCls }} space-y-1.5">
                                 <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-white">
                                     <img src="{{ asset(ltrim((string) $bloque['url'], '/')) }}"

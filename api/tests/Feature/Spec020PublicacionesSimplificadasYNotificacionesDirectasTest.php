@@ -90,10 +90,10 @@ class Spec020PublicacionesSimplificadasYNotificacionesDirectasTest extends TestC
         $html = view('dashboard.modulos.seccion_publicaciones_combo', ['user' => $admin])->render();
         $this->assertStringContainsString('moduloPublicacionesComboV34', $html);
         $this->assertStringContainsString('data-pub-action="nueva-publicacion"', $html);
-        $this->assertStringContainsString('2. Editor Avanzado', $html);
-        $this->assertStringContainsString('4. Notificaciones Directas', $html);
-        $this->assertStringContainsString('Portal Web (Inicio / Tablero)', $html);
-        $this->assertStringContainsString('Correo Electrónico (Por defecto al usuario o plantel)', $html);
+        $this->assertStringContainsString('2. Editor de Publicación', $html);
+        $this->assertStringContainsString('3. Notificaciones Directas', $html);
+        $this->assertStringContainsString('Portal Web', $html);
+        $this->assertStringContainsString('Correo Electrónico (Usuario / Plantel)', $html);
         $this->assertStringNotContainsString('style="background', $html);
     }
 }

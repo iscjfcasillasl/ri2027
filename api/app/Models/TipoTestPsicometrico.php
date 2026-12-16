@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TipoTestPsicometrico extends Model
 {
-    protected $table = 'tipos_test_psicometrico';
+    protected $table = 'cat_tipos_test_psicometrico';
     protected $primaryKey = 'codigo_tipo';
     public $incrementing = false;
     protected $keyType = 'string';

@@ -37,7 +37,7 @@ class Pla154ConvocatoriasTabsAcopladosYAnaliticaVocacionalTest extends TestCase
         DB::table('convocatoria_bloque')->where('codigo_seccion', 'like', 'SEC-%T154%')->delete();
         DB::table('convocatoria_seccion')->where('id_convocatoria', $this->convTemp)->delete();
         DB::table('plantillas_reconocimientos')->where('codigo_convocatoria', $this->convTemp)->delete();
-        DB::table('cronograma_convocatoria')->where('codigo_convocatoria', $this->convTemp)->delete();
+        DB::table('convocatoria_cronograma')->where('codigo_convocatoria', $this->convTemp)->delete();
         DB::table('fases_convocatoria')->where('codigo_convocatoria', $this->convTemp)->delete();
         DB::table('tracks_convocatoria')->where('codigo_convocatoria', $this->convTemp)->delete();
         DB::table('estimulos_convocatoria')->where('codigo_convocatoria', $this->convTemp)->delete();
@@ -80,9 +80,9 @@ class Pla154ConvocatoriasTabsAcopladosYAnaliticaVocacionalTest extends TestCase
             ->where('codigo_convocatoria', 'CONV2027')
             ->where('codigo_fase', 'FASE1LOC')
             ->first();
-        $hito1Conv2027Antes = DB::table('cronograma_convocatoria')
+        $hito1Conv2027Antes = DB::table('convocatoria_cronograma')
             ->where('codigo_convocatoria', 'CONV2027')
-            ->where('codigo_hito', 'HITO01')
+            ->where('orden', 1)
             ->first();
 
         // 1. Crear convocatoria de prueba temporal (inactiva en portal)
@@ -124,9 +124,9 @@ class Pla154ConvocatoriasTabsAcopladosYAnaliticaVocacionalTest extends TestCase
             ->where('codigo_convocatoria', 'CONV2027')
             ->where('codigo_fase', 'FASE1LOC')
             ->first();
-        $hito1Conv2027Despues = DB::table('cronograma_convocatoria')
+        $hito1Conv2027Despues = DB::table('convocatoria_cronograma')
             ->where('codigo_convocatoria', 'CONV2027')
-            ->where('codigo_hito', 'HITO01')
+            ->where('orden', 1)
             ->first();
 
         $this->assertEquals($fase1Conv2027Antes?->fecha_inicio, $fase1Conv2027Despues?->fecha_inicio);

@@ -643,33 +643,6 @@ class CoordinadorPlantelService
             $descripcion .= ' Observaciones: ' . Str::limit((string) $datos['observaciones'], 300) . '.';
         }
 
-        $hashEvento = hash('sha256', implode('|', [
-            (string) $inscripcion->folio_inscripcion,
-            (string) $inscripcion->codigo_estado,
-            self::ESTADO_INSCRIPCION_CONFIRMADA,
-            (string) $curpCoordinador,
-            (string) ($numeroControl ?? ''),
-            now()->toIso8601String(),
-        ]));
-
-        // Bitácora legacy (compatibilidad con la UI existente).
-        if (Schema::hasTable('bitacora_auditoria_sistema')) {
-            try {
-                DB::select('CALL sp_registrar_bitacora_legacy_coordinador(?, ?, ?, ?, ?, ?, ?, ?)', [
-                    (string) Str::uuid(),
-                    $hashEvento,
-                    'inscripciones',
-                    'VALIDACION_COORDINADOR_PLANTEL',
-                    (string) $inscripcion->folio_inscripcion,
-                    (string) $inscripcion->folio_inscripcion,
-                    $descripcion,
-                    $this->ipCliente(),
-                ]);
-            } catch (Throwable) {
-                // La compatibilidad legacy es best-effort; la auditoría atómica es obligatoria.
-            }
-        }
-
         // Auditoría atómica 5FN (Fase 4b).
         $campos = [[
             'nombre_campo' => 'codigo_estado',

@@ -115,14 +115,6 @@ class ExamController extends Controller
             $assignedIds = array_merge($assignedIds, $ids);
         }
 
-        DB::statement('CALL sp_crear_intento_examen_legacy(?, ?, ?, ?, ?)', [
-            $user->id,
-            $schedule->id,
-            $ahora,
-            'in_progress',
-            json_encode($assignedIds),
-        ]);
-
         $exam = new Exam([
             'user_id'          => $user->id,
             'exam_schedule_id' => $schedule->id,
@@ -195,13 +187,6 @@ class ExamController extends Controller
             $optionData = ['option_id' => $request->option_id, 'selected_options' => null];
         }
 
-        // Actualizar o crear respuesta por SP legacy 5FN
-        DB::statement('CALL sp_guardar_respuesta_estudiante_legacy(?, ?, ?, ?)', [
-            $exam->id,
-            $request->question_id,
-            is_numeric($request->option_id) ? (int) $request->option_id : null,
-            is_array($request->option_id) ? json_encode($request->option_id) : null,
-        ]);
         $answer = new StudentAnswer(array_merge(
             ['exam_id' => $exam->id, 'question_id' => $request->question_id],
             $optionData
@@ -226,21 +211,10 @@ class ExamController extends Controller
             'imagen'      => 'required|image|max:5120',
         ]);
 
-        // Asegurar que exista un registro de respuesta para vincular la imagen
-        DB::statement('CALL sp_guardar_respuesta_estudiante_legacy(?, ?, ?, ?)', [
-            $exam->id,
-            $request->question_id,
-            null,
-            null,
-        ]);
         $answer = new StudentAnswer(['exam_id' => $exam->id, 'question_id' => $request->question_id, 'option_id' => null]);
         $answer->id = 1;
 
         $path = $request->file('imagen')->store("justificaciones/{$exam->id}", 'public');
-        DB::statement('CALL sp_guardar_justificacion_imagen_legacy(?, ?)', [
-            $answer->id,
-            $path,
-        ]);
         $just = new ImageJustification([
             'student_answer_id' => $answer->id,
             'image_path'        => $path,

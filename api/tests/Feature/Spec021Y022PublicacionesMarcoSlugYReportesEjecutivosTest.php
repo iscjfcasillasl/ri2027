@@ -45,7 +45,7 @@ class Spec021Y022PublicacionesMarcoSlugYReportesEjecutivosTest extends TestCase
             ],
         ]);
 
-        $this->assertSame('1.2', $san['schema_version']);
+        $this->assertSame('1.3', $san['schema_version']);
         $this->assertSame('gran-final-reto-iguana-2027', $san['meta']['slug']);
         $this->assertTrue($san['meta']['aplicar_marco_oficial']);
         $this->assertCount(4, $san['bloques']);

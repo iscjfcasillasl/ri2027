@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Subsistema extends Model
 {
-    protected $table = 'subsistemas';
-    protected $primaryKey = 'codigo_subsistema';
+    protected $table = 'cat_subsistemas';
+    protected $primaryKey = 'cve_subsistema';
     public $incrementing = false;
     protected $keyType = 'string';
     public $timestamps = false;

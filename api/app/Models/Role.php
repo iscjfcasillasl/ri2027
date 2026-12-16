@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Role extends Model
 {
-    protected $table = 'roles';
+    protected $table = 'cat_roles';
     protected $primaryKey = 'codigo_rol';
     public $incrementing = false;
     protected $keyType = 'string';

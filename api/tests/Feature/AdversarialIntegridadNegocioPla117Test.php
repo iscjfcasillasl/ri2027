@@ -308,7 +308,7 @@ class AdversarialIntegridadNegocioPla117Test extends TestCase
     public function test_asignador_examen_falla_con_domain_exception_si_solo_hay_reactivos_mismo_plantel_o_otro_subsistema(): void
     {
         // Crear 2 planteles sintéticos en subsistema aislado 'TESTSUB' para probar exclusión y aislamiento estricto
-        DB::table('subsistemas')->insertOrIgnore([
+        DB::table('cat_subsistemas')->insertOrIgnore([
             'codigo_subsistema' => 'TESTSUB',
             'nombre' => 'Subsistema Prueba Aislamiento',
             'siglas' => 'TESTSUB',

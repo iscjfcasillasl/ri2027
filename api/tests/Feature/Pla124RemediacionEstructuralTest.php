@@ -321,7 +321,7 @@ class Pla124RemediacionEstructuralTest extends TestCase
                 }
             }
             DB::table('usuario_firma_autografa')->where('curp', $curpPrueba)->delete();
-            DB::table('cat_firmante_autorizado')->where('curp', $curpPrueba)->delete();
+            DB::table('cat_autoridades_firmantes')->where('curp_persona', $curpPrueba)->delete();
             DB::table('historial_directores_itnn')->where('curp_director', $curpPrueba)->delete();
             if ($dirActual) {
                 DB::table('historial_directores_itnn')

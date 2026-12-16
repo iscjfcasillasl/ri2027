@@ -83,6 +83,10 @@ final class PublicacionComboService
                 ->limit(150)
                 ->get()
                 ->all(),
+            'planteles_confirmados' => DB::table('vw_pub_planteles_confirmados')
+                ->orderBy('nombre_plantel')
+                ->get()
+                ->all(),
             'subsistemas' => DB::table('vw_cat_subsistemas_activos')
                 ->where('activo', 1)
                 ->orderBy('nombre_subsistema')
@@ -423,6 +427,7 @@ final class PublicacionComboService
             'titulo' => (string) $publicacion->titulo,
             'subtitulo' => (string) ($publicacion->subtitulo ?? ''),
             'resumen_corto' => (string) ($publicacion->resumen_corto ?? ''),
+            'cuerpo_html_seguro' => $this->compilarHtmlSeguroDesdeSchema((string) ($publicacion->content_schema_json ?? '')),
             'incrustacion_cid' => true,
             'url_panel' => url('/dashboard/publicaciones'),
         ];
@@ -536,5 +541,194 @@ final class PublicacionComboService
         }
 
         return false;
+    }
+
+    /**
+     * SPEC-034: Consulta planteles con participación confirmada ('CONF', es_sandbox = 0)
+     * y usuarios individuales activos (Director, Docente, Alumno) vinculados a esos planteles.
+     *
+     * @param array<string, mixed> $filtros
+     * @return array{planteles: list<array<string, mixed>>, destinatarios: list<array<string, mixed>>}
+     */
+    public function listarPlantelesConfirmadosYDestinatarios(array $filtros = []): array
+    {
+        $termino = strtoupper(trim((string) ($filtros['q'] ?? '')));
+        $subsistema = strtoupper(trim((string) ($filtros['subsistema'] ?? '')));
+        $rolFiltro = strtoupper(trim((string) ($filtros['rol'] ?? '')));
+
+        $clavesPlantel = array_values(array_unique(array_filter(array_map(
+            static fn (mixed $v): string => strtoupper(trim((string) $v)),
+            is_array($filtros['planteles'] ?? null) ? $filtros['planteles'] : []
+        ), static fn (string $v): bool => $v !== '')));
+
+        $qp = DB::table('vw_pub_planteles_confirmados')->orderBy('nombre_plantel');
+        if ($subsistema !== '') {
+            $qp->where('codigo_subsistema', $subsistema);
+        }
+        if ($termino !== '') {
+            $qp->where(function ($sub) use ($termino) {
+                $sub->whereRaw('UPPER(nombre_plantel) LIKE ?', ['%' . $termino . '%'])
+                    ->orWhereRaw('UPPER(clave_plantel) LIKE ?', ['%' . $termino . '%'])
+                    ->orWhereRaw('UPPER(COALESCE(municipio, "")) LIKE ?', ['%' . $termino . '%'])
+                    ->orWhereRaw('UPPER(COALESCE(siglas_subsistema, "")) LIKE ?', ['%' . $termino . '%']);
+            });
+        }
+        $planteles = $qp->limit(250)->get()->map(static fn (object $r): array => (array) $r)->all();
+
+        $destinatarios = [];
+        if ($clavesPlantel !== []) {
+            $qd = DB::table('vw_pub_destinatarios_confirmados')
+                ->whereIn('clave_plantel', $clavesPlantel)
+                ->orderByDesc('es_director_por_defecto')
+                ->orderBy('grupo_perfil')
+                ->orderBy('nombre_completo');
+
+            if (in_array($rolFiltro, ['DIRECTOR', 'DOCENTE', 'ALUMNO'], true)) {
+                $qd->where('grupo_perfil', $rolFiltro);
+            }
+            if (! empty($filtros['q_persona'])) {
+                $tp = strtoupper(trim((string) $filtros['q_persona']));
+                $qd->where(function ($sub) use ($tp) {
+                    $sub->whereRaw('UPPER(nombre_completo) LIKE ?', ['%' . $tp . '%'])
+                        ->orWhereRaw('UPPER(correo_acceso) LIKE ?', ['%' . $tp . '%'])
+                        ->orWhereRaw('UPPER(curp) LIKE ?', ['%' . $tp . '%']);
+                });
+            }
+
+            $destinatarios = $qd->limit(300)->get()->map(static fn (object $r): array => (array) $r)->all();
+        }
+
+        return [
+            'planteles'     => $planteles,
+            'destinatarios' => $destinatarios,
+        ];
+    }
+
+    /**
+     * SPEC-034: Resuelve la lista final de destinatarios para notificación directa sobre
+     * planteles confirmados. Si se seleccionan planteles sin personas específicas,
+     * resuelve por defecto al Director de cada plantel confirmado.
+     *
+     * @param list<string> $clavesPlantel
+     * @param list<string> $curpsIndividuales
+     * @return list<array{email: string, nombre: string, plantel: string, clave_plantel: string, rol: string}>
+     */
+    public function resolverDestinatariosConfirmadosDirectos(
+        array $clavesPlantel,
+        array $curpsIndividuales = [],
+    ): array {
+        $claves = array_values(array_unique(array_filter(array_map(
+            static fn (mixed $v): string => strtoupper(trim((string) $v)),
+            $clavesPlantel
+        ), static fn (string $v): bool => $v !== '')));
+
+        if ($claves === []) {
+            return [];
+        }
+
+        $plantelesConf = DB::table('vw_pub_planteles_confirmados')
+            ->whereIn('clave_plantel', $claves)
+            ->get()
+            ->keyBy(static fn (object $r): string => strtoupper((string) $r->clave_plantel));
+
+        foreach ($claves as $cct) {
+            if (! $plantelesConf->has($cct)) {
+                throw new \InvalidArgumentException(
+                    "El plantel {$cct} no tiene participación confirmada vigente en el Reto Iguana."
+                );
+            }
+        }
+
+        $curps = array_values(array_unique(array_filter(array_map(
+            static fn (mixed $v): string => strtoupper(trim((string) $v)),
+            $curpsIndividuales
+        ), static fn (string $v): bool => strlen($v) === 18)));
+
+        $resueltos = [];
+        $vistos = [];
+
+        if ($curps !== []) {
+            $personas = DB::table('vw_pub_destinatarios_confirmados')
+                ->whereIn('clave_plantel', $claves)
+                ->whereIn('curp', $curps)
+                ->get();
+
+            foreach ($personas as $per) {
+                $email = strtolower(trim((string) ($per->correo_acceso ?? '')));
+                if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false || isset($vistos[$email])) {
+                    continue;
+                }
+                $vistos[$email] = true;
+                $resueltos[] = [
+                    'email'         => $email,
+                    'nombre'        => trim((string) ($per->nombre_completo ?? 'Destinatario Institucional')),
+                    'plantel'       => trim((string) ($per->nombre_plantel ?? $per->clave_plantel)),
+                    'clave_plantel' => strtoupper((string) $per->clave_plantel),
+                    'rol'           => (string) ($per->grupo_perfil ?? 'USUARIO'),
+                ];
+            }
+
+            if ($resueltos === []) {
+                throw new \InvalidArgumentException(
+                    'Los destinatarios individuales seleccionados no pertenecen a los planteles confirmados o no tienen correo válido.'
+                );
+            }
+
+            return $resueltos;
+        }
+
+        // Sin selección individual: enviar por defecto al Director de cada plantel confirmado seleccionado
+        $directoresCuenta = DB::table('vw_pub_destinatarios_confirmados')
+            ->whereIn('clave_plantel', $claves)
+            ->where('grupo_perfil', 'DIRECTOR')
+            ->orderByDesc('es_director_por_defecto')
+            ->get()
+            ->groupBy(static fn (object $r): string => strtoupper((string) $r->clave_plantel));
+
+        foreach ($claves as $cct) {
+            $pl = $plantelesConf->get($cct);
+            $dirRow = $directoresCuenta->get($cct)?->first();
+            $email = strtolower(trim((string) ($dirRow->correo_acceso ?? $pl->correo_director ?? $pl->correo_contacto_plantel ?? '')));
+            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false || isset($vistos[$email])) {
+                continue;
+            }
+            $vistos[$email] = true;
+            $resueltos[] = [
+                'email'         => $email,
+                'nombre'        => trim((string) ($dirRow->nombre_completo ?? $pl->nombre_director ?? $pl->nombre_plantel ?? 'Director(a) del Plantel')),
+                'plantel'       => trim((string) ($pl->nombre_plantel ?? $cct)),
+                'clave_plantel' => $cct,
+                'rol'           => 'DIRECTOR',
+            ];
+        }
+
+        if ($resueltos === []) {
+            throw new \InvalidArgumentException(
+                'Los planteles confirmados seleccionados no cuentan con correo de Director registrado; selecciona una persona específica o correo válido.'
+            );
+        }
+
+        return $resueltos;
+    }
+
+    private function compilarHtmlSeguroDesdeSchema(string $schemaRaw): string
+    {
+        $schema = json_decode($schemaRaw, true);
+        if (! is_array($schema) || ! is_array($schema['bloques'] ?? null)) {
+            return '';
+        }
+
+        $partes = [];
+        foreach ($schema['bloques'] as $b) {
+            if (! is_array($b)) {
+                continue;
+            }
+            $tipo = strtoupper((string) ($b['tipo'] ?? ''));
+            if (in_array($tipo, ['PARRAFO', 'DOCUMENTO_WORD'], true) && ! empty($b['html'])) {
+                $partes[] = $this->validator->purificarHtmlEditorial((string) $b['html']);
+            }
+        }
+
+        return trim(implode("\n", array_filter($partes)));
     }
 }

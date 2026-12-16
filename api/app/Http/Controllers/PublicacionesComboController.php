@@ -138,6 +138,7 @@ final class PublicacionesComboController extends Controller
                     'media_upload' => route('publications.api.media.upload'),
                     'outbox' => route('publications.api.outbox'),
                     'eventos_directos' => route('publications.api.eventos_directos.index'),
+                    'destinatarios_confirmados' => route('publications.api.destinatarios_confirmados.index'),
                     'notificacion_directa' => route('publications.api.notificacion_directa.send'),
                     'base_api' => url('/api/v1/publications'),
                     'volver_dashboard' => url('/dashboard/admin?modulo=publicaciones'),
@@ -470,8 +471,41 @@ final class PublicacionesComboController extends Controller
     }
 
     /**
-     * SPEC-020 (#6): Encola una notificación directa transaccional a un usuario (correo o CURP)
-     * o a un plantel EMS (correo oficial por defecto) vía `sp_outbox_encolar`.
+     * SPEC-034: Lista planteles con participación confirmada ('CONF', es_sandbox = 0)
+     * y destinatarios individuales filtrables (DIRECTOR, DOCENTE, ALUMNO).
+     * `GET /api/v1/publications/destinatarios-confirmados`
+     */
+    public function listarDestinatariosConfirmados(Request $request): JsonResponse
+    {
+        $user = $this->resolverUsuario();
+        if (! $this->puedeCrearOEditar($user)) {
+            return response()->json(['success' => false, 'message' => 'Acceso denegado.'], 403);
+        }
+
+        $plantelesParam = $request->input('planteles', []);
+        if (is_string($plantelesParam)) {
+            $plantelesParam = array_filter(array_map('trim', explode(',', $plantelesParam)));
+        }
+
+        $datos = $this->service->listarPlantelesConfirmadosYDestinatarios([
+            'q'         => $request->query('q', ''),
+            'subsistema'=> $request->query('subsistema', ''),
+            'rol'       => $request->query('rol', ''),
+            'q_persona' => $request->query('q_persona', ''),
+            'planteles' => is_array($plantelesParam) ? $plantelesParam : [],
+        ]);
+
+        return response()->json([
+            'success'       => true,
+            'planteles'     => $datos['planteles'],
+            'destinatarios' => $datos['destinatarios'],
+        ]);
+    }
+
+    /**
+     * SPEC-020 (#6) + SPEC-034: Encola notificaciones directas en modal a uno o más
+     * planteles confirmados (por defecto a su Director) o a docentes/alumnos individuales
+     * filtrados de esos planteles vía `sp_outbox_encolar`.
      * `POST /api/v1/publications/notificacion-directa`
      */
     public function enviarNotificacionDirecta(Request $request): JsonResponse
@@ -486,6 +520,11 @@ final class PublicacionesComboController extends Controller
             'correo_destino'       => ['nullable', 'email:rfc', 'max:180'],
             'curp_destinatario'    => ['nullable', 'string', 'size:18'],
             'clave_plantel'        => ['nullable', 'string', 'max:15'],
+            'clave_planteles'      => ['nullable', 'array', 'max:150'],
+            'clave_planteles.*'    => ['string', 'max:15'],
+            'curps_destinatarios'  => ['nullable', 'array', 'max:250'],
+            'curps_destinatarios.*'=> ['string', 'size:18'],
+            'rol_filtro'           => ['nullable', 'string', 'in:TODOS,DIRECTOR,DOCENTE,ALUMNO'],
             'asunto_personalizado' => ['nullable', 'string', 'max:220'],
             'cuerpo_personalizado' => ['nullable', 'string', 'max:4000'],
             'variables'            => ['nullable', 'array'],
@@ -495,54 +534,94 @@ final class PublicacionesComboController extends Controller
             return response()->json(['success' => false, 'message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
         }
 
-        $correoDestino = trim((string) ($request->input('correo_destino') ?? ''));
-        $variables = is_array($request->input('variables')) ? $request->input('variables') : [];
+        $variablesBase = is_array($request->input('variables')) ? $request->input('variables') : [];
+        $asuntoPers = $request->filled('asunto_personalizado') ? (string) $request->input('asunto_personalizado') : null;
+        $cuerpoPers = $request->filled('cuerpo_personalizado') ? (string) $request->input('cuerpo_personalizado') : null;
+        $srv = app(NotificacionDirectaEventoService::class);
 
-        // Resolución automática por defecto: usuario (CURP) o plantel (clave_plantel)
-        if ($correoDestino === '' && $request->filled('curp_destinatario')) {
-            $curpObj = strtoupper(trim((string) $request->input('curp_destinatario')));
-            $alumno = DB::table('vw_alumnos_perfil')->where('curp', $curpObj)->first();
-            if ($alumno) {
-                $correoDestino = trim((string) ($alumno->correo_electronico ?? $alumno->correo_acceso ?? ''));
-                $variables['nombre'] = $variables['nombre'] ?? trim((string) ($alumno->nombre_completo ?? 'Participante'));
-                $variables['plantel'] = $variables['plantel'] ?? trim((string) ($alumno->nombre_plantel ?? ''));
+        $clavesMulti = is_array($request->input('clave_planteles')) ? $request->input('clave_planteles') : [];
+        if ($clavesMulti === [] && $request->filled('clave_plantel')) {
+            $clavesMulti = [(string) $request->input('clave_plantel')];
+        }
+        $curpsMulti = is_array($request->input('curps_destinatarios')) ? $request->input('curps_destinatarios') : [];
+
+        // 1. Modo Institucional SPEC-034: uno o varios planteles confirmados (+ personas individuales opcionales)
+        if ($clavesMulti !== []) {
+            try {
+                $destinatarios = $this->service->resolverDestinatariosConfirmadosDirectos($clavesMulti, $curpsMulti);
+                $encolados = [];
+                foreach ($destinatarios as $dest) {
+                    $vars = array_merge($variablesBase, [
+                        'nombre'        => $variablesBase['nombre'] ?? $dest['nombre'],
+                        'plantel'       => $variablesBase['plantel'] ?? $dest['plantel'],
+                        'clave_plantel' => $variablesBase['clave_plantel'] ?? $dest['clave_plantel'],
+                        'rol'           => $variablesBase['rol'] ?? $dest['rol'],
+                    ]);
+                    $encolados[] = $srv->encolarNotificacionDirecta(
+                        (string) $request->input('codigo_evento'),
+                        $dest['email'],
+                        $vars,
+                        null,
+                        $asuntoPers,
+                        $cuerpoPers,
+                        (string) ($user?->curp ?? '')
+                    );
+                }
+
+                $total = count($encolados);
+                return response()->json([
+                    'success'         => true,
+                    'message'         => $total === 1
+                        ? 'Notificación directa encolada correctamente para 1 destinatario confirmado.'
+                        : "Notificación directa encolada correctamente para {$total} destinatarios confirmados.",
+                    'total_encolados' => $total,
+                    'destinatarios'   => $destinatarios,
+                    'outbox'          => $encolados[0] ?? null,
+                    'outbox_lista'    => $encolados,
+                ], 201);
+            } catch (\InvalidArgumentException $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
             }
         }
 
-        if ($correoDestino === '' && $request->filled('clave_plantel')) {
-            $claveP = strtoupper(trim((string) $request->input('clave_plantel')));
-            $plantel = DB::table('vw_planteles_detalle_completo')->where('clave_plantel', $claveP)->first();
-            if ($plantel) {
-                $correoDestino = trim((string) ($plantel->correo_contacto ?? $plantel->director_correo ?? ''));
-                $variables['plantel'] = $variables['plantel'] ?? trim((string) ($plantel->nombre ?? $claveP));
-                $variables['clave_plantel'] = $variables['clave_plantel'] ?? $claveP;
-                $variables['nombre'] = $variables['nombre'] ?? trim((string) ($plantel->director_nombre_completo ?? $plantel->nombre ?? 'Autoridad del Plantel'));
+        // 2. Compatibilidad directa puntual (CURP individual o correo explícito)
+        $correoDestino = trim((string) ($request->input('correo_destino') ?? ''));
+        $variables = $variablesBase;
+
+        if ($correoDestino === '' && $request->filled('curp_destinatario')) {
+            $curpObj = strtoupper(trim((string) $request->input('curp_destinatario')));
+            $personaDest = DB::table('vw_pub_destinatarios_confirmados')->where('curp', $curpObj)->first()
+                ?? DB::table('vw_usuarios_seguridad_principal')->where('curp', $curpObj)->first();
+            if ($personaDest) {
+                $correoDestino = trim((string) ($personaDest->correo_acceso ?? ''));
+                $variables['nombre'] = $variables['nombre'] ?? trim((string) ($personaDest->nombre_completo ?? 'Participante'));
+                $variables['plantel'] = $variables['plantel'] ?? trim((string) ($personaDest->nombre_plantel ?? ''));
             }
         }
 
         if ($correoDestino === '') {
             return response()->json([
                 'success' => false,
-                'message' => 'Indica un correo destinatario válido, una CURP registrada o un plantel con correo oficial.',
+                'message' => 'Selecciona al menos un plantel confirmado o indica un correo/CURP destinatario válido.',
             ], 422);
         }
 
         try {
-            $srv = app(NotificacionDirectaEventoService::class);
             $encolado = $srv->encolarNotificacionDirecta(
                 (string) $request->input('codigo_evento'),
                 $correoDestino,
                 $variables,
                 null,
-                $request->filled('asunto_personalizado') ? (string) $request->input('asunto_personalizado') : null,
-                $request->filled('cuerpo_personalizado') ? (string) $request->input('cuerpo_personalizado') : null,
+                $asuntoPers,
+                $cuerpoPers,
                 (string) ($user?->curp ?? '')
             );
 
             return response()->json([
-                'success' => true,
-                'message' => 'Notificación directa encolada correctamente para envío por correo oficial.',
-                'outbox'  => $encolado,
+                'success'         => true,
+                'message'         => 'Notificación directa encolada correctamente para envío por correo oficial.',
+                'total_encolados' => 1,
+                'outbox'          => $encolado,
             ], 201);
         } catch (\InvalidArgumentException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);

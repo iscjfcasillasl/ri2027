@@ -193,7 +193,7 @@ class NoticiasInstitucionalesController extends Controller
 
         // Auditoría inmutable de emisión masiva
         app(AuditoriaAtomicaService::class)->registrarCambios(
-            'noticias_comunicados',
+            'pub_publicaciones',
             'DIFUSION_MASIVA',
             $codigoNoticia,
             (string) ($user?->curp ?? 'SISTEMA'),

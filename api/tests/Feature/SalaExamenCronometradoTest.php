@@ -67,7 +67,7 @@ class SalaExamenCronometradoTest extends TestCase
         ]);
 
         // 3. Eje y Asignatura
-        DB::table('ejes_conocimiento')->updateOrInsert(
+        DB::table('cat_ejes_conocimiento')->updateOrInsert(
             ['codigo_eje' => 'MATEMATICAS'],
             ['nombre' => 'Ciencias Exactas y Matemáticas', 'activo' => true]
         );

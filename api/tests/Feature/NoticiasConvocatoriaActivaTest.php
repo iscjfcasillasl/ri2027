@@ -15,6 +15,7 @@ class NoticiasConvocatoriaActivaTest extends TestCase
     {
         $convActiva = DB::table('convocatorias')
             ->where('activo', 1)
+            ->where('es_sandbox', 0)
             ->orderByDesc('anio')
             ->value('codigo_convocatoria');
 
@@ -33,6 +34,7 @@ class NoticiasConvocatoriaActivaTest extends TestCase
     {
         $convActiva = DB::table('convocatorias')
             ->where('activo', 1)
+            ->where('es_sandbox', 0)
             ->orderByDesc('anio')
             ->value('codigo_convocatoria');
 

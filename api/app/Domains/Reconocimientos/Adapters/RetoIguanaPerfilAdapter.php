@@ -76,43 +76,59 @@ final class RetoIguanaPerfilAdapter implements PerfilInstitucionalProvider
 
     public function listarActivosGraficos(): array
     {
-        $activos = DB::table('vw_cat_activos_institucionales')
-            ->where('activo', 1)
-            ->orderBy('nombre_visible')
-            ->get()
-            ->map(static fn (object $row): array => (array) $row)
-            ->all();
+        try {
+            $recursos = DB::table('vw_institucional_recursos')
+                ->where('es_activo', 1)
+                ->orderBy('nombre_tipo')
+                ->get();
 
-        if ($activos !== []) {
-            // SPEC-019: Superponer rutas activas de `vw_institucional_recursos_graficos` para reflejar
-            // inmediatamente cualquier actualización de logotipos hecha en Perfil Institucional o Estudio.
-            try {
-                $versiones = DB::table('vw_institucional_recursos_graficos')
-                    ->where('es_activo', 1)
-                    ->pluck('ruta_archivo', 'codigo_tipo_recurso')
-                    ->all();
-                $mapa = [
-                    'LOGO_ITNN'        => 'LOGO_PRINCIPAL',
-                    'LOGO_PRINCIPAL'   => 'LOGO_PRINCIPAL',
-                    'LOGO_TECNM'       => 'LOGO_TECNM',
-                    'LOGO_SEP'         => 'LOGO_SEP',
-                    'LOGO_RETO_IGUANA' => 'LOGO_RETO_IGUANA',
-                    'LOGO_SECUNDARIO'  => 'LOGO_SECUNDARIO',
-                    'ISOTIPO'          => 'ISOTIPO',
-                ];
-                foreach ($activos as &$item) {
-                    $key = strtoupper((string) ($item['asset_key'] ?? ''));
-                    $codRec = $mapa[$key] ?? $key;
-                    if (isset($versiones[$codRec]) && trim((string) $versiones[$codRec]) !== '') {
-                        $item['file_path'] = (string) $versiones[$codRec];
+            if ($recursos->isNotEmpty()) {
+                $activos = [];
+                $clavesVistas = [];
+
+                foreach ($recursos as $row) {
+                    $cod = strtoupper(trim((string) ($row->codigo_tipo_recurso ?? '')));
+                    if ($cod === '' || trim((string) ($row->ruta_archivo ?? '')) === '') {
+                        continue;
+                    }
+
+                    $assetKey = $cod === 'LOGO_PRINCIPAL' ? 'LOGO_ITNN' : $cod;
+                    if (isset($clavesVistas[$assetKey])) {
+                        continue;
+                    }
+                    $clavesVistas[$assetKey] = true;
+
+                    $activos[] = [
+                        'asset_key'            => $assetKey,
+                        'asset_ref_id'         => 'asset_' . strtolower($assetKey),
+                        'nombre_visible'       => trim((string) ($row->nombre_tipo ?? $assetKey)),
+                        'file_path'            => (string) $row->ruta_archivo,
+                        'storage_disk'         => 'public',
+                        'activo'               => 1,
+                        'es_default_qr_centro' => $assetKey === 'LOGO_ITNN' ? 1 : 0,
+                    ];
+
+                    // Mantener alias LOGO_PRINCIPAL además de LOGO_ITNN para compatibilidad Studio/Render
+                    if ($cod === 'LOGO_PRINCIPAL' && ! isset($clavesVistas['LOGO_PRINCIPAL'])) {
+                        $clavesVistas['LOGO_PRINCIPAL'] = true;
+                        $activos[] = [
+                            'asset_key'            => 'LOGO_PRINCIPAL',
+                            'asset_ref_id'         => 'asset_logo_principal',
+                            'nombre_visible'       => trim((string) ($row->nombre_tipo ?? 'Logotipo principal')),
+                            'file_path'            => (string) $row->ruta_archivo,
+                            'storage_disk'         => 'public',
+                            'activo'               => 1,
+                            'es_default_qr_centro' => 1,
+                        ];
                     }
                 }
-                unset($item);
-            } catch (\Throwable) {
-                // Conservar activos base si la vista no está disponible
-            }
 
-            return $activos;
+                if ($activos !== []) {
+                    return $activos;
+                }
+            }
+        } catch (\Throwable) {
+            // Usar respaldo del perfil institucional si la vista aún no está disponible
         }
 
         $perfil = $this->obtenerPerfilInstitucional();

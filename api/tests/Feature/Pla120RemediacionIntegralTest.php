@@ -92,7 +92,7 @@ class Pla120RemediacionIntegralTest extends TestCase
 
         // 4. sp_asociar_eje_inscripcion (3 parámetros)
         $inscripcion = DB::table('inscripciones')->first();
-        $eje = DB::table('ejes_conocimiento')->first();
+        $eje = DB::table('cat_ejes_conocimiento')->first();
         if ($inscripcion && $eje) {
             DB::statement('CALL sp_asociar_eje_inscripcion(?, ?, ?)', [
                 $inscripcion->folio_inscripcion,
@@ -201,8 +201,8 @@ class Pla120RemediacionIntegralTest extends TestCase
             'personas',
             'cuentas_acceso',
             'planteles_medio_superior',
-            'subsistemas',
-            'ejes_conocimiento',
+            'cat_subsistemas',
+            'cat_ejes_conocimiento',
             'reactivos',
             'examenes',
             'inscripciones'

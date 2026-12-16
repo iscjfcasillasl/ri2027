@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AreaVocacional extends Model
 {
-    protected $table = 'areas_vocacionales';
+    protected $table = 'cat_areas_vocacionales';
     protected $primaryKey = 'codigo_area';
     public $incrementing = false;
     protected $keyType = 'string';

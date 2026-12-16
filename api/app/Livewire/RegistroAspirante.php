@@ -302,7 +302,7 @@ class RegistroAspirante extends Component
 
             'segundo_apellido' => ['nullable', 'string', 'max:100', 'regex:/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\.\,\-]+$/u'],
 
-            'codigo_genero' => 'required|string|exists:generos,codigo_genero',
+            'codigo_genero' => 'required|string|exists:cat_generos,codigo_genero',
 
             'fecha_nacimiento' => 'required|date|before:today',
 

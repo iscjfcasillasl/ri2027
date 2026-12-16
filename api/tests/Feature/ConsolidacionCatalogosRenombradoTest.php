@@ -29,10 +29,9 @@ class ConsolidacionCatalogosRenombradoTest extends TestCase
             'siglas' => 'DGETI',
         ]);
 
-        // 3. La entidad 'subsistemas' existe como vista SQL de compatibilidad
-        $dbName = DB::getDatabaseName();
-        $vistaSubsistemas = DB::select("SHOW FULL TABLES WHERE Table_type = 'VIEW' AND Tables_in_{$dbName} = 'subsistemas'");
-        $this->assertNotEmpty($vistaSubsistemas);
+        // 3. La vista canónica vw_cat_subsistemas_activos responde sin alias legacy redundante
+        $subs = DB::table('vw_cat_subsistemas_activos')->count();
+        $this->assertGreaterThanOrEqual(3, $subs);
     }
 
     #[Test]
@@ -60,20 +59,15 @@ class ConsolidacionCatalogosRenombradoTest extends TestCase
     }
 
     #[Test]
-    public function bitacora_auditoria_sistema_consolida_cambios_y_bitacora_cambios_catalogos_es_vista(): void
+    public function bitacora_auditoria_sistema_consolida_cambios_y_vista_canonica_responde(): void
     {
         // 1. Debe haber registros en bitacora_auditoria_sistema
         $total = DB::table('bitacora_auditoria_sistema')->count();
         $this->assertGreaterThanOrEqual(5, $total);
 
-        // 2. La vista bitacora_cambios_catalogos apunta a bitacora_auditoria_sistema
-        $dbName = DB::getDatabaseName();
-        $vistaBitacora = DB::select("SHOW FULL TABLES WHERE Table_type = 'VIEW' AND Tables_in_{$dbName} = 'bitacora_cambios_catalogos'");
-        $this->assertNotEmpty($vistaBitacora);
-
-        $vistaData = DB::table('bitacora_cambios_catalogos')->first();
+        // 2. La vista canónica de auditoría responde correctamente
+        $vistaData = DB::table('vw_auditoria_eventos')->first();
         $this->assertNotNull($vistaData);
-        $this->assertObjectHasProperty('folio_bitacora', $vistaData);
     }
 
     #[Test]
@@ -120,35 +114,26 @@ class ConsolidacionCatalogosRenombradoTest extends TestCase
     }
 
     #[Test]
-    public function vistas_de_compatibilidad_responden_correctamente(): void
+    public function vistas_canonicas_de_catalogos_responden_correctamente(): void
     {
-        $vistasCompatibilidad = [
-            'generos',
-            'roles',
-            'estados_inscripcion',
-            'estados_examen',
-            'estados_reactivo',
-            'estados_historial',
-            'tipos_pregunta',
-            'tipos_test_psicometrico',
-            'areas_vocacionales',
-            'ejes_conocimiento',
-            'subsistemas',
-            'cronograma_convocatoria',
-            'bitacora_cambios_catalogos',
-            'geo_estados',
-            'geo_municipios',
-            'geo_ciudades',
-            'geo_tipos_asentamiento',
-            'estados',
-            'municipios',
-            'ciudades',
-            'tipos_asentamiento',
+        $vistasCanonicas = [
+            'vw_cat_generos',
+            'vw_rbac_roles',
+            'vw_cat_ejes_conocimiento_activos',
+            'vw_cat_subsistemas_activos',
+            'vw_cat_areas_vocacionales',
+            'vw_reactivos_psicometricos_catalogo',
+            'vw_documentos_expedidos_detalle',
+            'vw_libro_maestro_documentos',
+            'cat_estados',
+            'cat_municipios',
+            'cat_ciudades',
+            'cat_tipos_asentamiento',
         ];
 
-        foreach ($vistasCompatibilidad as $v) {
+        foreach ($vistasCanonicas as $v) {
             $count = DB::table($v)->count();
-            $this->assertGreaterThanOrEqual(0, $count, "La vista de compatibilidad {$v} debe responder sin error.");
+            $this->assertGreaterThanOrEqual(0, $count, "La entidad canónica {$v} debe responder sin error.");
         }
     }
 

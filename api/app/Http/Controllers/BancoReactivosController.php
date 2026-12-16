@@ -877,33 +877,6 @@ class BancoReactivosController extends Controller
                 }
             }
 
-            try {
-                $hashLegacy = hash('sha256', implode('|', [
-                    $clave,
-                    $seccion,
-                    $planteamiento,
-                    (string) $activo,
-                    (string) ($curpActor ?? 'SISTEMA'),
-                    now()->toIso8601String(),
-                ]));
-
-                DB::statement(
-                    'CALL sp_registrar_bitacora_auditoria_legacy(?, ?, ?, ?, ?, ?, ?, ?)',
-                    [
-                        (string) Str::uuid(),
-                        $hashLegacy,
-                        $tablaAfectada,
-                        'EDICION_REACTIVO_CALIENTE',
-                        $clave,
-                        $clave,
-                        "Edición en caliente del reactivo «{$clave}» ({$seccion}); activo=" . ($activo ? '1' : '0'),
-                        $request->ip(),
-                    ]
-                );
-            } catch (\Throwable) {
-                // La compatibilidad legacy es best-effort; la auditoría atómica es obligatoria.
-            }
-
             app(AuditoriaAtomicaService::class)->registrarEvento(
                 $tablaAfectada,
                 'UPDATE',

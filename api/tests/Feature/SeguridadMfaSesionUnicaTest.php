@@ -60,7 +60,7 @@ class SeguridadMfaSesionUnicaTest extends TestCase
 
         // PLA-050: CONV-2026 se conserva como histórico inactivo (una sola activa: CONV2027).
         DB::table('convocatorias')->updateOrInsert(['codigo_convocatoria' => 'CONV-2026'], ['nombre' => 'Reto 2026', 'anio' => 2026, 'activo' => 0]);
-        DB::table('ejes_conocimiento')->updateOrInsert(['codigo_eje' => 'MATEMATICAS'], ['nombre' => 'Matemáticas', 'activo' => true]);
+        DB::table('cat_ejes_conocimiento')->updateOrInsert(['codigo_eje' => 'MATEMATICAS'], ['nombre' => 'Matemáticas', 'activo' => true]);
         DB::table('asignaturas')->updateOrInsert(['codigo_asignatura' => 'CALC_SEC'], [
             'codigo_eje' => 'MATEMATICAS', 'nombre' => 'Cálculo Seguridad', 'ponderacion_defecto' => 1.0,
         ]);

@@ -1,17 +1,66 @@
 /**
- * Editor de Publicaciones, Plantillas Combo y Mensajería Privada (CSP-safe ES6).
- * Compatible tanto con la vista dedicada (/dashboard/publicaciones) como con el Dashboard SPA (modulo=publicaciones).
- * Cero inline handlers, cero innerHTML con datos de usuario.
+ * Editor de Publicaciones Tipo Documento Word (JSON v1.3), Vista Previa Fiel
+ * y Centro Modal de Notificaciones Directas a Planteles Confirmados (SPEC-034).
+ *
+ * 100 % CSP-safe: cero inline handlers, cero style= inline en HTML editorial,
+ * cero innerHTML directo con datos de usuario (DOMParser + allowlist estricta).
  */
 
 let state = {};
 let csrfToken = '';
 let objetivosSeleccionados = [];
 let publicacionActivaId = null;
-let mediaAssetActiva = null;
-let imagenesCuerpo = [];
 let slugEditadoManualmente = false;
 let globalPubEventsBound = false;
+let savedWordRange = null;
+let selectedWordFigure = null;
+
+// Estado Modal Notificaciones Directas (SPEC-034)
+let plantelesConfirmadosCache = [];
+let plantelesModalSeleccionados = new Map();
+let personasModalDisponibles = [];
+let personasModalSeleccionadas = new Map();
+let notifModalTimer = null;
+
+const ALLOWED_WORD_CLASSES = new Set([
+    'ri-doc-align-left',
+    'ri-doc-align-center',
+    'ri-doc-align-right',
+    'ri-doc-align-justify',
+    'ri-doc-size-sm',
+    'ri-doc-size-md',
+    'ri-doc-size-lg',
+    'ri-doc-size-xl',
+    'ri-doc-tone-primary',
+    'ri-doc-tone-accent',
+    'ri-doc-tone-gold',
+    'ri-doc-tone-danger',
+    'ri-doc-tone-muted',
+    'ri-doc-quote',
+    'ri-doc-divider',
+    'ri-doc-list-bullet',
+    'ri-doc-list-decimal',
+    'ri-doc-img-wrap',
+    'ri-doc-img-left',
+    'ri-doc-img-center',
+    'ri-doc-img-right',
+    'ri-doc-img-full',
+    'ri-doc-w-25',
+    'ri-doc-w-40',
+    'ri-doc-w-50',
+    'ri-doc-w-75',
+    'ri-doc-w-100',
+    'ri-doc-img-framed',
+    'ri-doc-frame',
+    'ri-doc-img',
+    'ri-doc-frame-overlay',
+    'ri-doc-caption',
+]);
+
+const ALLOWED_WORD_TAGS = new Set([
+    'H1', 'H2', 'H3', 'H4', 'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S',
+    'BLOCKQUOTE', 'UL', 'OL', 'LI', 'HR', 'FIGURE', 'FIGCAPTION', 'DIV', 'SPAN', 'A', 'IMG',
+]);
 
 function qs(id) {
     return document.getElementById(id);
@@ -27,6 +76,18 @@ function setStatus(message, isError = false) {
     }
 }
 
+function setModalError(message = '') {
+    const bar = qs('pubModalErrorBar');
+    if (!bar) return;
+    if (!message) {
+        bar.textContent = '';
+        bar.classList.add('is-hidden');
+        return;
+    }
+    bar.textContent = message;
+    bar.classList.remove('is-hidden');
+}
+
 function clearElement(el) {
     while (el && el.firstChild) {
         el.removeChild(el.firstChild);
@@ -38,6 +99,197 @@ function createEl(tag, className, text) {
     if (className) el.className = className;
     if (text !== undefined && text !== null) el.textContent = String(text);
     return el;
+}
+
+function sanitizarRutaImagenLocal(raw) {
+    const val = String(raw || '').trim();
+    if (!val || val.includes('..')) return '';
+    if (/^\/(storage|images|img)\/[A-Za-z0-9/_\.\-]+$/.test(val)) return val;
+    if (/^(storage|images|img)\/[A-Za-z0-9/_\.\-]+$/.test(val)) return `/${val}`;
+    return '';
+}
+
+function sanitizarHrefSeguro(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    if (val.startsWith('/') || /^https?:\/\//i.test(val) || /^mailto:/i.test(val)) {
+        return val;
+    }
+    return '';
+}
+
+function filtrarClasesSeguras(classAttr) {
+    return String(classAttr || '')
+        .split(/\s+/)
+        .map((c) => c.trim())
+        .filter((c) => ALLOWED_WORD_CLASSES.has(c))
+        .join(' ');
+}
+
+/**
+ * Clona y purifica nodos de un fragmento HTML usando DOMParser + allowlist estricta (CSP-safe).
+ */
+function limpiarNodoEditorial(node, targetDoc, editableMode = false) {
+    if (!node) return null;
+    if (node.nodeType === Node.TEXT_NODE) {
+        return targetDoc.createTextNode(node.textContent || '');
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+        return null;
+    }
+
+    let tag = node.tagName.toUpperCase();
+    if (!ALLOWED_WORD_TAGS.has(tag)) {
+        const frag = targetDoc.createDocumentFragment();
+        Array.from(node.childNodes).forEach((ch) => {
+            const cleaned = limpiarNodoEditorial(ch, targetDoc, editableMode);
+            if (cleaned) frag.appendChild(cleaned);
+        });
+        return frag;
+    }
+
+    if (tag === 'B') tag = 'STRONG';
+    if (tag === 'I') tag = 'EM';
+
+    if (tag === 'IMG') {
+        const srcSafe = sanitizarRutaImagenLocal(node.getAttribute('src'));
+        if (!srcSafe) return null;
+        const img = targetDoc.createElement('img');
+        img.setAttribute('src', srcSafe);
+        img.setAttribute('alt', node.getAttribute('alt') || 'Imagen de publicación');
+        const cls = filtrarClasesSeguras(node.getAttribute('class'));
+        if (cls) img.setAttribute('class', cls);
+        return img;
+    }
+
+    const outEl = targetDoc.createElement(tag.toLowerCase());
+    const cls = filtrarClasesSeguras(node.getAttribute('class'));
+    if (cls) outEl.setAttribute('class', cls);
+
+    if (tag === 'A') {
+        const hrefSafe = sanitizarHrefSeguro(node.getAttribute('href'));
+        if (hrefSafe) {
+            outEl.setAttribute('href', hrefSafe);
+            outEl.setAttribute('target', '_blank');
+            outEl.setAttribute('rel', 'noopener noreferrer');
+        }
+    }
+
+    if (tag === 'FIGURE' && outEl.classList.contains('ri-doc-img-wrap')) {
+        outEl.setAttribute('data-ri-img', '1');
+        if (editableMode) {
+            outEl.setAttribute('contenteditable', 'false');
+        }
+    }
+
+    Array.from(node.childNodes).forEach((ch) => {
+        const cleaned = limpiarNodoEditorial(ch, targetDoc, editableMode);
+        if (cleaned) outEl.appendChild(cleaned);
+    });
+
+    return outEl;
+}
+
+function construirFragmentoDesdeHtmlSeguro(rawHtml, editableMode = false) {
+    const frag = document.createDocumentFragment();
+    const raw = String(rawHtml || '').trim();
+    if (!raw) return frag;
+
+    const contieneTags = /<[a-z][\s\S]*>/i.test(raw);
+    if (!contieneTags) {
+        raw.split(/\n{2,}/).forEach((bloqueTxt) => {
+            const p = document.createElement('p');
+            p.textContent = bloqueTxt.trim();
+            if (p.textContent) frag.appendChild(p);
+        });
+        return frag;
+    }
+
+    const parser = new DOMParser();
+    const parsed = parser.parseFromString(raw, 'text/html');
+    Array.from(parsed.body.childNodes).forEach((child) => {
+        const cleanNode = limpiarNodoEditorial(child, document, editableMode);
+        if (cleanNode) frag.appendChild(cleanNode);
+    });
+    return frag;
+}
+
+const VOID_HTML_TAGS = new Set(['BR', 'HR', 'IMG']);
+
+function escapeAttrHtml(val) {
+    return String(val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function escapeTextHtml(val) {
+    return String(val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function serializarNodoHtml(node) {
+    if (!node) return '';
+    if (node.nodeType === Node.TEXT_NODE) {
+        return escapeTextHtml(node.textContent || '');
+    }
+    if (node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+        return Array.from(node.childNodes).map(serializarNodoHtml).join('');
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+    const tag = node.tagName.toLowerCase();
+    const attrs = Array.from(node.attributes || [])
+        .map((a) => ` ${a.name}="${escapeAttrHtml(a.value)}"`)
+        .join('');
+
+    if (VOID_HTML_TAGS.has(node.tagName.toUpperCase())) {
+        return `<${tag}${attrs}>`;
+    }
+    const hijos = Array.from(node.childNodes).map(serializarNodoHtml).join('');
+    return `<${tag}${attrs}>${hijos}</${tag}>`;
+}
+
+function serializarWordEditorHtml() {
+    const editor = qs('pubWordEditor');
+    if (!editor) return '';
+    return Array.from(editor.childNodes)
+        .map((child) => serializarNodoHtml(limpiarNodoEditorial(child, document, false)))
+        .join('')
+        .trim();
+}
+
+function sincronizarHiddenParrafo() {
+    const hiddenArea = qs('pubParrafo');
+    const editor = qs('pubWordEditor');
+    if (!hiddenArea || !editor) return;
+    hiddenArea.value = (editor.innerText || editor.textContent || '').trim();
+}
+
+function crearHeroiconAccion(nombre) {
+    const paths = {
+        'pencil-square': 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10',
+        'check-badge': 'M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z',
+        'x-circle': 'm9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+        'eye': 'M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+    };
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('class', 'w-4 h-4');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('d', paths[nombre] || paths['pencil-square']);
+    svg.appendChild(path);
+    return svg;
 }
 
 function activarPestana(tabId) {
@@ -91,10 +343,10 @@ function syncObjetivoCatalogoSelect() {
 
     const cats = state.catalogos || {};
     if (tipo === 'PLANTEL') {
-        (cats.planteles || []).forEach((pl) => {
+        (cats.planteles_confirmados || cats.planteles || []).forEach((pl) => {
             const opt = document.createElement('option');
             opt.value = pl.clave_plantel || '';
-            opt.textContent = `${pl.clave_plantel} · ${pl.nombre || ''}`;
+            opt.textContent = `${pl.clave_plantel} · ${pl.nombre_plantel || pl.nombre || ''}`;
             selCat.appendChild(opt);
         });
     } else if (tipo === 'SUBSISTEMA') {
@@ -162,71 +414,8 @@ function sincronizarReglasAudiencia() {
         chkCorreo.disabled = false;
     }
 
+    qs('pubSeccionObjetivos')?.classList.toggle('hidden', aud === 'TODOS_PUBLICO');
     actualizarVistaPrevia();
-}
-
-function buildBloquesContenido() {
-    const parrafo = qs('pubParrafo')?.value || '';
-    const vinetasRaw = qs('pubVinetasTexto')?.value || '';
-    const calloutTexto = qs('pubCalloutTexto')?.value || '';
-    const calloutTitulo = qs('pubCalloutTitulo')?.value || '';
-    const calloutVariante = qs('pubCalloutVariante')?.value || 'INFO';
-    const ctaTexto = qs('pubCtaTexto')?.value || '';
-    const ctaUrl = qs('pubCtaUrl')?.value || '';
-
-    const bloques = [
-        { id: 'b1', tipo: 'PARRAFO', html: `<p>${parrafo.replace(/[<>]/g, '')}</p>` },
-    ];
-
-    const items = vinetasRaw.split(/\r?\n/).map((s) => s.trim()).filter((s) => s.length > 0);
-    if (items.length > 0) {
-        bloques.push({ id: 'b2', tipo: 'LISTA_VINETAS', items });
-    }
-
-    if (calloutTexto.trim() !== '') {
-        bloques.push({
-            id: 'b3',
-            tipo: 'RECUADRO_DESTACADO',
-            variante: calloutVariante,
-            titulo: calloutTitulo.trim() || 'Nota Institucional',
-            texto: calloutTexto.trim(),
-        });
-    }
-
-    if (mediaAssetActiva && mediaAssetActiva.id) {
-        bloques.push({
-            id: 'b4',
-            tipo: 'IMAGEN_MARCO',
-            asset_ulid: mediaAssetActiva.id,
-            url: mediaAssetActiva.url_web || '',
-            aplicar_marco: Boolean(qs('pubAplicarMarcoOficial')?.checked ?? true),
-            alineacion: 'center',
-            escala_pct: Number(qs('pubImgEscala')?.value || 75),
-            alt: (qs('pubImgLeyenda')?.value || qs('pubTitulo')?.value || 'Imagen oficial ITNN').trim(),
-            leyenda: (qs('pubImgLeyenda')?.value || '').trim(),
-        });
-    }
-
-    imagenesCuerpo.forEach((imgItem, idx) => {
-        if (!imgItem?.url) return;
-        bloques.push({
-            id: `img_${idx + 1}`,
-            tipo: 'IMAGEN_MARCO',
-            asset_ulid: imgItem.asset_ulid || '',
-            url: imgItem.url,
-            aplicar_marco: imgItem.aplicar_marco !== false,
-            alineacion: imgItem.alineacion || 'center',
-            escala_pct: Number(imgItem.escala_pct || 75),
-            alt: imgItem.alt || qs('pubTitulo')?.value || 'Fotografía oficial',
-            leyenda: imgItem.leyenda || '',
-        });
-    });
-
-    if (ctaTexto.trim() !== '' && ctaUrl.trim() !== '') {
-        bloques.push({ id: 'b5', tipo: 'BOTON_CTA', texto: ctaTexto.trim(), url: ctaUrl.trim() });
-    }
-
-    return bloques;
 }
 
 function slugifyTexto(txt) {
@@ -251,63 +440,127 @@ function buildMetaContenido() {
     };
 }
 
+function buildBloquesContenido() {
+    const vinetasRaw = qs('pubVinetasTexto')?.value || '';
+    const calloutTexto = qs('pubCalloutTexto')?.value || '';
+    const calloutTitulo = qs('pubCalloutTitulo')?.value || '';
+    const calloutVariante = qs('pubCalloutVariante')?.value || 'INFO';
+    const ctaTexto = qs('pubCtaTexto')?.value || '';
+    const ctaUrl = qs('pubCtaUrl')?.value || '';
+
+    let htmlDoc = serializarWordEditorHtml();
+    if (!htmlDoc) {
+        const plainFallback = (qs('pubParrafo')?.value || '').trim();
+        if (plainFallback) {
+            htmlDoc = `<p>${plainFallback.replace(/[<>]/g, '')}</p>`;
+        }
+    }
+
+    const bloques = [
+        { id: 'b1', tipo: 'DOCUMENTO_WORD', html: htmlDoc },
+    ];
+
+    const items = vinetasRaw.split(/\r?\n/).map((s) => s.trim()).filter((s) => s.length > 0);
+    if (items.length > 0) {
+        bloques.push({ id: 'b2', tipo: 'LISTA_VINETAS', items });
+    }
+
+    if (calloutTexto.trim() !== '') {
+        bloques.push({
+            id: 'b3',
+            tipo: 'RECUADRO_DESTACADO',
+            variante: calloutVariante,
+            titulo: calloutTitulo.trim() || 'Nota Institucional',
+            texto: calloutTexto.trim(),
+        });
+    }
+
+    if (ctaTexto.trim() !== '' && ctaUrl.trim() !== '') {
+        bloques.push({ id: 'b5', tipo: 'BOTON_CTA', texto: ctaTexto.trim(), url: ctaUrl.trim() });
+    }
+
+    return bloques;
+}
+
 function renderBloquesEnContenedor(container, bloques) {
     if (!container) return;
     clearElement(container);
 
+    const meta = buildMetaContenido();
+    if (meta.portada_url) {
+        const covFig = createEl('figure', 'relative aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center');
+        const covImg = document.createElement('img');
+        covImg.src = meta.portada_url;
+        covImg.alt = qs('pubTitulo')?.value || 'Portada de publicación';
+        covImg.className = 'w-full h-full object-contain';
+        covFig.appendChild(covImg);
+        if (meta.aplicar_marco_oficial) {
+            const covOv = document.createElement('img');
+            covOv.src = meta.marco_oficial_url;
+            covOv.alt = 'Marco oficial';
+            covOv.className = 'absolute inset-0 w-full h-full object-fill pointer-events-none';
+            covFig.appendChild(covOv);
+        }
+        container.appendChild(covFig);
+    }
+
     const resumen = (qs('pubResumen')?.value || '').trim();
     if (resumen !== '') {
-        const pRes = createEl('p', 'font-semibold text-teal-800', resumen);
+        const pRes = createEl('p', 'font-semibold text-teal-800 italic border-l-4 border-teal-600 pl-3', resumen);
         container.appendChild(pRes);
     }
 
     bloques.forEach((b) => {
-        if (b.tipo === 'PARRAFO') {
-            const texto = String(b.html || '').replace(/<\/?[^>]+(>|$)/g, '').trim();
-            if (texto !== '') container.appendChild(createEl('p', '', texto));
-        } else if (b.tipo === 'LISTA_VINETAS' && Array.isArray(b.items)) {
+        const tipoB = String(b.tipo || '').toUpperCase();
+        if ((tipoB === 'DOCUMENTO_WORD' || tipoB === 'PARRAFO') && b.html) {
+            const docFlow = createEl('div', 'ri-doc-flow space-y-2');
+            docFlow.appendChild(construirFragmentoDesdeHtmlSeguro(b.html, false));
+            container.appendChild(docFlow);
+        } else if (tipoB === 'LISTA_VINETAS' && Array.isArray(b.items)) {
             const ul = document.createElement('ul');
             ul.className = 'list-disc pl-5 space-y-1';
             b.items.forEach((it) => ul.appendChild(createEl('li', '', it)));
             container.appendChild(ul);
-        } else if (b.tipo === 'RECUADRO_DESTACADO') {
-            const box = createEl('div', 'p-3 rounded-lg border-l-4 border-teal-700 bg-slate-50 space-y-1');
+        } else if (tipoB === 'RECUADRO_DESTACADO') {
+            const box = createEl('div', 'p-3 rounded-lg border-l-4 border-teal-700 bg-slate-50 space-y-1 clear-both');
             if (b.titulo) box.appendChild(createEl('div', 'font-bold text-slate-900', b.titulo));
             if (b.texto) box.appendChild(createEl('div', 'text-slate-700', b.texto));
             container.appendChild(box);
-        } else if (b.tipo === 'IMAGEN_MARCO' && (b.url || mediaAssetActiva?.url_web)) {
-            const alignCls = b.alineacion === 'left'
-                ? 'mr-auto text-left'
-                : (b.alineacion === 'right' ? 'ml-auto text-right' : 'mx-auto text-center');
-            const fig = createEl('figure', `space-y-1 ${alignCls}`);
-            fig.style.width = b.alineacion === 'full' ? '100%' : `${b.escala_pct || 75}%`;
-            const frame = createEl('div', 'relative rounded-lg overflow-hidden border border-slate-200 bg-white');
+        } else if (tipoB === 'IMAGEN_MARCO' && b.url) {
+            const al = b.alineacion || 'center';
+            const esc = Number(b.escala_pct || 75);
+            const wCls = (al === 'full' || esc >= 90) ? 'ri-doc-w-100' : (esc >= 65 ? 'ri-doc-w-75' : (esc >= 45 ? 'ri-doc-w-50' : 'ri-doc-w-40'));
+            const alCls = al === 'left' ? 'ri-doc-img-left' : (al === 'right' ? 'ri-doc-img-right' : (al === 'full' ? 'ri-doc-img-full' : 'ri-doc-img-center'));
+            const fig = createEl('figure', `ri-doc-img-wrap ${alCls} ${wCls}`);
+            const frame = createEl('div', 'ri-doc-frame');
             const img = document.createElement('img');
-            img.src = b.url || mediaAssetActiva.url_web;
+            img.src = b.url;
             img.alt = b.alt || 'Imagen institucional';
-            img.className = 'w-full h-auto block';
+            img.className = 'ri-doc-img';
             frame.appendChild(img);
             if (b.aplicar_marco !== false) {
                 const ov = document.createElement('img');
                 ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
                 ov.alt = 'Marco oficial';
-                ov.className = 'absolute inset-0 w-full h-full object-fill pointer-events-none';
+                ov.className = 'ri-doc-frame-overlay';
                 frame.appendChild(ov);
             }
             fig.appendChild(frame);
-            if (b.leyenda) fig.appendChild(createEl('figcaption', 'text-[11px] text-slate-500', b.leyenda));
+            if (b.leyenda) fig.appendChild(createEl('figcaption', 'ri-doc-caption', b.leyenda));
             container.appendChild(fig);
-        } else if (b.tipo === 'BOTON_CTA') {
-            const btn = createEl('span', 'inline-block px-3.5 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold', b.texto);
-            container.appendChild(btn);
+        } else if (tipoB === 'BOTON_CTA' && b.texto) {
+            const wrap = createEl('div', 'pt-2 clear-both');
+            wrap.appendChild(createEl('span', 'inline-block px-3.5 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold', b.texto));
+            container.appendChild(wrap);
         }
     });
 }
 
 function actualizarVistaPrevia() {
+    sincronizarHiddenParrafo();
+
     const titulo = qs('pubTitulo')?.value || 'Título del comunicado institucional';
     const subtitulo = qs('pubSubtitulo')?.value || '';
-    const resumen = qs('pubResumen')?.value || '';
     const audiencia = qs('pubAudiencia')?.value || 'TODOS_PUBLICO';
     const tipo = qs('pubTipo')?.value || 'COMUNICADO_ACADEMICO';
     const mostrarLanding = Boolean(qs('pubMostrarLanding')?.checked) && audiencia === 'TODOS_PUBLICO';
@@ -329,7 +582,7 @@ function actualizarVistaPrevia() {
     if (titleEl) titleEl.textContent = titulo;
     if (subEl) subEl.textContent = subtitulo;
     if (bannerEl) bannerEl.style.backgroundColor = color;
-    if (comboBadge && combo) comboBadge.textContent = combo.nombre || combo.codigo_combo || 'Combo Oficial';
+    if (comboBadge && combo) comboBadge.textContent = combo.nombre || combo.codigo_combo || 'Oficial';
 
     if (landingNotice) {
         if (mostrarLanding) {
@@ -341,37 +594,208 @@ function actualizarVistaPrevia() {
         }
     }
 
+    const meta = buildMetaContenido();
     const bloques = buildBloquesContenido();
     renderBloquesEnContenedor(bodyEl, bloques);
 
-    // Sincronizar Vistas Multicanal (Tab 2)
-    if (qs('multiMiniHero')) qs('multiMiniHero').style.background = `linear-gradient(135deg, ${color}, #0F2942)`;
-    if (qs('multiMiniTag')) qs('multiMiniTag').textContent = tipoNombre;
-    if (qs('multiMiniTitle')) qs('multiMiniTitle').textContent = titulo;
-    if (qs('multiMiniResumen')) qs('multiMiniResumen').textContent = resumen || subtitulo || 'Comunicado oficial del Instituto Tecnológico del Norte de Nayarit.';
-    if (qs('multiMailHeader')) qs('multiMailHeader').style.backgroundColor = color;
-    if (qs('multiMailSubject')) qs('multiMailSubject').textContent = titulo;
-    renderBloquesEnContenedor(qs('multiMailBody'), bloques);
-
-    const matrix = qs('multiPerfilMatrix');
-    if (matrix) {
-        clearElement(matrix);
-        const perfilesSim = [
-            { rol: 'Super Admin / ITNN', ve: true, edita: true },
-            { rol: 'Vinculación / Planeación', ve: true, edita: true },
-            { rol: 'Director EMS', ve: audiencia !== 'SOLO_ALUMNOS' && audiencia !== 'PRIVADO_CORREO', edita: false },
-            { rol: 'Docente EMS', ve: audiencia === 'TODOS_PUBLICO' || audiencia === 'SOLO_DOCENTES', edita: false },
-            { rol: 'Estudiante', ve: audiencia === 'TODOS_PUBLICO' || audiencia === 'SOLO_ALUMNOS', edita: false },
-        ];
-        perfilesSim.forEach((pf) => {
-            const card = createEl('div', 'p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1');
-            card.appendChild(createEl('div', 'font-black text-slate-900 dark:text-white', pf.rol));
-            card.appendChild(createEl('div', pf.ve ? 'text-emerald-700 dark:text-emerald-300 font-bold' : 'text-slate-400', pf.ve ? 'Recibe el comunicado' : 'Oculto por segmentación'));
-            card.appendChild(createEl('div', 'text-[10.5px] text-slate-500', pf.edita ? 'Con privilegio editorial' : 'Solo lectura'));
-            matrix.appendChild(card);
-        });
+    const jsonPre = qs('pubSchemaJsonPreview');
+    if (jsonPre) {
+        jsonPre.textContent = JSON.stringify({ schema_version: '1.3', meta, bloques }, null, 2);
     }
 }
+
+/* ============================================================================
+   Comandos del Editor Tipo Word (CSP-Safe, Cero style= inline)
+   ============================================================================ */
+
+function guardarSeleccionWord() {
+    const editor = qs('pubWordEditor');
+    const sel = window.getSelection();
+    if (!editor || !sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer)) {
+        savedWordRange = range.cloneRange();
+    }
+}
+
+function restaurarSeleccionWord() {
+    const editor = qs('pubWordEditor');
+    if (!editor) return;
+    editor.focus();
+    const sel = window.getSelection();
+    if (sel && savedWordRange) {
+        sel.removeAllRanges();
+        sel.addRange(savedWordRange);
+    }
+}
+
+function obtenerBloqueActualEditor() {
+    const editor = qs('pubWordEditor');
+    const sel = window.getSelection();
+    if (!editor || !sel || sel.rangeCount === 0) return null;
+    let node = sel.anchorNode;
+    while (node && node !== editor) {
+        if (node.nodeType === Node.ELEMENT_NODE && ['P', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'DIV', 'LI'].includes(node.tagName)) {
+            return node;
+        }
+        node = node.parentNode;
+    }
+    return null;
+}
+
+function aplicarComandoWord(cmd, value = null) {
+    restaurarSeleccionWord();
+    try {
+        document.execCommand('styleWithCSS', false, false);
+    } catch {
+        // Algunos navegadores ya usan etiquetas semánticas sin style=
+    }
+    document.execCommand(cmd, false, value);
+    guardarSeleccionWord();
+    actualizarVistaPrevia();
+}
+
+function aplicarAlineacionBloqueWord(align) {
+    restaurarSeleccionWord();
+    let bloque = obtenerBloqueActualEditor();
+    if (!bloque) {
+        document.execCommand('formatBlock', false, 'P');
+        bloque = obtenerBloqueActualEditor();
+    }
+    if (bloque) {
+        ['ri-doc-align-left', 'ri-doc-align-center', 'ri-doc-align-right', 'ri-doc-align-justify'].forEach((c) => bloque.classList.remove(c));
+        bloque.classList.add(`ri-doc-align-${align}`);
+        actualizarVistaPrevia();
+    }
+}
+
+function aplicarClaseSpanSeleccion(grupoPrefix, claseNueva) {
+    restaurarSeleccionWord();
+    const sel = window.getSelection();
+    const editor = qs('pubWordEditor');
+    if (!sel || sel.rangeCount === 0 || !editor) return;
+    const range = sel.getRangeAt(0);
+    if (!editor.contains(range.commonAncestorContainer)) return;
+
+    if (range.collapsed) {
+        const bloque = obtenerBloqueActualEditor();
+        if (bloque) {
+            Array.from(bloque.classList).forEach((c) => {
+                if (c.startsWith(grupoPrefix)) bloque.classList.remove(c);
+            });
+            if (claseNueva) bloque.classList.add(claseNueva);
+            actualizarVistaPrevia();
+        }
+        return;
+    }
+
+    const span = document.createElement('span');
+    if (claseNueva) span.className = claseNueva;
+    const contenido = range.extractContents();
+    span.appendChild(contenido);
+    range.insertNode(span);
+    sel.removeAllRanges();
+    const newRange = document.createRange();
+    newRange.selectNodeContents(span);
+    sel.addRange(newRange);
+    guardarSeleccionWord();
+    actualizarVistaPrevia();
+}
+
+function seleccionarFiguraWord(figEl) {
+    document.querySelectorAll('#pubWordEditor .ri-doc-img-wrap.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    selectedWordFigure = figEl;
+    const bar = qs('pubWordImgToolbar');
+    if (!figEl || !bar) {
+        bar?.classList.add('hidden');
+        return;
+    }
+    figEl.classList.add('is-selected');
+    bar.classList.remove('hidden');
+
+    const align = figEl.classList.contains('ri-doc-img-left') ? 'left'
+        : (figEl.classList.contains('ri-doc-img-right') ? 'right'
+            : (figEl.classList.contains('ri-doc-img-full') ? 'full' : 'center'));
+    const widthMatch = Array.from(figEl.classList).find((c) => c.startsWith('ri-doc-w-'));
+    const widthPct = widthMatch ? widthMatch.replace('ri-doc-w-', '') : '50';
+    const tieneMarco = Boolean(figEl.querySelector('.ri-doc-frame-overlay'));
+    const caption = figEl.querySelector('.ri-doc-caption')?.textContent || '';
+
+    if (qs('pubWordImgAlign')) qs('pubWordImgAlign').value = align;
+    if (qs('pubWordImgWidth')) qs('pubWordImgWidth').value = widthPct;
+    if (qs('pubWordImgMarco')) qs('pubWordImgMarco').checked = tieneMarco;
+    if (qs('pubWordImgCaption')) qs('pubWordImgCaption').value = caption;
+}
+
+function crearFiguraWord(url, align = 'center', widthPct = '50', conMarco = true, captionText = '') {
+    const fig = document.createElement('figure');
+    const wFinal = align === 'full' ? '100' : widthPct;
+    fig.className = `ri-doc-img-wrap ri-doc-img-${align} ri-doc-w-${wFinal}`;
+    fig.setAttribute('data-ri-img', '1');
+    fig.setAttribute('contenteditable', 'false');
+
+    const frame = document.createElement('div');
+    frame.className = 'ri-doc-frame';
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = captionText || qs('pubTitulo')?.value || 'Fotografía oficial';
+    img.className = 'ri-doc-img';
+    frame.appendChild(img);
+
+    if (conMarco) {
+        const ov = document.createElement('img');
+        ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
+        ov.alt = 'Marco oficial';
+        ov.className = 'ri-doc-frame-overlay';
+        frame.appendChild(ov);
+    }
+
+    fig.appendChild(frame);
+    if (captionText) {
+        fig.appendChild(createEl('figcaption', 'ri-doc-caption', captionText));
+    }
+    return fig;
+}
+
+function insertarNodoEnCursorWord(node) {
+    const editor = qs('pubWordEditor');
+    if (!editor) return;
+    restaurarSeleccionWord();
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(node);
+        range.setStartAfter(node);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+    } else {
+        editor.appendChild(node);
+    }
+
+    // Asegurar párrafo posterior editable para continuar redactando tras imagen/hr
+    if (!node.nextSibling) {
+        const pAfter = document.createElement('p');
+        pAfter.appendChild(document.createElement('br'));
+        editor.appendChild(pAfter);
+    }
+    guardarSeleccionWord();
+    actualizarVistaPrevia();
+}
+
+function insertarTextoEnCursorWord(texto) {
+    const editor = qs('pubWordEditor');
+    if (!editor) return;
+    restaurarSeleccionWord();
+    const txtNode = document.createTextNode(texto);
+    insertarNodoEnCursorWord(txtNode);
+}
+
+/* ============================================================================
+   Carga / Reinicio / CRUD Publicaciones
+   ============================================================================ */
 
 function cargarPublicacionEnEditor(pub) {
     if (!pub) return;
@@ -392,26 +816,37 @@ function cargarPublicacionEnEditor(pub) {
         try { schema = JSON.parse(schema); } catch { schema = null; }
     }
     const bloques = Array.isArray(schema?.bloques) ? schema.bloques : [];
-    const bPar = bloques.find((b) => b.tipo === 'PARRAFO');
+
+    const editor = qs('pubWordEditor');
+    if (editor) {
+        clearElement(editor);
+        bloques.forEach((b) => {
+            const tipoB = String(b.tipo || '').toUpperCase();
+            if ((tipoB === 'DOCUMENTO_WORD' || tipoB === 'PARRAFO') && b.html) {
+                editor.appendChild(construirFragmentoDesdeHtmlSeguro(b.html, true));
+            } else if (tipoB === 'ENCABEZADO' && b.texto) {
+                const h = document.createElement((b.nivel === 'h3') ? 'h3' : 'h2');
+                h.textContent = b.texto;
+                editor.appendChild(h);
+            } else if (tipoB === 'IMAGEN_MARCO' && b.url) {
+                const esc = Number(b.escala_pct || 50);
+                const wPct = esc >= 90 ? '100' : (esc >= 70 ? '75' : (esc >= 45 ? '50' : '40'));
+                editor.appendChild(crearFiguraWord(b.url, b.alineacion || 'center', wPct, b.aplicar_marco !== false, b.leyenda || ''));
+            }
+        });
+    }
+    seleccionarFiguraWord(null);
+
     const bVin = bloques.find((b) => b.tipo === 'LISTA_VINETAS');
     const bCal = bloques.find((b) => b.tipo === 'RECUADRO_DESTACADO');
     const bCta = bloques.find((b) => b.tipo === 'BOTON_CTA');
-
-    if (qs('pubParrafo')) qs('pubParrafo').value = bPar ? String(bPar.html || '').replace(/<\/?[^>]+(>|$)/g, '') : '';
-    if (bVin && Array.isArray(bVin.items)) {
-        qs('pubBoxVinetas')?.classList.remove('hidden');
-        if (qs('pubVinetasTexto')) qs('pubVinetasTexto').value = bVin.items.join('\n');
-    }
-    if (bCal) {
-        qs('pubBoxCallout')?.classList.remove('hidden');
-        if (qs('pubCalloutVariante')) qs('pubCalloutVariante').value = bCal.variante || 'INFO';
-        if (qs('pubCalloutTitulo')) qs('pubCalloutTitulo').value = bCal.titulo || '';
-        if (qs('pubCalloutTexto')) qs('pubCalloutTexto').value = bCal.texto || '';
-    }
+    if (qs('pubVinetasTexto')) qs('pubVinetasTexto').value = (bVin && Array.isArray(bVin.items)) ? bVin.items.join('\n') : '';
+    if (qs('pubCalloutVariante')) qs('pubCalloutVariante').value = bCal?.variante || 'INFO';
+    if (qs('pubCalloutTitulo')) qs('pubCalloutTitulo').value = bCal?.titulo || '';
+    if (qs('pubCalloutTexto')) qs('pubCalloutTexto').value = bCal?.texto || '';
     if (qs('pubCtaTexto')) qs('pubCtaTexto').value = bCta?.texto || '';
     if (qs('pubCtaUrl')) qs('pubCtaUrl').value = bCta?.url || '';
 
-    // SPEC-021: Rehidratar slug, portada oficial y galería de imágenes del cuerpo
     const meta = schema?.meta || {};
     const slugRest = meta.slug || slugifyTexto(pub.titulo || '');
     slugEditadoManualmente = Boolean(meta.slug);
@@ -427,19 +862,6 @@ function cargarPublicacionEnEditor(pub) {
     if (qs('pubAplicarMarcoOficial')) qs('pubAplicarMarcoOficial').checked = conMarco;
     qs('pubPortadaMarcoOverlay')?.classList.toggle('hidden', !conMarco);
 
-    imagenesCuerpo = bloques
-        .filter((b) => b.tipo === 'IMAGEN_MARCO' && b.url)
-        .map((b) => ({
-            asset_ulid: b.asset_ulid || '',
-            url: b.url,
-            alineacion: b.alineacion || 'center',
-            escala_pct: Number(b.escala_pct || 75),
-            aplicar_marco: b.aplicar_marco !== false,
-            alt: b.alt || 'Fotografía oficial',
-            leyenda: b.leyenda || '',
-        }));
-    renderGaleriaCuerpo();
-
     objetivosSeleccionados = Array.isArray(pub.objetivos)
         ? pub.objetivos.map((o) => ({ tipo: o.tipo_objetivo_cod, clave: o.clave_objetivo }))
         : [];
@@ -451,46 +873,21 @@ function cargarPublicacionEnEditor(pub) {
 
 function resetFormularioPublicacion() {
     publicacionActivaId = null;
-    mediaAssetActiva = null;
-    imagenesCuerpo = [];
     slugEditadoManualmente = false;
     objetivosSeleccionados = [];
-    if (qs('pubFormModeTitle')) qs('pubFormModeTitle').textContent = 'Nueva Publicación o Mensaje Institucional';
-    ['pubTitulo', 'pubSlug', 'pubSubtitulo', 'pubResumen', 'pubParrafo', 'pubVinetasTexto', 'pubCalloutTitulo', 'pubCalloutTexto', 'pubCtaTexto', 'pubCtaUrl', 'pubImgLeyenda', 'pubCorreosManuales'].forEach((id) => {
+    savedWordRange = null;
+    seleccionarFiguraWord(null);
+    if (qs('pubWordEditor')) clearElement(qs('pubWordEditor'));
+    if (qs('pubFormModeTitle')) qs('pubFormModeTitle').textContent = 'Nueva Publicación';
+    ['pubTitulo', 'pubSlug', 'pubSubtitulo', 'pubResumen', 'pubParrafo', 'pubVinetasTexto', 'pubCalloutTitulo', 'pubCalloutTexto', 'pubCtaTexto', 'pubCtaUrl', 'pubCorreosManuales'].forEach((id) => {
         if (qs(id)) qs(id).value = '';
     });
     if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = '/noticias/...';
     if (qs('pubAplicarMarcoOficial')) qs('pubAplicarMarcoOficial').checked = true;
     qs('pubPortadaMarcoOverlay')?.classList.remove('hidden');
     aplicarPortadaPorDefecto();
-    renderGaleriaCuerpo();
-    qs('pubBoxVinetas')?.classList.add('hidden');
-    qs('pubBoxCallout')?.classList.add('hidden');
     renderObjetivosChips();
     sincronizarReglasAudiencia();
-}
-
-function crearHeroiconAccion(nombre) {
-    const paths = {
-        'pencil-square': 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10',
-        'check-badge': 'M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z',
-        'x-circle': 'm9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
-        'eye': 'M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
-    };
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.8');
-    svg.setAttribute('class', 'w-4 h-4');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS(ns, 'path');
-    path.setAttribute('stroke-linecap', 'round');
-    path.setAttribute('stroke-linejoin', 'round');
-    path.setAttribute('d', paths[nombre] || paths['pencil-square']);
-    svg.appendChild(path);
-    return svg;
 }
 
 function renderTablaPublicaciones() {
@@ -594,42 +991,6 @@ function renderTablaPublicaciones() {
     });
 }
 
-function renderTablaCombos() {
-    const tbody = qs('pubCombosTablaBody');
-    if (!tbody) return;
-    clearElement(tbody);
-
-    const combos = state.catalogos?.combos || [];
-    if (qs('badgeTotalCombosSpa')) qs('badgeTotalCombosSpa').textContent = `${combos.length} plantillas disponibles`;
-
-    combos.forEach((c) => {
-        const tr = document.createElement('tr');
-        const tdNom = createEl('td', 'p-3');
-        tdNom.appendChild(createEl('div', 'font-bold text-slate-900 dark:text-white', c.nombre || ''));
-        tdNom.appendChild(createEl('div', 'font-mono text-[10.5px] text-teal-700 dark:text-teal-300', c.codigo_combo || ''));
-        tr.appendChild(tdNom);
-
-        tr.appendChild(createEl('td', 'p-3', c.tipo_publicacion_nombre || c.tipo_publicacion_cod || ''));
-        tr.appendChild(createEl('td', 'p-3 text-center', c.estilo_miniatura_nombre || c.estilo_miniatura_cod || ''));
-
-        const tdCol = createEl('td', 'p-3 text-center');
-        const swatch = createEl('span', 'inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold text-white', c.color_acento_hex || '#0F766E');
-        swatch.style.backgroundColor = c.color_acento_hex || '#0F766E';
-        tdCol.appendChild(swatch);
-        tr.appendChild(tdCol);
-
-        const tdAcc = createEl('td', 'p-3 text-center');
-        const btnEdit = createEl('button', 'pub-btn pub-btn-secondary', 'Editar');
-        btnEdit.type = 'button';
-        btnEdit.dataset.pubAction = 'edit-combo';
-        btnEdit.dataset.comboId = c.id;
-        tdAcc.appendChild(btnEdit);
-        tr.appendChild(tdAcc);
-
-        tbody.appendChild(tr);
-    });
-}
-
 function renderTablaOutbox() {
     const tbody = qs('pubOutboxBody');
     if (!tbody) return;
@@ -674,32 +1035,6 @@ async function apiFetch(url, options = {}) {
     return data;
 }
 
-async function subirImagenPublicacion() {
-    const fileInput = qs('pubMediaFile');
-    const file = fileInput?.files?.[0];
-    if (!file) {
-        setStatus('Selecciona primero un archivo de imagen (PNG, JPG o WEBP).', true);
-        return;
-    }
-
-    const form = new FormData();
-    form.append('archivo', file);
-    if (publicacionActivaId) form.append('publicacion_id', publicacionActivaId);
-    form.append('alt_text', (qs('pubImgLeyenda')?.value || qs('pubTitulo')?.value || 'Imagen institucional').trim());
-
-    try {
-        const res = await apiFetch(state.endpoints.media_upload, { method: 'POST', body: form });
-        mediaAssetActiva = res.asset || null;
-        if (qs('pubMediaUploadBadge')) {
-            qs('pubMediaUploadBadge').textContent = `Imagen lista (${mediaAssetActiva?.ancho_px || ''}×${mediaAssetActiva?.alto_px || ''} px)`;
-        }
-        actualizarVistaPrevia();
-        setStatus('Imagen oficial procesada e integrada en la publicación.');
-    } catch (err) {
-        setStatus(err.message, true);
-    }
-}
-
 async function guardarPublicacion(aprobarInmediatamente = false) {
     const payload = {
         codigo_convocatoria: qs('pubConvocatoria')?.value || null,
@@ -712,7 +1047,7 @@ async function guardarPublicacion(aprobarInmediatamente = false) {
         subtitulo: qs('pubSubtitulo')?.value || '',
         resumen_corto: qs('pubResumen')?.value || '',
         content_schema_json: {
-            schema_version: '1.2',
+            schema_version: '1.3',
             meta: buildMetaContenido(),
             bloques: buildBloquesContenido(),
         },
@@ -738,7 +1073,7 @@ async function guardarPublicacion(aprobarInmediatamente = false) {
             return;
         }
 
-        setStatus('Borrador guardado correctamente.');
+        setStatus('Borrador guardado correctamente en estructura JSON.');
     } catch (err) {
         setStatus(err.message, true);
     }
@@ -779,39 +1114,6 @@ async function cancelarPublicacion(pubId) {
     }
 }
 
-async function guardarCombo() {
-    const payload = {
-        id: qs('comboEditId')?.value || null,
-        codigo_combo: qs('comboCodigoInput')?.value || '',
-        tipo_publicacion_cod: qs('comboTipoSelect')?.value || 'COMUNICADO_ACADEMICO',
-        nombre: qs('comboNombreInput')?.value || '',
-        estilo_miniatura_cod: qs('comboEstiloMiniSelect')?.value || 'BLUR_TRANSLUCIDO',
-        color_acento_hex: qs('comboColorInput')?.value || '#0F766E',
-        activo: true,
-    };
-
-    try {
-        await apiFetch(state.endpoints.combos_guardar, { method: 'POST', body: JSON.stringify(payload) });
-        const comboRes = await apiFetch(state.endpoints.combos);
-        if (comboRes.data) {
-            state.catalogos = comboRes.data;
-            renderSelectOptions('pubCombo', state.catalogos.combos, 'id', 'nombre', 'Auto-seleccionar combo oficial por tipo');
-            renderTablaCombos();
-        }
-        resetComboForm();
-        setStatus('Plantilla de publicación guardada correctamente.');
-    } catch (err) {
-        setStatus(err.message, true);
-    }
-}
-
-function resetComboForm() {
-    if (qs('comboEditId')) qs('comboEditId').value = '';
-    if (qs('comboCodigoInput')) qs('comboCodigoInput').value = '';
-    if (qs('comboNombreInput')) qs('comboNombreInput').value = '';
-    if (qs('comboColorInput')) qs('comboColorInput').value = '#0F766E';
-}
-
 async function recargarDatos() {
     try {
         const listRes = await apiFetch(state.endpoints.listar);
@@ -826,251 +1128,6 @@ async function recargarDatos() {
     } catch (err) {
         setStatus(err.message, true);
     }
-}
-
-function bindGlobalPubEventsOnce() {
-    if (globalPubEventsBound) return;
-    globalPubEventsBound = true;
-
-    document.addEventListener('click', (event) => {
-        if (!qs('pubV34Bootstrap')) return;
-        const target = event.target instanceof HTMLElement ? event.target : null;
-        if (!target) return;
-
-        const tabBtn = target.closest('[data-pub-tab]');
-        if (tabBtn) {
-            activarPestana(tabBtn.getAttribute('data-pub-tab'));
-            return;
-        }
-
-        if (target.dataset.removeObjetivoIdx !== undefined) {
-            objetivosSeleccionados.splice(Number(target.dataset.removeObjetivoIdx), 1);
-            renderObjetivosChips();
-            return;
-        }
-
-        const actionBtn = target.closest('[data-pub-action]');
-        if (!actionBtn) return;
-
-        const action = actionBtn.getAttribute('data-pub-action');
-        if (action === 'add-objetivo') {
-            const tipo = qs('pubObjetivoTipo')?.value || '';
-            const clave = (qs('pubObjetivoClave')?.value || qs('pubObjetivoCatalogo')?.value || '').trim().toUpperCase();
-            if (tipo && clave) {
-                objetivosSeleccionados.push({ tipo, clave });
-                if (qs('pubObjetivoClave')) qs('pubObjetivoClave').value = '';
-                if (qs('pubObjetivoCatalogo')) qs('pubObjetivoCatalogo').value = '';
-                renderObjetivosChips();
-            }
-        } else if (action === 'upload-media') {
-            subirImagenPublicacion();
-        } else if (action === 'toggle-vinetas') {
-            qs('pubBoxVinetas')?.classList.toggle('hidden');
-        } else if (action === 'toggle-callout') {
-            qs('pubBoxCallout')?.classList.toggle('hidden');
-        } else if (action === 'reset-form') {
-            resetFormularioPublicacion();
-        } else if (action === 'save-draft') {
-            guardarPublicacion(false);
-        } else if (action === 'save-and-publish') {
-            guardarPublicacion(true);
-        } else if (action === 'refresh') {
-            recargarDatos();
-        } else if (action === 'edit-pub') {
-            const pubId = actionBtn.getAttribute('data-pub-id') || '';
-            const pub = (state.publicaciones || []).find((p) => p.id === pubId);
-            cargarPublicacionEnEditor(pub);
-        } else if (action === 'approve') {
-            const pubId = actionBtn.getAttribute('data-pub-id') || '';
-            const landing = actionBtn.getAttribute('data-pub-landing') === '1';
-            if (pubId) aprobarPublicacion(pubId, landing);
-        } else if (action === 'cancel') {
-            const pubId = actionBtn.getAttribute('data-pub-id') || '';
-            if (pubId) cancelarPublicacion(pubId);
-        } else if (action === 'edit-combo') {
-            const cid = actionBtn.getAttribute('data-combo-id') || '';
-            const c = (state.catalogos?.combos || []).find((x) => x.id === cid);
-            if (c) {
-                if (qs('comboEditId')) qs('comboEditId').value = c.id;
-                if (qs('comboCodigoInput')) qs('comboCodigoInput').value = c.codigo_combo || '';
-                if (qs('comboTipoSelect')) qs('comboTipoSelect').value = c.tipo_publicacion_cod || '';
-                if (qs('comboNombreInput')) qs('comboNombreInput').value = c.nombre || '';
-                if (qs('comboEstiloMiniSelect')) qs('comboEstiloMiniSelect').value = c.estilo_miniatura_cod || '';
-                if (qs('comboColorInput')) qs('comboColorInput').value = c.color_acento_hex || '#0F766E';
-            }
-        } else if (action === 'reset-combo-form') {
-            resetComboForm();
-        } else if (action === 'save-combo') {
-            guardarCombo();
-        } else if (action === 'nueva-publicacion') {
-            resetFormularioPublicacion();
-            activarPestana('editor');
-            qs('pubTitulo')?.focus();
-        } else if (action === 'enviar-notificacion-directa') {
-            enviarNotificacionDirecta();
-        } else if (action === 'reset-portada-default') {
-            aplicarPortadaPorDefecto();
-        } else if (action === 'agregar-imagen-cuerpo') {
-            subirYAgregarImagenCuerpo();
-        }
-    });
-
-    document.addEventListener('click', (ev) => {
-        const insertBtn = ev.target?.closest?.('[data-pub-insert]');
-        if (!insertBtn) return;
-        const snippet = insertBtn.getAttribute('data-pub-insert') || '';
-        const area = qs('pubParrafo');
-        if (!area || !snippet) return;
-        const start = area.selectionStart ?? area.value.length;
-        const end = area.selectionEnd ?? area.value.length;
-        area.value = area.value.slice(0, start) + snippet + area.value.slice(end);
-        area.focus();
-        area.setSelectionRange(start + snippet.length, start + snippet.length);
-        actualizarVistaPrevia();
-    });
-}
-
-function renderEventosDirectos() {
-    const eventos = Array.isArray(state.eventos_directos) ? state.eventos_directos : [];
-    const sel = qs('pubDirectaEvento');
-    const lista = qs('pubListaEventosDirectos');
-    if (sel) {
-        renderSelectOptions('pubDirectaEvento', eventos, 'codigo', 'titulo');
-        if (!sel.dataset.boundDirecta) {
-            sel.dataset.boundDirecta = '1';
-            sel.addEventListener('change', () => aplicarPlantillaEventoDirecto(sel.value));
-        }
-    }
-    if (qs('pubDirectaPlantel')) {
-        renderSelectOptions('pubDirectaPlantel', state.catalogos?.planteles || [], 'clave_plantel', 'nombre', '— Opcional: seleccionar plantel EMS —');
-    }
-    if (!lista) return;
-    lista.textContent = '';
-    eventos.forEach((ev) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-600 transition space-y-1 cursor-pointer bg-white dark:bg-slate-900/40';
-        const top = document.createElement('div');
-        top.className = 'flex items-center justify-between gap-2';
-        const title = document.createElement('span');
-        title.className = 'font-black text-slate-800 dark:text-slate-100';
-        title.textContent = ev.titulo || ev.codigo;
-        const badge = document.createElement('span');
-        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200';
-        badge.textContent = ev.destinatario_defecto || 'Usuario';
-        top.appendChild(title);
-        top.appendChild(badge);
-        const desc = document.createElement('p');
-        desc.className = 'text-[11px] text-slate-500 dark:text-slate-400';
-        desc.textContent = ev.descripcion || '';
-        btn.appendChild(top);
-        btn.appendChild(desc);
-        btn.addEventListener('click', () => {
-            if (qs('pubDirectaEvento')) qs('pubDirectaEvento').value = ev.codigo;
-            aplicarPlantillaEventoDirecto(ev.codigo);
-        });
-        lista.appendChild(btn);
-    });
-    if (eventos.length && sel) {
-        aplicarPlantillaEventoDirecto(sel.value || eventos[0].codigo);
-    }
-}
-
-function aplicarPlantillaEventoDirecto(codigo) {
-    const eventos = Array.isArray(state.eventos_directos) ? state.eventos_directos : [];
-    const ev = eventos.find((e) => e.codigo === codigo);
-    if (!ev) return;
-    if (qs('pubDirectaAsunto')) qs('pubDirectaAsunto').value = ev.asunto_plantilla || '';
-    if (qs('pubDirectaCuerpo')) qs('pubDirectaCuerpo').value = ev.cuerpo_plantilla || '';
-}
-
-async function enviarNotificacionDirecta() {
-    const codigo = (qs('pubDirectaEvento')?.value || '').trim();
-    const correo = (qs('pubDirectaCorreo')?.value || '').trim();
-    const curp = (qs('pubDirectaCurp')?.value || '').trim().toUpperCase();
-    const plantel = (qs('pubDirectaPlantel')?.value || '').trim();
-    const asunto = (qs('pubDirectaAsunto')?.value || '').trim();
-    const cuerpo = (qs('pubDirectaCuerpo')?.value || '').trim();
-
-    if (!codigo || (!correo && !curp && !plantel)) {
-        setStatus('Selecciona un evento e indica un correo, una CURP o un plantel destinatario.', true);
-        return;
-    }
-
-    const endpoint = state.endpoints?.notificacion_directa || '/api/v1/publications/notificacion-directa';
-    const btn = qs('btnEnviarNotifDirecta');
-    if (btn) btn.disabled = true;
-    try {
-        const res = await fetch(endpoint, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: JSON.stringify({
-                codigo_evento: codigo,
-                correo_destino: correo || null,
-                curp_destinatario: curp || null,
-                clave_plantel: plantel || null,
-                asunto_personalizado: asunto || null,
-                cuerpo_personalizado: cuerpo || null,
-            }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-            setStatus(data.message || 'No fue posible encolar la notificación directa.', true);
-            return;
-        }
-        setStatus(data.message || 'Notificación directa encolada correctamente.', false);
-        if (data.outbox && Array.isArray(state.outbox)) {
-            state.outbox.unshift(data.outbox);
-            renderTablaOutbox();
-        }
-    } finally {
-        if (btn) btn.disabled = false;
-    }
-}
-
-function bindInstancePubEvents() {
-    const root = qs('moduloPublicacionesComboV34') || document.body;
-    if (root.dataset.pubBound === '1') return;
-    root.dataset.pubBound = '1';
-
-    qs('pubObjetivoTipo')?.addEventListener('change', syncObjetivoCatalogoSelect);
-    qs('pubObjetivoCatalogo')?.addEventListener('change', (ev) => {
-        if (ev.target.value && qs('pubObjetivoClave')) {
-            qs('pubObjetivoClave').value = ev.target.value;
-        }
-    });
-    qs('pubFiltroEstadoTabla')?.addEventListener('change', renderTablaPublicaciones);
-
-    ['pubAudiencia', 'pubTipo', 'pubCombo', 'pubMostrarLanding', 'pubEnviarCorreo', 'pubTitulo', 'pubSlug', 'pubSubtitulo', 'pubResumen', 'pubParrafo', 'pubVinetasTexto', 'pubCalloutVariante', 'pubCalloutTitulo', 'pubCalloutTexto', 'pubCtaTexto', 'pubCtaUrl', 'pubImgEscala', 'pubImgLeyenda', 'pubAplicarMarcoOficial'].forEach((id) => {
-        const el = qs(id);
-        if (!el) return;
-        el.addEventListener('input', actualizarVistaPrevia);
-        el.addEventListener('change', sincronizarReglasAudiencia);
-    });
-
-    qs('pubTitulo')?.addEventListener('input', (ev) => {
-        if (!slugEditadoManualmente && qs('pubSlug')) {
-            const s = slugifyTexto(ev.target.value);
-            qs('pubSlug').value = s;
-            if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = `/noticias/${s || '...'}`;
-        }
-    });
-    qs('pubSlug')?.addEventListener('input', (ev) => {
-        slugEditadoManualmente = ev.target.value.trim() !== '';
-        const s = slugifyTexto(ev.target.value);
-        if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = `/noticias/${s || '...'}`;
-    });
-    qs('pubAplicarMarcoOficial')?.addEventListener('change', (ev) => {
-        qs('pubPortadaMarcoOverlay')?.classList.toggle('hidden', !ev.target.checked);
-        actualizarVistaPrevia();
-    });
-    qs('pubPortadaFile')?.addEventListener('change', subirPortadaConMarco);
 }
 
 function aplicarPortadaPorDefecto() {
@@ -1107,7 +1164,7 @@ async function subirYAgregarImagenCuerpo() {
     const inp = qs('pubGaleriaFile');
     const file = inp?.files?.[0];
     if (!file) {
-        setStatus('Selecciona una fotografía o imagen para agregarla al cuerpo.', true);
+        setStatus('Selecciona primero una fotografía o imagen para insertarla en el documento.', true);
         return;
     }
     const form = new FormData();
@@ -1117,95 +1174,642 @@ async function subirYAgregarImagenCuerpo() {
         const res = await apiFetch(state.endpoints.media_upload, { method: 'POST', body: form });
         const asset = res?.asset;
         if (asset?.url_web) {
-            imagenesCuerpo.push({
-                asset_ulid: asset.id || '',
-                url: asset.url_web,
-                alineacion: 'center',
-                escala_pct: 75,
-                aplicar_marco: Boolean(qs('pubAplicarMarcoOficial')?.checked ?? true),
-                alt: asset.alt_text || 'Fotografía oficial',
-                leyenda: '',
-            });
+            const align = qs('pubWordNewImgAlign')?.value || 'center';
+            const wPct = align === 'full' ? '100' : (align === 'center' ? '75' : '40');
+            const fig = crearFiguraWord(
+                asset.url_web,
+                align,
+                wPct,
+                Boolean(qs('pubAplicarMarcoOficial')?.checked ?? true),
+                asset.alt_text || ''
+            );
+            insertarNodoEnCursorWord(fig);
+            seleccionarFiguraWord(fig);
             if (inp) inp.value = '';
-            renderGaleriaCuerpo();
-            actualizarVistaPrevia();
-            setStatus('Imagen agregada al cuerpo con marco oficial. Puedes ajustar su alineación y tamaño.', false);
+            setStatus('Imagen insertada directamente en el documento. Haz clic sobre ella para alinear o ajustar su tamaño.', false);
         }
     } catch (err) {
-        setStatus(err.message || 'No se pudo subir la imagen al cuerpo.', true);
+        setStatus(err.message || 'No se pudo subir la imagen al documento.', true);
     }
 }
 
-function renderGaleriaCuerpo() {
-    const box = qs('pubGaleriaLista');
-    const badge = qs('pubMediaUploadBadge');
-    if (badge) badge.textContent = `${imagenesCuerpo.length} imagen(es) en cuerpo`;
+/* ============================================================================
+   Notificaciones Directas en Modal + Planteles Confirmados (SPEC-034)
+   ============================================================================ */
+
+function setModalNotifStep(step) {
+    const p1 = qs('panelNotifPaso1');
+    const p2 = qs('panelNotifPaso2');
+    const t1 = qs('tabBtnNotifPaso1');
+    const t2 = qs('tabBtnNotifPaso2');
+    const btnAnt = qs('btnNotifPasoAnt');
+    const btnSig = qs('btnNotifPasoSig');
+
+    const esPaso1 = Number(step) === 1;
+    p1?.classList.toggle('hidden', !esPaso1);
+    p2?.classList.toggle('hidden', esPaso1);
+
+    t1?.classList.toggle('bs-tab-active', esPaso1);
+    t1?.classList.toggle('bs-tab-inactive', !esPaso1);
+    t1?.setAttribute('aria-selected', esPaso1 ? 'true' : 'false');
+
+    t2?.classList.toggle('bs-tab-active', !esPaso1);
+    t2?.classList.toggle('bs-tab-inactive', esPaso1);
+    t2?.setAttribute('aria-selected', !esPaso1 ? 'true' : 'false');
+
+    btnAnt?.classList.toggle('hidden', esPaso1);
+    btnSig?.classList.toggle('hidden', !esPaso1);
+
+    if (!esPaso1) {
+        renderResumenModalDestinatarios();
+    }
+}
+
+function abrirModalNotifDirecta(codigoEvento = null) {
+    const modal = qs('modalNotificacionDirecta');
+    if (!modal) return;
+    setModalError('');
+    if (codigoEvento && qs('pubDirectaEvento')) {
+        qs('pubDirectaEvento').value = codigoEvento;
+        aplicarPlantillaEventoDirecto(codigoEvento);
+    }
+    setModalNotifStep(1);
+    modal.classList.remove('hidden');
+    cargarPlantelesConfirmadosYDestinatarios();
+}
+
+function cerrarModalNotifDirecta() {
+    qs('modalNotificacionDirecta')?.classList.add('hidden');
+}
+
+function renderEventosDirectos() {
+    const eventos = Array.isArray(state.eventos_directos) ? state.eventos_directos : [];
+    const sel = qs('pubDirectaEvento');
+    const lista = qs('pubListaEventosDirectos');
+    if (sel) {
+        renderSelectOptions('pubDirectaEvento', eventos, 'codigo', 'titulo');
+        if (!sel.dataset.boundDirecta) {
+            sel.dataset.boundDirecta = '1';
+            sel.addEventListener('change', () => aplicarPlantillaEventoDirecto(sel.value));
+        }
+    }
+    if (!lista) return;
+    clearElement(lista);
+
+    eventos.forEach((ev) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-600 transition space-y-1 cursor-pointer bg-white dark:bg-slate-900/40';
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2';
+        top.appendChild(createEl('span', 'font-black text-slate-800 dark:text-slate-100', ev.titulo || ev.codigo));
+        top.appendChild(createEl('span', 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200 shrink-0', ev.destinatario_defecto || 'Usuario'));
+        btn.appendChild(top);
+        btn.appendChild(createEl('p', 'text-[11px] text-slate-500 dark:text-slate-400', ev.descripcion || ''));
+        btn.addEventListener('click', () => abrirModalNotifDirecta(ev.codigo));
+        lista.appendChild(btn);
+    });
+
+    if (eventos.length && sel) {
+        aplicarPlantillaEventoDirecto(sel.value || eventos[0].codigo);
+    }
+}
+
+function aplicarPlantillaEventoDirecto(codigo) {
+    const eventos = Array.isArray(state.eventos_directos) ? state.eventos_directos : [];
+    const ev = eventos.find((e) => e.codigo === codigo);
+    if (!ev) return;
+    if (qs('pubDirectaAsunto')) qs('pubDirectaAsunto').value = ev.asunto_plantilla || '';
+    if (qs('pubDirectaCuerpo')) qs('pubDirectaCuerpo').value = ev.cuerpo_plantilla || '';
+}
+
+async function cargarPlantelesConfirmadosYDestinatarios() {
+    const endpoint = state.endpoints?.destinatarios_confirmados || '/api/v1/publications/destinatarios-confirmados';
+    const q = (qs('pubModalBuscarPlantel')?.value || '').trim();
+    const sub = (qs('pubModalFiltroSubsistema')?.value || '').trim();
+    const rol = (qs('pubModalFiltroRol')?.value || 'DIRECTOR').trim();
+    const qPer = (qs('pubModalBuscarPersona')?.value || '').trim();
+
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (sub) params.set('subsistema', sub);
+    if (rol) params.set('rol', rol);
+    if (qPer) params.set('q_persona', qPer);
+    Array.from(plantelesModalSeleccionados.keys()).forEach((cct) => params.append('planteles[]', cct));
+
+    try {
+        const res = await apiFetch(`${endpoint}?${params.toString()}`);
+        plantelesConfirmadosCache = Array.isArray(res.planteles) ? res.planteles : [];
+        personasModalDisponibles = Array.isArray(res.destinatarios) ? res.destinatarios : [];
+        renderListaPlantelesConfirmadosModal();
+        renderListaPersonasConfirmadasModal();
+    } catch (err) {
+        setModalError(err.message || 'No fue posible cargar los planteles confirmados.');
+    }
+}
+
+function renderListaPlantelesConfirmadosModal() {
+    const box = qs('pubModalListaPlanteles');
+    const chipsBox = qs('pubModalPlantelesChips');
+    const counter = qs('pubModalPlantelesCounter');
+    if (qs('badgePlantelesConfirmadosCount') && plantelesConfirmadosCache.length > 0) {
+        qs('badgePlantelesConfirmadosCount').textContent = `${plantelesConfirmadosCache.length} planteles confirmados`;
+    }
+
+    if (counter) {
+        counter.textContent = `${plantelesModalSeleccionados.size} plantel(es) confirmado(s) seleccionado(s)`;
+    }
+
+    if (chipsBox) {
+        clearElement(chipsBox);
+        plantelesModalSeleccionados.forEach((pl, cct) => {
+            const chip = createEl('span', 'pub-chip');
+            chip.appendChild(createEl('span', '', `${pl.siglas_subsistema || 'EMS'} · ${pl.nombre_plantel || cct}`));
+            const btnX = createEl('button', '', '×');
+            btnX.type = 'button';
+            btnX.setAttribute('aria-label', `Quitar plantel ${cct}`);
+            btnX.addEventListener('click', () => {
+                plantelesModalSeleccionados.delete(cct);
+                // Limpiar personas de ese plantel que quedaron fuera
+                Array.from(personasModalSeleccionadas.entries()).forEach(([curp, per]) => {
+                    if (String(per.clave_plantel || '').toUpperCase() === cct) {
+                        personasModalSeleccionadas.delete(curp);
+                    }
+                });
+                renderListaPlantelesConfirmadosModal();
+                cargarPlantelesConfirmadosYDestinatarios();
+            });
+            chip.appendChild(btnX);
+            chipsBox.appendChild(chip);
+        });
+    }
+
     if (!box) return;
     clearElement(box);
 
-    imagenesCuerpo.forEach((item, idx) => {
-        const row = createEl('div', 'p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-[11px]');
-        const thumbWrap = createEl('div', 'sm:col-span-2 relative aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-50');
-        const img = document.createElement('img');
-        img.src = item.url;
-        img.alt = item.alt || 'Imagen';
-        img.className = 'w-full h-full object-cover';
-        thumbWrap.appendChild(img);
-        if (item.aplicar_marco !== false) {
-            const ov = document.createElement('img');
-            ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
-            ov.alt = 'Marco';
-            ov.className = 'absolute inset-0 w-full h-full object-fill pointer-events-none';
-            thumbWrap.appendChild(ov);
+    if (plantelesConfirmadosCache.length === 0) {
+        box.appendChild(createEl('div', 'p-4 text-center text-slate-500 italic', 'No hay planteles confirmados que coincidan con la búsqueda.'));
+        return;
+    }
+
+    plantelesConfirmadosCache.forEach((pl) => {
+        const cct = String(pl.clave_plantel || '').toUpperCase();
+        const selected = plantelesModalSeleccionados.has(cct);
+
+        const label = document.createElement('label');
+        label.className = 'flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition';
+
+        const left = createEl('div', 'flex items-center gap-3 min-w-0');
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'rounded text-teal-700 h-4 w-4 shrink-0';
+        chk.checked = selected;
+        chk.addEventListener('change', () => {
+            if (chk.checked) {
+                plantelesModalSeleccionados.set(cct, pl);
+            } else {
+                plantelesModalSeleccionados.delete(cct);
+                Array.from(personasModalSeleccionadas.entries()).forEach(([curp, per]) => {
+                    if (String(per.clave_plantel || '').toUpperCase() === cct) {
+                        personasModalSeleccionadas.delete(curp);
+                    }
+                });
+            }
+            renderListaPlantelesConfirmadosModal();
+            cargarPlantelesConfirmadosYDestinatarios();
+        });
+        left.appendChild(chk);
+
+        const info = createEl('div', 'min-w-0');
+        info.appendChild(createEl('div', 'font-extrabold text-slate-900 dark:text-white truncate', pl.nombre_plantel || cct));
+        const subline = `${pl.siglas_subsistema || 'EMS'} · ${pl.municipio || ''}, ${pl.estado || ''} · Director: ${pl.correo_director || pl.correo_contacto_plantel || 'Sin correo configurado'}`;
+        info.appendChild(createEl('div', 'text-[11px] text-slate-500 dark:text-slate-400 truncate', subline));
+        left.appendChild(info);
+
+        const right = createEl('div', 'flex items-center gap-2 shrink-0');
+        right.appendChild(createEl('span', 'font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200', cct));
+        right.appendChild(createEl('span', 'ri-badge ri-badge-accent text-[10px]', 'Confirmado'));
+
+        label.appendChild(left);
+        label.appendChild(right);
+        box.appendChild(label);
+    });
+}
+
+function renderListaPersonasConfirmadasModal() {
+    const box = qs('pubModalListaPersonas');
+    const counter = qs('pubModalPersonasCounter');
+    if (counter) {
+        counter.textContent = personasModalSeleccionadas.size > 0
+            ? `${personasModalSeleccionadas.size} persona(s) individual(es) marcada(s)`
+            : 'Director por defecto';
+    }
+    if (!box) return;
+    clearElement(box);
+
+    if (plantelesModalSeleccionados.size === 0) {
+        box.appendChild(createEl('div', 'p-4 text-center text-slate-500 italic', 'Selecciona primero uno o más planteles confirmados arriba para filtrar sus directores, docentes o alumnos.'));
+        return;
+    }
+
+    if (personasModalDisponibles.length === 0) {
+        box.appendChild(createEl('div', 'p-4 text-center text-slate-500 italic', 'No se encontraron usuarios activos reales para el filtro seleccionado en estos planteles. Si envías ahora, se usará el correo oficial del Director/Plantel si está registrado.'));
+        return;
+    }
+
+    personasModalDisponibles.forEach((per) => {
+        const curp = String(per.curp || '').toUpperCase();
+        const selected = personasModalSeleccionadas.has(curp);
+
+        const label = document.createElement('label');
+        label.className = 'flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition';
+
+        const left = createEl('div', 'flex items-center gap-3 min-w-0');
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'rounded text-teal-700 h-4 w-4 shrink-0';
+        chk.checked = selected;
+        chk.addEventListener('change', () => {
+            if (chk.checked) {
+                personasModalSeleccionadas.set(curp, per);
+            } else {
+                personasModalSeleccionadas.delete(curp);
+            }
+            renderListaPersonasConfirmadasModal();
+        });
+        left.appendChild(chk);
+
+        const info = createEl('div', 'min-w-0');
+        info.appendChild(createEl('div', 'font-bold text-slate-900 dark:text-white truncate', per.nombre_completo || curp));
+        info.appendChild(createEl('div', 'text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate', `${per.correo_acceso || ''} · ${per.nombre_plantel || per.clave_plantel || ''}`));
+        left.appendChild(info);
+
+        const badgeRol = createEl('span', 'ri-badge ri-badge-primary text-[10px] shrink-0', `${per.grupo_perfil || 'USUARIO'} (${per.codigo_rol || ''})`);
+        label.appendChild(left);
+        label.appendChild(badgeRol);
+        box.appendChild(label);
+    });
+}
+
+function renderResumenModalDestinatarios() {
+    const resEl = qs('pubModalResumenDestinatarios');
+    if (!resEl) return;
+    clearElement(resEl);
+
+    if (plantelesModalSeleccionados.size === 0) {
+        const correoManual = (qs('pubDirectaCorreo')?.value || '').trim();
+        const curpManual = (qs('pubDirectaCurp')?.value || '').trim();
+        if (correoManual || curpManual) {
+            resEl.textContent = `Envío puntual a ${correoManual || curpManual}`;
+        } else {
+            resEl.textContent = 'Aún no has seleccionado ningún plantel confirmado en el Paso 1.';
         }
-        row.appendChild(thumbWrap);
+        return;
+    }
 
-        const selAlign = document.createElement('select');
-        selAlign.className = 'sm:col-span-2 ri-select text-[11px]';
-        [['left', 'Izquierda'], ['center', 'Centro'], ['right', 'Derecha'], ['full', 'Ancho 100%']].forEach(([v, l]) => {
-            const o = document.createElement('option');
-            o.value = v; o.textContent = l;
-            if (item.alineacion === v) o.selected = true;
-            selAlign.appendChild(o);
+    const numPlanteles = plantelesModalSeleccionados.size;
+    if (personasModalSeleccionadas.size > 0) {
+        resEl.textContent = `${personasModalSeleccionadas.size} destinatario(s) individual(es) seleccionado(s) dentro de ${numPlanteles} plantel(es) confirmado(s).`;
+    } else {
+        resEl.textContent = `Envío institucional por defecto al Director de ${numPlanteles} plantel(es) confirmado(s) seleccionado(s).`;
+    }
+}
+
+async function enviarNotificacionDirecta() {
+    setModalError('');
+    const codigo = (qs('pubDirectaEvento')?.value || '').trim();
+    const correo = (qs('pubDirectaCorreo')?.value || '').trim();
+    const curp = (qs('pubDirectaCurp')?.value || '').trim().toUpperCase();
+    const asunto = (qs('pubDirectaAsunto')?.value || '').trim();
+    const cuerpo = (qs('pubDirectaCuerpo')?.value || '').trim();
+    const rolFiltro = (qs('pubModalFiltroRol')?.value || 'DIRECTOR').trim();
+
+    const clavePlanteles = Array.from(plantelesModalSeleccionados.keys());
+    const curpsDest = Array.from(personasModalSeleccionadas.keys());
+
+    if (!codigo) {
+        setModalError('Selecciona el escenario o tipo de notificación.');
+        return;
+    }
+    if (clavePlanteles.length === 0 && !correo && !curp) {
+        setModalError('Selecciona al menos un plantel confirmado en el Paso 1 (o indica un correo/CURP puntual).');
+        setModalNotifStep(1);
+        return;
+    }
+
+    const endpoint = state.endpoints?.notificacion_directa || '/api/v1/publications/notificacion-directa';
+    const btn = qs('btnEnviarNotifDirecta');
+    if (btn) btn.disabled = true;
+
+    try {
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                codigo_evento: codigo,
+                clave_planteles: clavePlanteles,
+                rol_filtro: rolFiltro,
+                curps_destinatarios: curpsDest,
+                correo_destino: correo || null,
+                curp_destinatario: curp || null,
+                asunto_personalizado: asunto || null,
+                cuerpo_personalizado: cuerpo || null,
+            }),
         });
-        selAlign.addEventListener('change', (e) => { item.alineacion = e.target.value; actualizarVistaPrevia(); });
-        row.appendChild(selAlign);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            setModalError(data.message || 'No fue posible encolar la notificación directa.');
+            return;
+        }
 
-        const selScale = document.createElement('select');
-        selScale.className = 'sm:col-span-2 ri-select text-[11px]';
-        [35, 50, 75, 100].forEach((pct) => {
-            const o = document.createElement('option');
-            o.value = String(pct); o.textContent = `${pct}%`;
-            if (Number(item.escala_pct) === pct) o.selected = true;
-            selScale.appendChild(o);
-        });
-        selScale.addEventListener('change', (e) => { item.escala_pct = Number(e.target.value); actualizarVistaPrevia(); });
-        row.appendChild(selScale);
+        cerrarModalNotifDirecta();
+        setStatus(data.message || 'Notificación directa encolada correctamente.', false);
+        if (Array.isArray(data.outbox_lista) && Array.isArray(state.outbox)) {
+            state.outbox = [...data.outbox_lista, ...state.outbox];
+            renderTablaOutbox();
+        } else if (data.outbox && Array.isArray(state.outbox)) {
+            state.outbox.unshift(data.outbox);
+            renderTablaOutbox();
+        }
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
 
-        const inpCap = document.createElement('input');
-        inpCap.type = 'text';
-        inpCap.className = 'sm:col-span-4 ri-input text-[11px]';
-        inpCap.placeholder = 'Pie de foto (opcional)';
-        inpCap.value = item.leyenda || '';
-        inpCap.addEventListener('input', (e) => { item.leyenda = e.target.value; actualizarVistaPrevia(); });
-        row.appendChild(inpCap);
+/* ============================================================================
+   Event Binding Global e Instancia
+   ============================================================================ */
 
-        const acc = createEl('div', 'sm:col-span-2 flex items-center justify-end gap-1');
-        const btnDel = createEl('button', 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-red-200 dark:border-red-800 text-red-600 hover:bg-red-50 cursor-pointer');
-        btnDel.type = 'button';
-        btnDel.title = 'Quitar imagen del cuerpo';
-        btnDel.setAttribute('aria-label', 'Quitar imagen del cuerpo');
-        btnDel.appendChild(crearHeroiconAccion('x-circle'));
-        btnDel.addEventListener('click', () => {
-            imagenesCuerpo.splice(idx, 1);
-            renderGaleriaCuerpo();
+function bindGlobalPubEventsOnce() {
+    if (globalPubEventsBound) return;
+    globalPubEventsBound = true;
+
+    document.addEventListener('click', (event) => {
+        if (!qs('pubV34Bootstrap')) return;
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        if (!target) return;
+
+        const tabBtn = target.closest('[data-pub-tab]');
+        if (tabBtn) {
+            activarPestana(tabBtn.getAttribute('data-pub-tab'));
+            return;
+        }
+
+        const stepBtn = target.closest('[data-notif-step]');
+        if (stepBtn) {
+            setModalNotifStep(stepBtn.getAttribute('data-notif-step'));
+            return;
+        }
+
+        const figWord = target.closest('#pubWordEditor .ri-doc-img-wrap');
+        if (figWord) {
+            seleccionarFiguraWord(figWord);
+            return;
+        }
+        if (target.closest('#pubWordEditor') && !target.closest('.ri-doc-img-wrap')) {
+            seleccionarFiguraWord(null);
+        }
+
+        const cmdBtn = target.closest('[data-word-cmd]');
+        if (cmdBtn) {
+            aplicarComandoWord(cmdBtn.getAttribute('data-word-cmd'));
+            return;
+        }
+
+        const alignBtn = target.closest('[data-word-align]');
+        if (alignBtn) {
+            aplicarAlineacionBloqueWord(alignBtn.getAttribute('data-word-align'));
+            return;
+        }
+
+        const wordActBtn = target.closest('[data-word-action]');
+        if (wordActBtn) {
+            const act = wordActBtn.getAttribute('data-word-action');
+            if (act === 'insert-hr') {
+                const hr = document.createElement('hr');
+                hr.className = 'ri-doc-divider';
+                insertarNodoEnCursorWord(hr);
+            } else if (act === 'insert-link') {
+                const url = window.prompt('Ingresa la URL del enlace (https://... o ruta /...):', 'https://');
+                if (url && sanitizarHrefSeguro(url)) {
+                    aplicarComandoWord('createLink', url.trim());
+                }
+            }
+            return;
+        }
+
+        const insertBtn = target.closest('[data-pub-insert]');
+        if (insertBtn) {
+            const snippet = insertBtn.getAttribute('data-pub-insert') || '';
+            if (snippet) insertarTextoEnCursorWord(snippet);
+            return;
+        }
+
+        if (target.dataset.removeObjetivoIdx !== undefined) {
+            objetivosSeleccionados.splice(Number(target.dataset.removeObjetivoIdx), 1);
+            renderObjetivosChips();
+            return;
+        }
+
+        const actionBtn = target.closest('[data-pub-action]');
+        if (!actionBtn) return;
+
+        const action = actionBtn.getAttribute('data-pub-action');
+        if (action === 'add-objetivo') {
+            const tipo = qs('pubObjetivoTipo')?.value || '';
+            const clave = (qs('pubObjetivoClave')?.value || qs('pubObjetivoCatalogo')?.value || '').trim().toUpperCase();
+            if (tipo && clave) {
+                objetivosSeleccionados.push({ tipo, clave });
+                if (qs('pubObjetivoClave')) qs('pubObjetivoClave').value = '';
+                if (qs('pubObjetivoCatalogo')) qs('pubObjetivoCatalogo').value = '';
+                renderObjetivosChips();
+            }
+        } else if (action === 'reset-form') {
+            resetFormularioPublicacion();
+        } else if (action === 'save-draft') {
+            guardarPublicacion(false);
+        } else if (action === 'save-and-publish') {
+            guardarPublicacion(true);
+        } else if (action === 'refresh') {
+            recargarDatos();
+        } else if (action === 'edit-pub') {
+            const pubId = actionBtn.getAttribute('data-pub-id') || '';
+            const pub = (state.publicaciones || []).find((p) => p.id === pubId);
+            cargarPublicacionEnEditor(pub);
+        } else if (action === 'approve') {
+            const pubId = actionBtn.getAttribute('data-pub-id') || '';
+            const landing = actionBtn.getAttribute('data-pub-landing') === '1';
+            if (pubId) aprobarPublicacion(pubId, landing);
+        } else if (action === 'cancel') {
+            const pubId = actionBtn.getAttribute('data-pub-id') || '';
+            if (pubId) cancelarPublicacion(pubId);
+        } else if (action === 'nueva-publicacion') {
+            resetFormularioPublicacion();
+            activarPestana('editor');
+            qs('pubTitulo')?.focus();
+        } else if (action === 'abrir-modal-directa') {
+            abrirModalNotifDirecta();
+        } else if (action === 'cerrar-modal-directa') {
+            cerrarModalNotifDirecta();
+        } else if (action === 'modal-seleccionar-todos-planteles') {
+            plantelesConfirmadosCache.forEach((pl) => {
+                const cct = String(pl.clave_plantel || '').toUpperCase();
+                if (cct) plantelesModalSeleccionados.set(cct, pl);
+            });
+            renderListaPlantelesConfirmadosModal();
+            cargarPlantelesConfirmadosYDestinatarios();
+        } else if (action === 'modal-limpiar-planteles') {
+            plantelesModalSeleccionados.clear();
+            personasModalSeleccionadas.clear();
+            renderListaPlantelesConfirmadosModal();
+            renderListaPersonasConfirmadasModal();
+        } else if (action === 'modal-limpiar-personas') {
+            personasModalSeleccionadas.clear();
+            renderListaPersonasConfirmadasModal();
+        } else if (action === 'enviar-notificacion-directa') {
+            enviarNotificacionDirecta();
+        } else if (action === 'reset-portada-default') {
+            aplicarPortadaPorDefecto();
+        } else if (action === 'agregar-imagen-cuerpo') {
+            subirYAgregarImagenCuerpo();
+        }
+    });
+}
+
+function bindInstancePubEvents() {
+    const root = qs('moduloPublicacionesComboV34') || document.body;
+    if (root.dataset.pubBound === '1') return;
+    root.dataset.pubBound = '1';
+
+    qs('pubObjetivoTipo')?.addEventListener('change', syncObjetivoCatalogoSelect);
+    qs('pubObjetivoCatalogo')?.addEventListener('change', (ev) => {
+        if (ev.target.value && qs('pubObjetivoClave')) {
+            qs('pubObjetivoClave').value = ev.target.value;
+        }
+    });
+    qs('pubFiltroEstadoTabla')?.addEventListener('change', renderTablaPublicaciones);
+
+    ['pubAudiencia', 'pubTipo', 'pubCombo', 'pubMostrarLanding', 'pubEnviarCorreo', 'pubTitulo', 'pubSlug', 'pubSubtitulo', 'pubResumen', 'pubParrafo', 'pubVinetasTexto', 'pubCalloutVariante', 'pubCalloutTitulo', 'pubCalloutTexto', 'pubCtaTexto', 'pubCtaUrl', 'pubAplicarMarcoOficial'].forEach((id) => {
+        const el = qs(id);
+        if (!el) return;
+        el.addEventListener('input', actualizarVistaPrevia);
+        el.addEventListener('change', sincronizarReglasAudiencia);
+    });
+
+    const wordEd = qs('pubWordEditor');
+    if (wordEd) {
+        wordEd.addEventListener('keyup', guardarSeleccionWord);
+        wordEd.addEventListener('mouseup', guardarSeleccionWord);
+        wordEd.addEventListener('input', () => {
+            guardarSeleccionWord();
             actualizarVistaPrevia();
         });
-        acc.appendChild(btnDel);
-        row.appendChild(acc);
+    }
 
-        box.appendChild(row);
+    qs('pubWordBlockStyle')?.addEventListener('change', (ev) => {
+        const val = ev.target.value || 'P';
+        aplicarComandoWord('formatBlock', val);
     });
+    qs('pubWordFontSize')?.addEventListener('change', (ev) => {
+        aplicarClaseSpanSeleccion('ri-doc-size-', ev.target.value || '');
+        ev.target.value = '';
+    });
+    qs('pubWordTone')?.addEventListener('change', (ev) => {
+        aplicarClaseSpanSeleccion('ri-doc-tone-', ev.target.value || '');
+        ev.target.value = '';
+    });
+
+    // Controles de imagen contextual
+    qs('pubWordImgAlign')?.addEventListener('change', (ev) => {
+        if (!selectedWordFigure) return;
+        const align = ev.target.value || 'center';
+        ['ri-doc-img-left', 'ri-doc-img-center', 'ri-doc-img-right', 'ri-doc-img-full'].forEach((c) => selectedWordFigure.classList.remove(c));
+        selectedWordFigure.classList.add(`ri-doc-img-${align}`);
+        if (align === 'full') {
+            ['ri-doc-w-25', 'ri-doc-w-40', 'ri-doc-w-50', 'ri-doc-w-75'].forEach((c) => selectedWordFigure.classList.remove(c));
+            selectedWordFigure.classList.add('ri-doc-w-100');
+            if (qs('pubWordImgWidth')) qs('pubWordImgWidth').value = '100';
+        }
+        actualizarVistaPrevia();
+    });
+    qs('pubWordImgWidth')?.addEventListener('change', (ev) => {
+        if (!selectedWordFigure) return;
+        const pct = ev.target.value || '50';
+        ['ri-doc-w-25', 'ri-doc-w-40', 'ri-doc-w-50', 'ri-doc-w-75', 'ri-doc-w-100'].forEach((c) => selectedWordFigure.classList.remove(c));
+        selectedWordFigure.classList.add(`ri-doc-w-${pct}`);
+        actualizarVistaPrevia();
+    });
+    qs('pubWordImgMarco')?.addEventListener('change', (ev) => {
+        if (!selectedWordFigure) return;
+        const frame = selectedWordFigure.querySelector('.ri-doc-frame');
+        const oldOv = selectedWordFigure.querySelector('.ri-doc-frame-overlay');
+        if (ev.target.checked && frame && !oldOv) {
+            const ov = document.createElement('img');
+            ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
+            ov.alt = 'Marco oficial';
+            ov.className = 'ri-doc-frame-overlay';
+            frame.appendChild(ov);
+        } else if (!ev.target.checked && oldOv) {
+            oldOv.remove();
+        }
+        actualizarVistaPrevia();
+    });
+    qs('pubWordImgCaption')?.addEventListener('input', (ev) => {
+        if (!selectedWordFigure) return;
+        const txt = ev.target.value.trim();
+        let cap = selectedWordFigure.querySelector('.ri-doc-caption');
+        if (txt === '') {
+            cap?.remove();
+        } else {
+            if (!cap) {
+                cap = createEl('figcaption', 'ri-doc-caption', txt);
+                selectedWordFigure.appendChild(cap);
+            } else {
+                cap.textContent = txt;
+            }
+        }
+        actualizarVistaPrevia();
+    });
+    qs('pubWordImgRemove')?.addEventListener('click', () => {
+        if (!selectedWordFigure) return;
+        selectedWordFigure.remove();
+        seleccionarFiguraWord(null);
+        actualizarVistaPrevia();
+    });
+
+    qs('pubTitulo')?.addEventListener('input', (ev) => {
+        if (!slugEditadoManualmente && qs('pubSlug')) {
+            const s = slugifyTexto(ev.target.value);
+            qs('pubSlug').value = s;
+            if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = `/noticias/${s || '...'}`;
+        }
+    });
+    qs('pubSlug')?.addEventListener('input', (ev) => {
+        slugEditadoManualmente = ev.target.value.trim() !== '';
+        const s = slugifyTexto(ev.target.value);
+        if (qs('pubSlugPreview')) qs('pubSlugPreview').textContent = `/noticias/${s || '...'}`;
+    });
+    qs('pubAplicarMarcoOficial')?.addEventListener('change', (ev) => {
+        qs('pubPortadaMarcoOverlay')?.classList.toggle('hidden', !ev.target.checked);
+        actualizarVistaPrevia();
+    });
+    qs('pubPortadaFile')?.addEventListener('change', subirPortadaConMarco);
+
+    // Filtros reactivos dentro del Modal de Notificaciones Directas
+    const debouncedModalFetch = () => {
+        clearTimeout(notifModalTimer);
+        notifModalTimer = setTimeout(() => cargarPlantelesConfirmadosYDestinatarios(), 220);
+    };
+    qs('pubModalBuscarPlantel')?.addEventListener('input', debouncedModalFetch);
+    qs('pubModalFiltroSubsistema')?.addEventListener('change', () => cargarPlantelesConfirmadosYDestinatarios());
+    qs('pubModalFiltroRol')?.addEventListener('change', () => cargarPlantelesConfirmadosYDestinatarios());
+    qs('pubModalBuscarPersona')?.addEventListener('input', debouncedModalFetch);
 }
 
 export function inicializarPublicacionesV34() {
@@ -1220,24 +1824,29 @@ export function inicializarPublicacionesV34() {
     csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     objetivosSeleccionados = [];
     publicacionActivaId = null;
-    mediaAssetActiva = null;
+    selectedWordFigure = null;
+    savedWordRange = null;
+    plantelesModalSeleccionados = new Map();
+    personasModalSeleccionadas = new Map();
 
     const cat = state.catalogos || {};
+    plantelesConfirmadosCache = Array.isArray(cat.planteles_confirmados) ? cat.planteles_confirmados : [];
+
     renderSelectOptions('pubTipo', cat.tipos_publicacion, 'codigo', 'nombre');
     renderSelectOptions('pubCombo', cat.combos, 'id', 'nombre', 'Seleccionar automáticamente según categoría');
     renderSelectOptions('pubAudiencia', cat.audiencias, 'codigo', 'nombre');
     renderSelectOptions('pubObjetivoTipo', cat.tipos_objetivo, 'codigo', 'nombre');
     renderSelectOptions('pubConvocatoria', cat.convocatorias, 'codigo_convocatoria', 'nombre', 'Convocatoria vigente');
-    renderSelectOptions('comboTipoSelect', cat.tipos_publicacion, 'codigo', 'nombre');
-    renderSelectOptions('comboEstiloMiniSelect', cat.estilos_miniatura, 'codigo', 'nombre');
+    renderSelectOptions('pubModalFiltroSubsistema', cat.subsistemas, 'cve_subsistema', 'nombre_subsistema', 'Todos los subsistemas');
 
     bindGlobalPubEventsOnce();
     bindInstancePubEvents();
     syncObjetivoCatalogoSelect();
     renderTablaPublicaciones();
-    renderTablaCombos();
     renderTablaOutbox();
     renderEventosDirectos();
+    renderListaPlantelesConfirmadosModal();
+    renderListaPersonasConfirmadasModal();
     sincronizarReglasAudiencia();
 }
 

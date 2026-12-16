@@ -14,12 +14,48 @@ use HTMLPurifier_Config;
 final class PublicationContentValidator
 {
     private const TIPOS_BLOQUE_PERMITIDOS = [
+        'DOCUMENTO_WORD',
         'ENCABEZADO',
         'PARRAFO',
         'LISTA_VINETAS',
         'RECUADRO_DESTACADO',
         'IMAGEN_MARCO',
         'BOTON_CTA',
+    ];
+
+    private const CLASES_EDITORIALES_PERMITIDAS = [
+        'ri-doc-align-left',
+        'ri-doc-align-center',
+        'ri-doc-align-right',
+        'ri-doc-align-justify',
+        'ri-doc-size-sm',
+        'ri-doc-size-md',
+        'ri-doc-size-lg',
+        'ri-doc-size-xl',
+        'ri-doc-tone-primary',
+        'ri-doc-tone-accent',
+        'ri-doc-tone-gold',
+        'ri-doc-tone-danger',
+        'ri-doc-tone-muted',
+        'ri-doc-quote',
+        'ri-doc-divider',
+        'ri-doc-list-bullet',
+        'ri-doc-list-decimal',
+        'ri-doc-img-wrap',
+        'ri-doc-img-left',
+        'ri-doc-img-center',
+        'ri-doc-img-right',
+        'ri-doc-img-full',
+        'ri-doc-w-25',
+        'ri-doc-w-40',
+        'ri-doc-w-50',
+        'ri-doc-w-75',
+        'ri-doc-w-100',
+        'ri-doc-img-framed',
+        'ri-doc-frame',
+        'ri-doc-img',
+        'ri-doc-frame-overlay',
+        'ri-doc-caption',
     ];
 
     private const VARIANTES_RECUADRO = ['INFO', 'AVISO', 'EXITO', 'ALERTA'];
@@ -64,6 +100,11 @@ final class PublicationContentValidator
             }
 
             $sanitizados[] = match ($tipo) {
+                'DOCUMENTO_WORD' => [
+                    'id' => $id,
+                    'tipo' => 'DOCUMENTO_WORD',
+                    'html' => $this->purificarHtmlEditorial((string) ($bloque['html'] ?? '')),
+                ],
                 'ENCABEZADO' => [
                     'id' => $id,
                     'tipo' => 'ENCABEZADO',
@@ -75,7 +116,7 @@ final class PublicationContentValidator
                 'PARRAFO' => [
                     'id' => $id,
                     'tipo' => 'PARRAFO',
-                    'html' => $this->purificarHtml((string) ($bloque['html'] ?? '')),
+                    'html' => $this->purificarHtmlEditorial((string) ($bloque['html'] ?? '')),
                 ],
                 'LISTA_VINETAS' => [
                     'id' => $id,
@@ -124,8 +165,12 @@ final class PublicationContentValidator
         $portadaUrl = $this->sanitizarRutaImagen((string) ($metaEntrada['portada_url'] ?? ''));
         $marcoUrl = $this->sanitizarRutaImagen((string) ($metaEntrada['marco_oficial_url'] ?? '/images/marcos/marco_oficial_publicacion.svg'));
 
+        $schemaVer = in_array((string) ($entrada['schema_version'] ?? ''), ['1.1', '1.2', '1.3'], true)
+            ? (string) $entrada['schema_version']
+            : '1.3';
+
         return [
-            'schema_version' => '1.2',
+            'schema_version' => $schemaVer,
             'meta' => [
                 'slug'                  => mb_substr($slugLimpio, 0, 140),
                 'portada_url'           => $portadaUrl,
@@ -175,17 +220,79 @@ final class PublicationContentValidator
         }
     }
 
+    /**
+     * Purifica HTML enriquecido tipo documento Word garantizando 100 % cumplimiento CSP:
+     * sin atributos style inline, sin handlers JS, solo clases institucionales y rutas locales seguras.
+     */
+    public function purificarHtmlEditorial(string $html): string
+    {
+        return $this->purificarHtml($html);
+    }
+
     private function purificarHtml(string $html): string
     {
+        if (trim($html) === '') {
+            return '';
+        }
+
         if ($this->purifier === null) {
             $config = HTMLPurifier_Config::createDefault();
             $config->set('Cache.DefinitionImpl', null);
-            $config->set('HTML.Allowed', 'p,br,strong,em,b,i,u,ul,ol,li,a[href]');
+            $config->set('HTML.DefinitionID', 'reto-iguana-word-editor');
+            $config->set('HTML.DefinitionRev', 2);
+            $config->set(
+                'HTML.Allowed',
+                'h1[class],h2[class],h3[class],h4[class],p[class],br,strong[class],b[class],em[class],i[class],u[class],s[class],blockquote[class],ul[class],ol[class],li[class],hr[class],figure[class],figcaption[class],div[class],span[class],a[href|target|rel|class],img[src|alt|class]'
+            );
+            $config->set('Attr.AllowedClasses', self::CLASES_EDITORIALES_PERMITIDAS);
+            $config->set('Attr.AllowedFrameTargets', ['_blank', '_self']);
             $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true]);
+
+            if ($def = $config->maybeGetRawHTMLDefinition()) {
+                $def->addElement('figure', 'Block', 'Flow', 'Common');
+                $def->addElement('figcaption', 'Inline', 'Flow', 'Common');
+            }
+
             $this->purifier = new HTMLPurifier($config);
         }
 
-        return trim($this->purifier->purify($html));
+        $purificado = trim($this->purifier->purify($html));
+        if ($purificado === '') {
+            return '';
+        }
+
+        // Segunda pasada determinista para rutas de imagen seguras (solo locales /storage, /images, /img) y zero inline style
+        if (class_exists(\DOMDocument::class)) {
+            $dom = new \DOMDocument('1.0', 'UTF-8');
+            $prevErrors = libxml_use_internal_errors(true);
+            $dom->loadHTML('<?xml encoding="utf-8" ?><div id="riRoot">' . $purificado . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+            libxml_clear_errors();
+            libxml_use_internal_errors($prevErrors);
+
+            $root = $dom->getElementById('riRoot');
+            if ($root) {
+                $imgs = [];
+                foreach ($dom->getElementsByTagName('img') as $imgNode) {
+                    $imgs[] = $imgNode;
+                }
+                foreach ($imgs as $imgNode) {
+                    $srcSafe = $this->sanitizarRutaImagen((string) $imgNode->getAttribute('src'));
+                    if ($srcSafe === '') {
+                        $imgNode->parentNode?->removeChild($imgNode);
+                        continue;
+                    }
+                    $imgNode->setAttribute('src', $srcSafe);
+                }
+
+                $resultado = '';
+                foreach ($root->childNodes as $child) {
+                    $resultado .= $dom->saveHTML($child);
+                }
+                return trim($resultado);
+            }
+        }
+
+        return $purificado;
     }
 
     private function sanitizarUrl(string $url): string

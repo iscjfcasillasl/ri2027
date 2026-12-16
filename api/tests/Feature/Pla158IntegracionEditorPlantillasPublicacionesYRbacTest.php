@@ -96,7 +96,7 @@ class Pla158IntegracionEditorPlantillasPublicacionesYRbacTest extends TestCase
         $this->assertStringContainsString('id="catalogoPlantillasGrid"', $html);
         $this->assertStringContainsString('id="studioV34App"', $html);
         $this->assertStringContainsString('Guardar y volver', $html);
-        $this->assertStringContainsString('Abrir Estudio Visual v3.4', $html);
+        $this->assertStringContainsString('Estudio de Plantillas Oficiales', $html);
         $this->assertStringContainsString('Portal Verificación QR', $html);
 
         // Endpoint resumen operativo y consulta auditada DRM funcionando para ADM / SUPER_ADMIN
@@ -120,11 +120,11 @@ class Pla158IntegracionEditorPlantillasPublicacionesYRbacTest extends TestCase
         $pubHtml = (string) $resPub->getContent();
 
         $this->assertStringContainsString('id="moduloPublicacionesComboV34"', $pubHtml);
-        $this->assertStringContainsString('1. Redactar y Enviar', $pubHtml);
-        $this->assertStringContainsString('2. Vista Previa de Tarjeta y Correo', $pubHtml);
-        $this->assertStringContainsString('3. Publicaciones Realizadas', $pubHtml);
-        $this->assertStringContainsString('4. Historial de Correos', $pubHtml);
-        $this->assertStringContainsString('Guardar y Publicar Oficialmente', $pubHtml);
+        $this->assertStringContainsString('1. Publicaciones', $pubHtml);
+        $this->assertStringContainsString('2. Editor de Publicación', $pubHtml);
+        $this->assertStringContainsString('3. Notificaciones Directas', $pubHtml);
+        $this->assertStringContainsString('id="pubWordEditor"', $pubHtml);
+        $this->assertStringContainsString('id="modalNotificacionDirecta"', $pubHtml);
 
         // Apartado separado de Plantillas de Publicaciones y Mensajería
         $resTplPub = $this->actingAs($admin)->get('/dashboard/modulo/plantillas-publicaciones');

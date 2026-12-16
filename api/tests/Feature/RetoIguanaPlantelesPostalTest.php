@@ -44,15 +44,15 @@ class RetoIguanaPlantelesPostalTest extends TestCase
      */
     public function test_catalogo_subsistemas_normalizado(): void
     {
-        $totalSubsistemas = DB::table('subsistemas')->count();
+        $totalSubsistemas = DB::table('cat_subsistemas')->count();
         $this->assertGreaterThanOrEqual(36, $totalSubsistemas);
 
-        $this->assertDatabaseHas('subsistemas', [
+        $this->assertDatabaseHas('cat_subsistemas', [
             'codigo_subsistema' => 'COBACH',
             'siglas' => 'COBAEN'
         ]);
 
-        $this->assertDatabaseHas('subsistemas', [
+        $this->assertDatabaseHas('cat_subsistemas', [
             'codigo_subsistema' => 'CECYTE',
             'siglas' => 'CECyTE'
         ]);
@@ -64,11 +64,11 @@ class RetoIguanaPlantelesPostalTest extends TestCase
     public function test_catalogo_postal_nacional_completo_con_claves_alfanumericas(): void
     {
         // 1. Cobertura nacional de 32 entidades federativas
-        $totalEstados = DB::table('geo_estados')->count();
+        $totalEstados = DB::table('cat_estados')->count();
         $this->assertEquals(32, $totalEstados);
 
         // 2. Cobertura de mas de 2,400 municipios
-        $totalMunicipios = DB::table('geo_municipios')->count();
+        $totalMunicipios = DB::table('cat_municipios')->count();
         $this->assertGreaterThanOrEqual(2400, $totalMunicipios);
 
         // 3. Mas de 150,000 asentamientos registrados
@@ -93,24 +93,24 @@ class RetoIguanaPlantelesPostalTest extends TestCase
     public function test_tipos_geograficos_y_postales_especificados(): void
     {
         // 1. id_tipo_asenta VARCHAR(2)
-        $colonia = DB::table('geo_tipos_asentamiento')->where('nombre_tipo_asenta', 'Colonia')->first();
+        $colonia = DB::table('cat_tipos_asentamiento')->where('nombre_tipo_asenta', 'Colonia')->first();
         $this->assertNotNull($colonia);
         $this->assertSame('09', $colonia->id_tipo_asenta);
         $this->assertEquals(2, strlen($colonia->id_tipo_asenta));
 
-        $fraccionamiento = DB::table('geo_tipos_asentamiento')->where('nombre_tipo_asenta', 'Fraccionamiento')->first();
+        $fraccionamiento = DB::table('cat_tipos_asentamiento')->where('nombre_tipo_asenta', 'Fraccionamiento')->first();
         $this->assertNotNull($fraccionamiento);
         $this->assertSame('21', $fraccionamiento->id_tipo_asenta);
         $this->assertEquals(2, strlen($fraccionamiento->id_tipo_asenta));
 
         // 2. id_estado VARCHAR(2)
-        $nayarit = DB::table('geo_estados')->where('nombre_estado', 'Nayarit')->first();
+        $nayarit = DB::table('cat_estados')->where('nombre_estado', 'Nayarit')->first();
         $this->assertNotNull($nayarit);
         $this->assertSame('18', $nayarit->id_estado);
         $this->assertEquals(2, strlen($nayarit->id_estado));
 
         // 3. id_municipio VARCHAR(5)
-        $municipio = DB::table('geo_municipios')->where('id_estado', '18')->first();
+        $municipio = DB::table('cat_municipios')->where('id_estado', '18')->first();
         $this->assertNotNull($municipio);
         $this->assertEquals(5, strlen($municipio->id_municipio));
 
