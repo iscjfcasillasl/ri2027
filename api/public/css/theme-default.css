@@ -3047,13 +3047,51 @@ html.mi-modo-dislexia .mi-neuro-scope {
     background-color: var(--ri-canvas) !important;
 }
 
-/* Garantizar que [hidden] y variantes ocultas prevalezcan sobre .ri-badge / .ri-btn sin anular utilidades responsivas (hidden md:flex) */
+/* Garantizar que [hidden] y variantes ocultas prevalezcan sobre .ri-badge / .ri-btn / FontAwesome .fas sin anular utilidades responsivas (hidden md:flex) */
 [hidden],
 .ri-badge.hidden,
 .ri-btn.hidden,
 .ri-dropzone-preview-wrap.hidden,
 .ri-dropzone-empty.hidden,
-.ri-sepomex-results.hidden {
+.ri-sepomex-results.hidden,
+.voc-check-icon.hidden,
+.iq-check-icon.hidden,
+.fas.hidden,
+.far.hidden,
+.fab.hidden {
     display: none !important;
+}
+
+/* Indicador exclusivo de opción seleccionada en Tests (SPEC-036: nunca muestra 4 palomas simultáneas) */
+.ri-opt-check {
+    display: none !important;
+}
+.is-selected .ri-opt-check {
+    display: inline-flex !important;
+}
+
+/* Vista previa oficial de documentos Carta Vertical a escala completa sin recorte (SPEC-038) */
+.ri-doc-preview-shell {
+    width: 100%;
+    max-width: 816px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.ri-doc-preview-frame {
+    width: 100%;
+    aspect-ratio: 8.5 / 11;
+    height: 1056px;
+    min-height: 1056px;
+    border: 0;
+    display: block;
+    background-color: #ffffff;
+}
+
+@media (max-width: 860px) {
+    .ri-doc-preview-frame {
+        height: auto;
+        min-height: 0;
+    }
 }
 

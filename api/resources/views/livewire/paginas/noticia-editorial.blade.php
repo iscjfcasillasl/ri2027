@@ -133,7 +133,7 @@
                         @elseif(in_array($tipoB, ['PARRAFO', 'DOCUMENTO_WORD'], true) && !empty($bloque['html']))
                             @php
                                 $rawHtml = (string) $bloque['html'];
-                                $htmlSeguro = $validadorPub->purificarHtmlEditorial($rawHtml);
+                                $htmlSeguro = $validadorPub->renderizarHtmlEditorialParaWeb($rawHtml);
                             @endphp
                             <div class="ri-doc-flow flow-root">{!! $htmlSeguro !== '' ? $htmlSeguro : nl2br(e(strip_tags($rawHtml))) !!}</div>
                         @elseif($tipoB === 'LISTA_VINETAS' && !empty($bloque['items']))

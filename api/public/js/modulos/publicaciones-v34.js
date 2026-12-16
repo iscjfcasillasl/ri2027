@@ -31,11 +31,21 @@ const ALLOWED_WORD_CLASSES = new Set([
     'ri-doc-size-md',
     'ri-doc-size-lg',
     'ri-doc-size-xl',
+    'ri-doc-font-sans',
+    'ri-doc-font-serif',
+    'ri-doc-font-display',
+    'ri-doc-font-mono',
     'ri-doc-tone-primary',
     'ri-doc-tone-accent',
     'ri-doc-tone-gold',
     'ri-doc-tone-danger',
     'ri-doc-tone-muted',
+    'ri-doc-mark-gold',
+    'ri-doc-mark-teal',
+    'ri-doc-mark-navy',
+    'ri-doc-lead-tight',
+    'ri-doc-lead-relaxed',
+    'ri-doc-table',
     'ri-doc-quote',
     'ri-doc-divider',
     'ri-doc-list-bullet',
@@ -58,8 +68,9 @@ const ALLOWED_WORD_CLASSES = new Set([
 ]);
 
 const ALLOWED_WORD_TAGS = new Set([
-    'H1', 'H2', 'H3', 'H4', 'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S',
-    'BLOCKQUOTE', 'UL', 'OL', 'LI', 'HR', 'FIGURE', 'FIGCAPTION', 'DIV', 'SPAN', 'A', 'IMG',
+    'H1', 'H2', 'H3', 'H4', 'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'MARK',
+    'BLOCKQUOTE', 'UL', 'OL', 'LI', 'HR', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD',
+    'FIGURE', 'FIGCAPTION', 'DIV', 'SPAN', 'A', 'IMG',
 ]);
 
 function qs(id) {
@@ -101,12 +112,39 @@ function createEl(tag, className, text) {
     return el;
 }
 
+function obtenerBaseUrlPublica() {
+    const base = String(state.base_url || window.BASE_URL || '').trim().replace(/\/+$/, '');
+    return base;
+}
+
 function sanitizarRutaImagenLocal(raw) {
-    const val = String(raw || '').trim();
+    let val = String(raw || '').trim();
     if (!val || val.includes('..')) return '';
+
+    const base = obtenerBaseUrlPublica();
+    if (base && val.startsWith(`${base}/`)) {
+        val = val.slice(base.length);
+    }
+    try {
+        if (base && /^https?:\/\//i.test(base)) {
+            const basePath = new URL(base).pathname.replace(/\/+$/, '');
+            if (basePath && basePath !== '/' && val.startsWith(`${basePath}/`)) {
+                val = val.slice(basePath.length);
+            }
+        }
+    } catch { /* ignore */ }
+
+    if (/^https?:\/\//i.test(val)) return '';
     if (/^\/(storage|images|img)\/[A-Za-z0-9/_\.\-]+$/.test(val)) return val;
     if (/^(storage|images|img)\/[A-Za-z0-9/_\.\-]+$/.test(val)) return `/${val}`;
     return '';
+}
+
+function resolverUrlPublica(raw) {
+    const canon = sanitizarRutaImagenLocal(raw);
+    if (!canon) return '';
+    const base = obtenerBaseUrlPublica();
+    return base ? `${base}${canon}` : canon;
 }
 
 function sanitizarHrefSeguro(raw) {
@@ -155,7 +193,8 @@ function limpiarNodoEditorial(node, targetDoc, editableMode = false) {
         const srcSafe = sanitizarRutaImagenLocal(node.getAttribute('src'));
         if (!srcSafe) return null;
         const img = targetDoc.createElement('img');
-        img.setAttribute('src', srcSafe);
+        img.setAttribute('src', resolverUrlPublica(srcSafe));
+        img.setAttribute('data-canonical-src', srcSafe);
         img.setAttribute('alt', node.getAttribute('alt') || 'Imagen de publicación');
         const cls = filtrarClasesSeguras(node.getAttribute('class'));
         if (cls) img.setAttribute('class', cls);
@@ -243,7 +282,14 @@ function serializarNodoHtml(node) {
 
     const tag = node.tagName.toLowerCase();
     const attrs = Array.from(node.attributes || [])
-        .map((a) => ` ${a.name}="${escapeAttrHtml(a.value)}"`)
+        .filter((a) => a.name !== 'data-canonical-src')
+        .map((a) => {
+            if (tag === 'img' && a.name === 'src') {
+                const canon = sanitizarRutaImagenLocal(node.getAttribute('data-canonical-src') || a.value);
+                return ` src="${escapeAttrHtml(canon || a.value)}"`;
+            }
+            return ` ${a.name}="${escapeAttrHtml(a.value)}"`;
+        })
         .join('');
 
     if (VOID_HTML_TAGS.has(node.tagName.toUpperCase())) {
@@ -265,8 +311,14 @@ function serializarWordEditorHtml() {
 function sincronizarHiddenParrafo() {
     const hiddenArea = qs('pubParrafo');
     const editor = qs('pubWordEditor');
-    if (!hiddenArea || !editor) return;
-    hiddenArea.value = (editor.innerText || editor.textContent || '').trim();
+    if (!editor) return;
+    const plain = (editor.innerText || editor.textContent || '').trim();
+    if (hiddenArea) hiddenArea.value = plain;
+    const wcLabel = qs('pubWordCountLabel');
+    if (wcLabel) {
+        const palabras = plain ? plain.split(/\s+/).filter(Boolean).length : 0;
+        wcLabel.textContent = `${palabras} palabra${palabras === 1 ? '' : 's'} · ${plain.length} caracteres`;
+    }
 }
 
 function crearHeroiconAccion(nombre) {
@@ -490,13 +542,13 @@ function renderBloquesEnContenedor(container, bloques) {
     if (meta.portada_url) {
         const covFig = createEl('figure', 'relative aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center');
         const covImg = document.createElement('img');
-        covImg.src = meta.portada_url;
+        covImg.src = resolverUrlPublica(meta.portada_url);
         covImg.alt = qs('pubTitulo')?.value || 'Portada de publicación';
         covImg.className = 'w-full h-full object-contain';
         covFig.appendChild(covImg);
         if (meta.aplicar_marco_oficial) {
             const covOv = document.createElement('img');
-            covOv.src = meta.marco_oficial_url;
+            covOv.src = resolverUrlPublica(meta.marco_oficial_url);
             covOv.alt = 'Marco oficial';
             covOv.className = 'absolute inset-0 w-full h-full object-fill pointer-events-none';
             covFig.appendChild(covOv);
@@ -534,13 +586,13 @@ function renderBloquesEnContenedor(container, bloques) {
             const fig = createEl('figure', `ri-doc-img-wrap ${alCls} ${wCls}`);
             const frame = createEl('div', 'ri-doc-frame');
             const img = document.createElement('img');
-            img.src = b.url;
+            img.src = resolverUrlPublica(b.url);
             img.alt = b.alt || 'Imagen institucional';
             img.className = 'ri-doc-img';
             frame.appendChild(img);
             if (b.aplicar_marco !== false) {
                 const ov = document.createElement('img');
-                ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
+                ov.src = resolverUrlPublica(state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg');
                 ov.alt = 'Marco oficial';
                 ov.className = 'ri-doc-frame-overlay';
                 frame.appendChild(ov);
@@ -738,14 +790,16 @@ function crearFiguraWord(url, align = 'center', widthPct = '50', conMarco = true
     frame.className = 'ri-doc-frame';
 
     const img = document.createElement('img');
-    img.src = url;
+    img.src = resolverUrlPublica(url);
+    img.setAttribute('data-canonical-src', sanitizarRutaImagenLocal(url));
     img.alt = captionText || qs('pubTitulo')?.value || 'Fotografía oficial';
     img.className = 'ri-doc-img';
     frame.appendChild(img);
 
     if (conMarco) {
         const ov = document.createElement('img');
-        ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
+        ov.src = resolverUrlPublica(state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg');
+        ov.setAttribute('data-canonical-src', sanitizarRutaImagenLocal(state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg'));
         ov.alt = 'Marco oficial';
         ov.className = 'ri-doc-frame-overlay';
         frame.appendChild(ov);
@@ -856,7 +910,7 @@ function cargarPublicacionEnEditor(pub) {
     const defPortada = state.portada_default_url || '/images/logos/logo-reto-iguana.png';
     const portadaRest = meta.portada_url || defPortada;
     if (qs('pubPortadaUrl')) qs('pubPortadaUrl').value = meta.portada_url || '';
-    if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = portadaRest;
+    if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = resolverUrlPublica(portadaRest);
     if (qs('pubPortadaEstadoBadge')) qs('pubPortadaEstadoBadge').textContent = meta.portada_url ? 'Portada personalizada + Marco oficial' : 'Por defecto (Logo Reto Iguana)';
     const conMarco = meta.aplicar_marco_oficial !== false;
     if (qs('pubAplicarMarcoOficial')) qs('pubAplicarMarcoOficial').checked = conMarco;
@@ -1133,7 +1187,8 @@ async function recargarDatos() {
 function aplicarPortadaPorDefecto() {
     const defUrl = state.portada_default_url || '/images/logos/logo-reto-iguana.png';
     if (qs('pubPortadaUrl')) qs('pubPortadaUrl').value = '';
-    if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = defUrl;
+    if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = resolverUrlPublica(defUrl);
+    if (qs('pubPortadaMarcoOverlay')) qs('pubPortadaMarcoOverlay').src = resolverUrlPublica(state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg');
     if (qs('pubPortadaEstadoBadge')) qs('pubPortadaEstadoBadge').textContent = 'Por defecto (Logo Reto Iguana)';
     if (qs('pubPortadaFile')) qs('pubPortadaFile').value = '';
     actualizarVistaPrevia();
@@ -1149,8 +1204,8 @@ async function subirPortadaConMarco(ev) {
         const res = await apiFetch(state.endpoints.media_upload, { method: 'POST', body: form });
         const url = res?.asset?.url_web || '';
         if (url) {
-            if (qs('pubPortadaUrl')) qs('pubPortadaUrl').value = url;
-            if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = url;
+            if (qs('pubPortadaUrl')) qs('pubPortadaUrl').value = sanitizarRutaImagenLocal(url);
+            if (qs('pubPortadaPreview')) qs('pubPortadaPreview').src = resolverUrlPublica(url);
             if (qs('pubPortadaEstadoBadge')) qs('pubPortadaEstadoBadge').textContent = 'Portada personalizada + Marco oficial';
             setStatus('Portada cargada y enmarcada con el diseño oficial de publicaciones.', false);
             actualizarVistaPrevia();
@@ -1588,6 +1643,21 @@ function bindGlobalPubEventsOnce() {
             return;
         }
 
+        const viewBtn = target.closest('[data-word-view]');
+        if (viewBtn) {
+            const mode = viewBtn.getAttribute('data-word-view') || 'word';
+            const ws = qs('pubWordWorkspaceGrid');
+            if (ws) {
+                ws.classList.remove('mode-word', 'mode-split', 'mode-preview');
+                ws.classList.add(`mode-${mode}`);
+            }
+            document.querySelectorAll('[data-word-view]').forEach((b) => {
+                b.classList.toggle('is-active', b.getAttribute('data-word-view') === mode);
+            });
+            actualizarVistaPrevia();
+            return;
+        }
+
         const wordActBtn = target.closest('[data-word-action]');
         if (wordActBtn) {
             const act = wordActBtn.getAttribute('data-word-action');
@@ -1595,6 +1665,24 @@ function bindGlobalPubEventsOnce() {
                 const hr = document.createElement('hr');
                 hr.className = 'ri-doc-divider';
                 insertarNodoEnCursorWord(hr);
+            } else if (act === 'insert-table') {
+                const tbl = document.createElement('table');
+                tbl.className = 'ri-doc-table';
+                const thead = document.createElement('thead');
+                const trH = document.createElement('tr');
+                ['Concepto', 'Detalle', 'Fecha / Estatus'].forEach((t) => trH.appendChild(createEl('th', '', t)));
+                thead.appendChild(trH);
+                const tbody = document.createElement('tbody');
+                for (let r = 0; r < 2; r += 1) {
+                    const tr = document.createElement('tr');
+                    for (let c = 0; c < 3; c += 1) {
+                        tr.appendChild(createEl('td', '', 'Escribe aquí...'));
+                    }
+                    tbody.appendChild(tr);
+                }
+                tbl.appendChild(thead);
+                tbl.appendChild(tbody);
+                insertarNodoEnCursorWord(tbl);
             } else if (act === 'insert-link') {
                 const url = window.prompt('Ingresa la URL del enlace (https://... o ruta /...):', 'https://');
                 if (url && sanitizarHrefSeguro(url)) {
@@ -1676,6 +1764,10 @@ function bindGlobalPubEventsOnce() {
             enviarNotificacionDirecta();
         } else if (action === 'reset-portada-default') {
             aplicarPortadaPorDefecto();
+        } else if (action === 'trigger-portada-file') {
+            qs('pubPortadaFile')?.click();
+        } else if (action === 'trigger-galeria-file') {
+            qs('pubGaleriaFile')?.click();
         } else if (action === 'agregar-imagen-cuerpo') {
             subirYAgregarImagenCuerpo();
         }
@@ -1716,6 +1808,10 @@ function bindInstancePubEvents() {
         const val = ev.target.value || 'P';
         aplicarComandoWord('formatBlock', val);
     });
+    qs('pubWordFontFamily')?.addEventListener('change', (ev) => {
+        aplicarClaseSpanSeleccion('ri-doc-font-', ev.target.value || '');
+        ev.target.value = '';
+    });
     qs('pubWordFontSize')?.addEventListener('change', (ev) => {
         aplicarClaseSpanSeleccion('ri-doc-size-', ev.target.value || '');
         ev.target.value = '';
@@ -1723,6 +1819,29 @@ function bindInstancePubEvents() {
     qs('pubWordTone')?.addEventListener('change', (ev) => {
         aplicarClaseSpanSeleccion('ri-doc-tone-', ev.target.value || '');
         ev.target.value = '';
+    });
+    qs('pubWordHighlight')?.addEventListener('change', (ev) => {
+        aplicarClaseSpanSeleccion('ri-doc-mark-', ev.target.value || '');
+        ev.target.value = '';
+    });
+    qs('pubWordLineHeight')?.addEventListener('change', (ev) => {
+        const cls = ev.target.value || '';
+        const ed = qs('pubWordEditor');
+        if (ed) {
+            ed.classList.remove('ri-doc-lead-tight', 'ri-doc-lead-relaxed');
+            if (cls) ed.classList.add(cls);
+        }
+        actualizarVistaPrevia();
+    });
+    qs('pubWordInsertVar')?.addEventListener('change', (ev) => {
+        const snippet = ev.target.value || '';
+        if (snippet) insertarTextoEnCursorWord(snippet);
+        ev.target.value = '';
+    });
+    qs('pubGaleriaFile')?.addEventListener('change', () => {
+        if (qs('pubGaleriaFile')?.files?.length) {
+            subirYAgregarImagenCuerpo();
+        }
     });
 
     // Controles de imagen contextual
@@ -1751,7 +1870,8 @@ function bindInstancePubEvents() {
         const oldOv = selectedWordFigure.querySelector('.ri-doc-frame-overlay');
         if (ev.target.checked && frame && !oldOv) {
             const ov = document.createElement('img');
-            ov.src = state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg';
+            ov.src = resolverUrlPublica(state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg');
+            ov.setAttribute('data-canonical-src', sanitizarRutaImagenLocal(state.marco_oficial_url || '/images/marcos/marco_oficial_publicacion.svg'));
             ov.alt = 'Marco oficial';
             ov.className = 'ri-doc-frame-overlay';
             frame.appendChild(ov);

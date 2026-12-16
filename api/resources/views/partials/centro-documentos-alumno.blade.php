@@ -152,10 +152,11 @@
                             type="button"
                             id="btnEnviarDocCorreo"
                             data-endpoint="{{ route('estudiante.documento.enviar_correo') }}"
+                            title="Enviar documento oficial a este correo"
                             class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0d1b33] hover:bg-[#0f4c5c] text-white text-xs sm:text-sm font-black shadow-sm transition cursor-pointer shrink-0"
                         >
-                            <i class="fas fa-paper-plane text-[#ffcd65]"></i>
-                            <span>Enviar a mi Correo</span>
+                            <x-ui.heroicon name="paper-airplane" class="w-4 h-4 text-[#ffcd65]" />
+                            <span>Enviar</span>
                         </button>
                     </div>
                 </div>
@@ -182,20 +183,23 @@
                     <a
                         id="btnDescargarDocElegido"
                         href="{{ $docInicialCentro['pdf_url'] }}"
+                        title="Descargar documento oficial en PDF"
                         class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#0f4c5c] text-white text-xs sm:text-sm font-black shadow-sm transition cursor-pointer"
                     >
-                        <i class="fas fa-file-pdf"></i>
-                        <span>Descargar Documento Elegido (PDF)</span>
+                        <x-ui.heroicon name="arrow-down-tray" class="w-4 h-4" />
+                        <span>Descargar PDF</span>
                     </a>
                     <a
                         id="btnVerificarDocElegido"
                         href="{{ $docInicialCentro['verify_url'] }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold transition cursor-pointer"
+                        title="Verificar autenticidad mediante código QR"
+                        aria-label="Verificar autenticidad QR"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold transition cursor-pointer"
                     >
-                        <i class="fas fa-qrcode text-[#0f766e]"></i>
-                        <span>Verificar QR</span>
+                        <x-ui.heroicon name="qr-code" class="w-4 h-4 text-[#0f766e]" />
+                        <span>QR</span>
                     </a>
                 </div>
             </div>
@@ -304,7 +308,7 @@
                 mostrarFeedback(false, 'Error de red al intentar enviar el documento por correo.');
             } finally {
                 btnEnviar.disabled = false;
-                if (textoOriginal) textoOriginal.textContent = 'Enviar a mi Correo';
+                if (textoOriginal) textoOriginal.textContent = 'Enviar';
             }
         });
     }

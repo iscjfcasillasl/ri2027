@@ -57,6 +57,13 @@
     $puedePublicarPerfil = $rbacPerfilSrv->tienePermiso($user, 'publications.create') || $rbacPerfilSrv->tienePermiso($user, 'publications.approve');
     $puedePlantillasPerfil = $rbacPerfilSrv->tienePermiso($user, 'reconocimientos.disenar');
     $totalPrivilegiosActivos = array_sum(array_map('count', $privilegiosAgrupados));
+    $puestoPerfilRow = !empty($curp)
+        ? \Illuminate\Support\Facades\DB::table('vw_perfil_puesto_institucional')->where('curp', $curp)->first()
+        : null;
+    $completitudPerfilPct = (int) ($puestoPerfilRow?->porcentaje_completitud_perfil ?? 0);
+    $plantelNombrePerfil = trim((string) ($puestoPerfilRow?->nombre_plantel ?? $plantel));
+    $totalCargosComitePerfil = (int) ($puestoPerfilRow?->total_cargos_comite ?? 0);
+    $totalEjesAsignadosPerfil = (int) ($puestoPerfilRow?->total_ejes_asignados ?? 0);
 
     $tabsPerfil = [
         ['id' => 'identidad',    'titulo' => 'Identidad y Cuenta',      'icono' => 'user'],
@@ -80,6 +87,9 @@
             <span class="ri-badge ri-badge-accent text-[11px]">
                 <i class="fas fa-shield-alt text-[10px]" aria-hidden="true"></i>
                 <span>{{ $roleLabel }}</span>
+            </span>
+            <span class="ri-badge {{ $completitudPerfilPct >= 100 ? 'ri-badge-success' : 'ri-badge-warning' }} text-[11px] font-bold">
+                <span>Perfil {{ $completitudPerfilPct }}% completo</span>
             </span>
             <span class="ri-badge ri-badge-outline text-[11px]">
                 <i class="fas fa-lock text-[10px] text-emerald-500" aria-hidden="true"></i>
@@ -153,7 +163,12 @@
                         </div>
                         <div>
                             <span class="ri-help block font-bold text-[10px] uppercase tracking-wider mb-0.5">Plantel de Adscripción</span>
-                            <p class="font-bold text-xs" style="color: var(--ri-text);">{{ $plantel }}</p>
+                            <p class="font-bold text-xs" style="color: var(--ri-text);">{{ $plantelNombrePerfil }} ({{ $plantel }})</p>
+                            @if($totalCargosComitePerfil > 0 || $totalEjesAsignadosPerfil > 0)
+                                <p class="text-[10.5px] font-semibold text-teal-700 dark:text-teal-300 mt-0.5">
+                                    Comités: {{ $totalCargosComitePerfil }} · Ejes asignados: {{ $totalEjesAsignadosPerfil }}
+                                </p>
+                            @endif
                         </div>
                     </div>
                 </div>

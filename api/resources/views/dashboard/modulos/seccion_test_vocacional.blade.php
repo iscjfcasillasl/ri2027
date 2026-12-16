@@ -31,6 +31,27 @@
             ->pluck('letra_opcion_seleccionada', 'clave_reactivo_psi')
             ->toArray();
     }
+
+    // SPEC-036: Calcular reactivo exacto para retomar donde lo dejó el estudiante
+    $totalReactivosVoc = count($reactivos);
+    $indiceInicialVoc = 0;
+    $abrirConclusionVoc = false;
+    if (!$estaCompletada && $totalReactivosVoc > 0 && count($respuestasGuardadas) > 0) {
+        $primerPendienteVoc = null;
+        foreach ($reactivos as $idxR => $rItem) {
+            $kClave = $rItem->clave ?? $rItem->clave_reactivo_psi ?? '';
+            if (!isset($respuestasGuardadas[$kClave])) {
+                $primerPendienteVoc = $idxR;
+                break;
+            }
+        }
+        if ($primerPendienteVoc !== null) {
+            $indiceInicialVoc = $primerPendienteVoc;
+        } else {
+            $indiceInicialVoc = $totalReactivosVoc - 1;
+            $abrirConclusionVoc = true;
+        }
+    }
 @endphp
 
 <div class="{{ $estaCompletada ? 'space-y-6 mi-neuro-scope' : 'h-[calc(100vh-116px)] max-h-[calc(100vh-116px)] overflow-hidden flex flex-col justify-between gap-2.5 w-full max-w-full mi-neuro-scope' }}" id="contenedorTestVocacional" data-mi-viewport-target data-hero-accent="bg-[#0d1b33]">
@@ -50,23 +71,27 @@
                 </p>
             </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0 flex-wrap">
-            <button type="button" data-mi-toggle-dislexia aria-pressed="false" class="mi-neuro-pill" title="Modo de lectura amigable para dislexia">
+        <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+            <button type="button" data-mi-toggle-dislexia aria-pressed="false" class="mi-neuro-pill" title="Lectura amigable para dislexia">
                 <x-ui.heroicon name="document-text" class="w-4 h-4" />
-                <span>Lectura Fácil</span>
+                <span class="hidden sm:inline">Lectura fácil</span>
             </button>
-            <button type="button" data-mi-toggle-tts aria-pressed="false" class="mi-neuro-pill" title="Audio-lectura en español (TTS)">
-                <x-ui.heroicon name="eye" class="w-4 h-4" />
-                <span>Audio-Lectura</span>
+            <button type="button" data-mi-toggle-tts aria-pressed="false" class="mi-neuro-pill" title="Escuchar pregunta en voz alta">
+                <x-ui.heroicon name="speaker-wave" class="w-4 h-4" />
+                <span class="hidden sm:inline">Escuchar</span>
             </button>
-            <button type="button" data-mi-toggle-viewport data-mi-viewport-selector="#contenedorTestVocacional" aria-pressed="false" class="mi-neuro-pill" title="Fijar pantalla sin scroll">
-                <x-ui.heroicon name="lock-closed" class="w-4 h-4" />
-                <span>Pantalla Fija</span>
+            <button type="button" data-mi-toggle-viewport data-mi-viewport-selector="#contenedorTestVocacional" aria-pressed="false" class="mi-neuro-pill" title="Fijar pantalla sin desplazamiento">
+                <x-ui.heroicon name="arrows-pointing-out" class="w-4 h-4" />
+                <span class="hidden sm:inline">Pantalla fija</span>
             </button>
             @if($estaCompletada)
-                <span class="ri-badge ri-badge-accent font-bold text-[11px]"><i class="fas fa-check-circle mr-1"></i> Perfil Explorado</span>
-                <button type="button" data-voc-action="reiniciar" class="ri-btn ri-btn-outline text-xs cursor-pointer">
-                    <i class="fas fa-rotate mr-1"></i> Realizar Nueva Iteración
+                <span class="ri-badge ri-badge-accent font-bold text-[11px] inline-flex items-center gap-1">
+                    <x-ui.heroicon name="check-circle" class="w-3.5 h-3.5" />
+                    <span>Perfil Explorado</span>
+                </span>
+                <button type="button" data-voc-action="reiniciar" class="ri-btn ri-btn-outline text-xs cursor-pointer inline-flex items-center gap-1" title="Volver a responder el test">
+                    <x-ui.heroicon name="arrow-path" class="w-4 h-4" />
+                    <span>Repetir</span>
                 </button>
             @else
                 <!-- Telemetría interna oculta (SPEC-004: cero cronómetros ni porcentajes visibles) -->
@@ -166,15 +191,18 @@
         </div>
 
     @else
-        <!-- VISTA DE CUESTIONARIO UNITARIO AJUSTADO AL PANEL (0 SCROLL VERTICAL Y HORIZONTAL · PLA-141) -->
-        <div class="flex-1 min-h-0 flex flex-col justify-between gap-2.5 overflow-hidden w-full max-w-4xl mx-auto" id="cuestionarioUnitarioVocacional">
+        <!-- VISTA DE CUESTIONARIO UNITARIO A ANCHO COMPLETO (0 SCROLL VERTICAL Y HORIZONTAL · SPEC-036) -->
+        <div class="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-hidden w-full" id="cuestionarioUnitarioVocacional">
             <!-- Barra de progreso compacta -->
-            <div class="shrink-0 px-1 space-y-1.5">
+            <div class="shrink-0 px-0.5 space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                    <span id="textoContadorVocacional" class="text-teal-800 dark:text-[#ffcd65] font-black">Exploración Vocacional</span>
-                    <span>Avance automático · Cada respuesta se guarda al instante</span>
+                    <span id="textoContadorVocacional" class="text-teal-800 dark:text-[#ffcd65] font-black">¿Qué tanto va contigo?</span>
+                    <span class="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                        <x-ui.heroicon name="cloud-arrow-up" class="w-3.5 h-3.5 text-teal-600" />
+                        <span>Se guarda solo · retomas donde lo dejaste</span>
+                    </span>
                 </div>
-                <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                     <div id="barraProgresoVocacional"
                          class="mi-voc-progress-fill h-full rounded-full transition-all duration-300"></div>
                 </div>
@@ -189,57 +217,81 @@
                 </div>
             </div>
 
-            <!-- Formulario de Reactivos (Ajustado al espacio restante sin desbordamiento) -->
-            <form id="formTestVocacional" class="flex-1 min-h-0 flex flex-col justify-center overflow-hidden">
+            <!-- Formulario de Reactivos a Ancho Completo sin Desbordamiento -->
+            <form id="formTestVocacional" class="flex-1 min-h-0 flex flex-col justify-center overflow-hidden w-full">
                 <input type="hidden" id="vocacionalFolio" value="{{ $evaluacion?->folio_evaluacion_psi ?? '' }}">
 
                 @foreach($reactivos as $index => $reactivo)
                     @php
                         $claveReactivo = $reactivo->clave ?? $reactivo->clave_reactivo_psi ?? '';
                         $respuestaActual = $respuestasGuardadas[$claveReactivo] ?? null;
+                        $mostrarEstaCard = (!$abrirConclusionVoc && $index === $indiceInicialVoc);
+                        $tieneImagenVoc = !empty($reactivo->ruta_imagen);
                     @endphp
-                    <div class="voc-card-item {{ $index === 0 ? 'flex' : 'hidden' }} flex-col justify-between flex-1 min-h-0 ri-card p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-200 overflow-hidden"
+                    <div class="voc-card-item {{ $mostrarEstaCard ? 'flex' : 'hidden' }} flex-col justify-between flex-1 min-h-0 w-full ri-card p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-200 overflow-hidden"
                          id="card_voc_{{ $claveReactivo }}"
                          data-index="{{ $index }}"
                          data-clave="{{ $claveReactivo }}">
 
-                        <!-- Planteamiento Centrado -->
-                        <div class="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-2 space-y-2">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                                Afirmación #{{ $index + 1 }}
-                            </span>
-                            @if(!empty($reactivo->planteamiento))
-                                <p class="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug max-w-3xl">
-                                    {{ $reactivo->planteamiento }}
-                                </p>
+                        <!-- Planteamiento a Ancho Completo (con imagen lateral cuando exista en BD) -->
+                        <div class="flex-1 min-h-0 flex items-center justify-center w-full px-1 sm:px-3">
+                            @if($tieneImagenVoc)
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center w-full">
+                                    <div class="md:col-span-7 text-left space-y-2">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                                            Exploración con Tekí
+                                        </span>
+                                        @if(!empty($reactivo->planteamiento))
+                                            <p class="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" data-mi-tts-target>
+                                                {{ $reactivo->planteamiento }}
+                                            </p>
+                                        @endif
+                                        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Elige la expresión de Tekí que más se parezca a ti (puedes cambiarla cuando quieras).</p>
+                                    </div>
+                                    <div class="md:col-span-5 flex justify-center">
+                                        <div class="p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                            <img src="{{ asset($reactivo->ruta_imagen) }}"
+                                                 alt="{{ $reactivo->texto_alt_imagen ?? 'Ilustración de interés vocacional' }}"
+                                                 class="max-h-[28vh] max-w-full object-contain rounded-xl bg-white p-1">
+                                        </div>
+                                    </div>
+                                </div>
+                            @else
+                                <div class="flex flex-col items-center justify-center text-center space-y-2.5 w-full max-w-5xl mx-auto">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                                        Exploración con Tekí
+                                    </span>
+                                    @if(!empty($reactivo->planteamiento))
+                                        <p class="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-slate-900 dark:text-white leading-snug w-full" data-mi-tts-target>
+                                            {{ $reactivo->planteamiento }}
+                                        </p>
+                                    @endif
+                                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Elige la expresión de Tekí que mejor refleja cómo te sientes con esto (si dudas, puedes cambiarla).</p>
+                                </div>
                             @endif
-                            @if(!empty($reactivo->ruta_imagen))
-                                <img src="{{ asset($reactivo->ruta_imagen) }}" alt="Estímulo vocacional" class="max-h-28 object-contain rounded-lg bg-white p-1 border border-slate-200">
-                            @endif
-                            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Elige el gesto de Tekí que mejor refleja tu afinidad:</p>
                         </div>
 
-                        <!-- Opciones de Afinidad SIN Números + Caras Expresivas de Tekí (Cuadrícula 2x2) -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 max-w-3xl w-full mx-auto py-2 shrink-0">
+                        <!-- 4 Expresiones Reales de Tekí en Lenguaje Juvenil Natural (Ancho Completo · 1 sola paloma activa · SPEC-036) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 w-full py-2 shrink-0">
                             @php
                                 $opcionesLikert = [
-                                    ['letra' => 'A', 'texto' => 'Totalmente en desacuerdo', 'color' => 'rose',  'gesto' => 'muy_desacuerdo'],
-                                    ['letra' => 'B', 'texto' => 'En desacuerdo',            'color' => 'amber', 'gesto' => 'desacuerdo'],
-                                    ['letra' => 'C', 'texto' => 'De acuerdo',               'color' => 'sky',   'gesto' => 'acuerdo'],
-                                    ['letra' => 'D', 'texto' => 'Totalmente de acuerdo',    'color' => 'teal',  'gesto' => 'muy_acuerdo'],
+                                    ['letra' => 'A', 'texto' => 'Nada que ver conmigo', 'color' => 'rose',  'img' => 'images/teki/teki-likert-a.webp', 'halo' => 'bg-rose-50 border-rose-300',  'tag' => 'Paso de esto'],
+                                    ['letra' => 'B', 'texto' => 'Mmm, no mucho',        'color' => 'amber', 'img' => 'images/teki/teki-likert-b.webp', 'halo' => 'bg-amber-50 border-amber-300', 'tag' => 'Poco interés'],
+                                    ['letra' => 'C', 'texto' => 'Sí me late',           'color' => 'sky',   'img' => 'images/teki/teki-likert-c.webp', 'halo' => 'bg-sky-50 border-sky-300',     'tag' => 'Me atrae'],
+                                    ['letra' => 'D', 'texto' => '¡Totalmente yo!',      'color' => 'teal',  'img' => 'images/teki/teki-likert-d.webp', 'halo' => 'bg-teal-50 border-teal-400',   'tag' => 'Me encanta'],
                                 ];
                             @endphp
                             @foreach($opcionesLikert as $op)
                                 @php
                                     $esSeleccionada = ($respuestaActual === $op['letra']);
                                     $colorClases = match($op['color']) {
-                                        'rose'  => $esSeleccionada ? 'border-rose-500 bg-rose-50/90 dark:bg-rose-950/40 text-rose-950 dark:text-rose-100 ring-2 ring-rose-400/50 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-400 hover:bg-rose-50/40 text-slate-900 dark:text-slate-100',
-                                        'amber' => $esSeleccionada ? 'border-amber-500 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 ring-2 ring-amber-400/50 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-amber-400 hover:bg-amber-50/40 text-slate-900 dark:text-slate-100',
-                                        'sky'   => $esSeleccionada ? 'border-sky-500 bg-sky-50/90 dark:bg-sky-950/40 text-sky-950 dark:text-sky-100 ring-2 ring-sky-400/50 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-sky-400 hover:bg-sky-50/40 text-slate-900 dark:text-slate-100',
-                                        'teal'  => $esSeleccionada ? 'border-teal-600 bg-teal-50/90 dark:bg-teal-950/40 text-teal-950 dark:text-teal-100 ring-2 ring-teal-500/50 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-teal-500 hover:bg-teal-50/40 text-slate-900 dark:text-slate-100',
+                                        'rose'  => $esSeleccionada ? 'is-selected border-rose-500 bg-rose-50/90 dark:bg-rose-950/40 text-rose-950 dark:text-rose-100 ring-2 ring-rose-400/50 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-400 hover:bg-rose-50/40 text-slate-900 dark:text-slate-100',
+                                        'amber' => $esSeleccionada ? 'is-selected border-amber-500 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 ring-2 ring-amber-400/50 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-amber-400 hover:bg-amber-50/40 text-slate-900 dark:text-slate-100',
+                                        'sky'   => $esSeleccionada ? 'is-selected border-sky-500 bg-sky-50/90 dark:bg-sky-950/40 text-sky-950 dark:text-sky-100 ring-2 ring-sky-400/50 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-sky-400 hover:bg-sky-50/40 text-slate-900 dark:text-slate-100',
+                                        'teal'  => $esSeleccionada ? 'is-selected border-teal-600 bg-teal-50/90 dark:bg-teal-950/40 text-teal-950 dark:text-teal-100 ring-2 ring-teal-500/50 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-teal-500 hover:bg-teal-50/40 text-slate-900 dark:text-slate-100',
                                     };
                                 @endphp
-                                <label class="opcion-likert-label flex items-center gap-3 px-3.5 py-3 rounded-2xl border-2 transition-all duration-150 cursor-pointer text-sm sm:text-[15px] font-bold shadow-xs {{ $colorClases }}"
+                                <label class="opcion-likert-label relative flex xl:flex-col items-center xl:justify-center xl:text-center gap-3 xl:gap-2 px-3.5 py-2.5 xl:py-3.5 rounded-2xl border-2 transition-all duration-150 cursor-pointer text-sm sm:text-[15px] font-bold shadow-xs {{ $colorClases }}"
                                        data-color="{{ $op['color'] }}">
                                     <input type="radio"
                                            name="resp_{{ $claveReactivo }}"
@@ -251,106 +303,106 @@
                                            data-voc-index="{{ $index }}"
                                            data-voc-color="{{ $op['color'] }}"
                                            class="sr-only">
-                                    <!-- Rostro Expresivo SVG de Tekí Iguana -->
-                                    <span class="size-10 shrink-0 inline-flex items-center justify-center rounded-full bg-emerald-50 dark:bg-slate-800 border border-emerald-200/80 dark:border-slate-700" aria-hidden="true">
-                                        <svg viewBox="0 0 48 48" class="size-9">
-                                            <!-- Crestas naranja-amarillo de Tekí -->
-                                            <path d="M16 10 L19 4 L22 9 L25 3 L28 9 L32 5 L32 12" fill="#f59e0b" stroke="#ea580c" stroke-width="1.2" stroke-linejoin="round"/>
-                                            <!-- Cabeza verde Tekí -->
-                                            <ellipse cx="24" cy="27" rx="16" ry="14" fill="#65a30d" stroke="#365314" stroke-width="1.6"/>
-                                            <ellipse cx="24" cy="31" rx="12" ry="8" fill="#bef264" opacity="0.65"/>
-                                            @if($op['gesto'] === 'muy_desacuerdo')
-                                                <!-- Cejas fruncidas y boca muy molesta -->
-                                                <path d="M13 20 L20 23 M35 20 L28 23" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
-                                                <circle cx="17.5" cy="24.5" r="2.2" fill="#0f172a"/>
-                                                <circle cx="30.5" cy="24.5" r="2.2" fill="#0f172a"/>
-                                                <path d="M16 34 Q24 27 32 34" fill="none" stroke="#9f1239" stroke-width="2.6" stroke-linecap="round"/>
-                                            @elseif($op['gesto'] === 'desacuerdo')
-                                                <!-- Ojos dudosos y boca ligeramente inclinada -->
-                                                <circle cx="17.5" cy="24" r="3" fill="#fff"/>
-                                                <circle cx="30.5" cy="24" r="3" fill="#fff"/>
-                                                <circle cx="18.2" cy="24.4" r="1.6" fill="#0f172a"/>
-                                                <circle cx="31.2" cy="24.4" r="1.6" fill="#0f172a"/>
-                                                <path d="M17 33 Q24 30.5 31 32.5" fill="none" stroke="#92400e" stroke-width="2.4" stroke-linecap="round"/>
-                                            @elseif($op['gesto'] === 'acuerdo')
-                                                <!-- Ojos alegres y sonrisa cálida -->
-                                                <circle cx="17.5" cy="23.5" r="3.2" fill="#fff"/>
-                                                <circle cx="30.5" cy="23.5" r="3.2" fill="#fff"/>
-                                                <circle cx="17.8" cy="23.5" r="1.8" fill="#0f172a"/>
-                                                <circle cx="30.8" cy="23.5" r="1.8" fill="#0f172a"/>
-                                                <path d="M16.5 30.5 Q24 36 31.5 30.5" fill="none" stroke="#065f46" stroke-width="2.5" stroke-linecap="round"/>
-                                            @else
-                                                <!-- Ojos brillantes con destello y gran sonrisa entusiasta -->
-                                                <circle cx="17.5" cy="23" r="3.6" fill="#fff"/>
-                                                <circle cx="30.5" cy="23" r="3.6" fill="#fff"/>
-                                                <circle cx="17.8" cy="23" r="2.1" fill="#0f172a"/>
-                                                <circle cx="30.8" cy="23" r="2.1" fill="#0f172a"/>
-                                                <circle cx="16.8" cy="21.8" r="0.9" fill="#facc15"/>
-                                                <circle cx="29.8" cy="21.8" r="0.9" fill="#facc15"/>
-                                                <path d="M15 29.5 Q24 39 33 29.5 Z" fill="#065f46" stroke="#064e3b" stroke-width="1.4"/>
-                                            @endif
-                                        </svg>
+                                    <!-- Expresión Real Única de Tekí para este Nivel (SPEC-036) -->
+                                    <span class="ri-teki-avatar-frame size-14 xl:size-16 shrink-0 inline-flex items-center justify-center rounded-full border-2 overflow-hidden bg-white shadow-xs {{ $op['halo'] }}" aria-hidden="true">
+                                        <img src="{{ asset($op['img']) }}"
+                                             alt="Tekí — {{ $op['texto'] }}"
+                                             class="size-full object-cover">
                                     </span>
-                                    <span class="flex-1 leading-tight">{{ $op['texto'] }}</span>
-                                    <i class="fas fa-check voc-check-icon text-teal-600 dark:text-[#ffcd65] {{ $esSeleccionada ? '' : 'hidden' }}"></i>
+                                    <span class="flex-1 xl:flex-none leading-tight">
+                                        <span class="block font-extrabold">{{ $op['texto'] }}</span>
+                                        <span class="block text-[11px] font-semibold opacity-75">{{ $op['tag'] }}</span>
+                                    </span>
+                                    <span class="ri-opt-check xl:absolute xl:top-2.5 xl:right-2.5 shrink-0 text-teal-600 dark:text-[#ffcd65]" aria-hidden="true">
+                                        <x-ui.heroicon name="check-circle" class="w-5 h-5" />
+                                    </span>
                                 </label>
                             @endforeach
                         </div>
 
-                        <!-- Controles de Navegación Unitaria Compactos -->
-                        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+                        <!-- Tira Visual de Puntos sin Contadores Numéricos (Libre Regreso / Arrepentimiento · SPEC-035/036) -->
+                        <div class="flex items-center justify-center gap-1.5 flex-wrap py-1" role="navigation" aria-label="Navegar entre afirmaciones para revisar o cambiar">
+                            @foreach($reactivos as $dotIdx => $dotReactivo)
+                                @php
+                                    $dotClave = $dotReactivo->clave ?? $dotReactivo->clave_reactivo_psi ?? '';
+                                    $dotRespondida = isset($respuestasGuardadas[$dotClave]);
+                                @endphp
+                                <button type="button"
+                                        data-voc-action="ir-a"
+                                        data-voc-index="{{ $dotIdx }}"
+                                        data-voc-dot="{{ $dotIdx }}"
+                                        data-respondida="{{ $dotRespondida ? '1' : '0' }}"
+                                        title="Ir a esta afirmación"
+                                        aria-label="Ir a afirmación"
+                                        class="voc-nav-dot size-2.5 rounded-full transition-all duration-150 cursor-pointer {{ $dotIdx === $index ? 'bg-amber-400 ring-2 ring-amber-300 scale-125' : ($dotRespondida ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-700 hover:bg-slate-400') }}"></button>
+                            @endforeach
+                        </div>
+
+                        <!-- Controles Icono-Primero con Lenguaje Natural -->
+                        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
                             <button type="button"
                                     data-voc-action="anterior"
+                                    title="Pregunta anterior"
+                                    aria-label="Pregunta anterior"
                                     {{ $index === 0 ? 'disabled' : '' }}
-                                    class="ri-btn ri-btn-outline text-xs py-1.5 px-3.5 {{ $index === 0 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
-                                <i class="fas fa-arrow-left mr-1"></i> Anterior
+                                    class="ri-btn ri-btn-outline text-xs py-1.5 px-3 inline-flex items-center gap-1.5 {{ $index === 0 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
+                                <x-ui.heroicon name="arrow-left" class="w-4 h-4" />
+                                <span class="hidden sm:inline">Atrás</span>
                             </button>
 
-                            <span id="feedback_voc_{{ $claveReactivo }}" class="hidden text-[11px] font-bold text-teal-700 dark:text-teal-300">
-                                <i class="fas fa-check-circle mr-1"></i> Guardado...
+                            <span id="feedback_voc_{{ $claveReactivo }}" class="hidden text-[11px] font-bold text-teal-700 dark:text-teal-300 inline-flex items-center gap-1">
+                                <x-ui.heroicon name="check-circle" class="w-4 h-4" />
+                                <span>Guardado</span>
                             </span>
 
                             @if($index < count($reactivos) - 1)
                                 <button type="button"
                                         data-voc-action="siguiente"
-                                        class="ri-btn ri-btn-primary text-xs py-1.5 px-4 cursor-pointer">
-                                    <span>Siguiente</span> <i class="fas fa-arrow-right ml-1"></i>
+                                        title="Siguiente pregunta"
+                                        aria-label="Siguiente pregunta"
+                                        class="ri-btn ri-btn-primary text-xs py-1.5 px-4 cursor-pointer inline-flex items-center gap-1.5">
+                                    <span>Siguiente</span>
+                                    <x-ui.heroicon name="arrow-right" class="w-4 h-4" />
                                 </button>
                             @else
                                 <button type="button"
                                         data-voc-action="mostrar-conclusion"
-                                        class="ri-btn ri-btn-primary text-xs py-1.5 px-4 cursor-pointer font-bold">
-                                    <span>Revisar y Concluir</span> <i class="fas fa-flag-checkered ml-1"></i>
+                                        title="Terminar exploración"
+                                        class="ri-btn ri-btn-primary text-xs py-1.5 px-4 cursor-pointer font-bold inline-flex items-center gap-1.5">
+                                    <x-ui.heroicon name="flag" class="w-4 h-4" />
+                                    <span>Terminar</span>
                                 </button>
                             @endif
                         </div>
                     </div>
                 @endforeach
 
-                <!-- PANTALLA COMPLETA DE CONCLUSIÓN (AL TERMINAR TODAS LAS PREGUNTAS · PLA-141) -->
+                <!-- PANTALLA COMPLETA DE CONCLUSIÓN -->
                 <div id="pantallaConclusionVocacional"
-                     class="hidden flex-1 min-h-0 flex-col items-center justify-center text-center ri-card p-6 sm:p-10 rounded-2xl border border-teal-200 dark:border-teal-800 shadow-md space-y-5">
-                    <img src="{{ asset('images/optimized/teki-oficial.webp') }}" alt="Tekí" class="size-24 object-contain mx-auto">
+                     class="{{ $abrirConclusionVoc ? 'flex' : 'hidden' }} flex-1 min-h-0 flex-col items-center justify-center text-center ri-card p-6 sm:p-10 rounded-2xl border border-teal-200 dark:border-teal-800 shadow-md space-y-5 w-full">
+                    <img src="{{ asset('images/teki/teki-oficial-completo.webp') }}" alt="Tekí Oficial" class="size-28 object-contain mx-auto">
                     <div class="space-y-2 max-w-lg">
                         <span class="ri-badge ri-badge-accent text-[11px] font-black uppercase">Exploración Completada</span>
                         <h3 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                            ¡Excelente trabajo! Has respondido todas las afirmaciones
+                            ¡Listo! Respondiste todas las preguntas
                         </h3>
                         <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                            Presiona el botón para conocer tu perfil de intereses vocacionales y actualizar tu Perfil Integral de Talento.
+                            Si quieres cambiar alguna respuesta todavía puedes regresar. Cuando estés listo(a), descubre tu perfil de intereses.
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
                         <button type="button"
                                 data-voc-action="volver-revisar"
-                                class="ri-btn ri-btn-outline text-xs px-4 py-2.5 cursor-pointer">
-                            <i class="fas fa-arrow-left mr-1.5"></i> Revisar última afirmación
+                                class="ri-btn ri-btn-outline text-xs px-4 py-2.5 cursor-pointer inline-flex items-center gap-1.5">
+                            <x-ui.heroicon name="arrow-left" class="w-4 h-4" />
+                            <span>Revisar respuestas</span>
                         </button>
                         <button type="button"
                                 data-voc-action="finalizar"
                                 id="btnFinalizarVocacional"
-                                class="ri-btn ri-btn-primary px-7 py-3 text-sm font-black shadow-lg cursor-pointer">
-                            <i class="fas fa-check-circle mr-2"></i> Concluir y Ver Perfil de Intereses
+                                class="ri-btn ri-btn-primary px-7 py-3 text-sm font-black shadow-lg cursor-pointer inline-flex items-center gap-2">
+                            <x-ui.heroicon name="sparkles" class="w-4 h-4" />
+                            <span>Concluir y Ver Perfil de Intereses</span>
                         </button>
                     </div>
                 </div>
@@ -361,7 +413,11 @@
 </div>
 
 @php
-    $vocBootstrapJson = json_encode(['totalReactivos' => count($reactivos)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $vocBootstrapJson = json_encode([
+        'totalReactivos'  => count($reactivos),
+        'indiceInicial'   => $indiceInicialVoc,
+        'abrirConclusion' => $abrirConclusionVoc,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 @endphp
 <script type="application/json" id="riTestVocacionalBootstrap">{!! $vocBootstrapJson !!}</script>
 <script src="{{ asset('js/mision-instinto/test-vocacional.js') }}?v={{ file_exists(public_path('js/mision-instinto/test-vocacional.js')) ? filemtime(public_path('js/mision-instinto/test-vocacional.js')) : '1' }}" defer></script>

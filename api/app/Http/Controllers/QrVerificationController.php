@@ -67,10 +67,13 @@ final class QrVerificationController extends Controller
         }
 
         // Garantizar explícitamente cero fuga de CURP ni DRM
-        unset($documento['participante_curp'], $documento['curp'], $documento['drm_owner_password_enc'], $documento['drm_salt']);
+        unset($documento['participante_curp'], $documento['curp'], $documento['curp_destinatario'], $documento['drm_owner_password_enc'], $documento['drm_salt']);
+        $esSandbox = (bool) ($documento['es_sandbox'] ?? false);
 
         $mensaje = match ($dictamen) {
-            'VIGENTE' => $cfg['texto_vigente'],
+            'VIGENTE' => $esSandbox
+                ? 'Documento válido generado en entorno de pruebas Sandbox de Reto Iguana ITNN (integridad verificada sin validez oficial externa).'
+                : $cfg['texto_vigente'],
             'RECTIFICADO' => $cfg['texto_rectificado'],
             default => $cfg['texto_no_valido'],
         };
@@ -78,6 +81,7 @@ final class QrVerificationController extends Controller
         return response()->json([
             'success' => true,
             'dictamen' => $dictamen,
+            'es_sandbox' => $esSandbox,
             'mensaje' => $mensaje,
             'documento' => $documento,
         ]);

@@ -42,6 +42,7 @@
             totalReactivos: 0,
             reactivos: [],
             respuestas: {},
+            evidencias: {},
             indiceActual: 0,
             temporizadorId: null,
             tiempoInicioPregunta: Date.now(),
@@ -83,13 +84,17 @@
             this.estado.totalReactivos = parseInt(datos.total_reactivos || (datos.reactivos ? datos.reactivos.length : 0), 10);
             this.estado.reactivos = Array.isArray(datos.reactivos) ? datos.reactivos : [];
             this.estado.respuestas = (typeof datos.respuestas === 'object' && datos.respuestas !== null) ? { ...datos.respuestas } : {};
+            this.estado.evidencias = (typeof datos.evidencias === 'object' && datos.evidencias !== null) ? { ...datos.evidencias } : {};
             this.estado.indiceActual = 0;
 
-            // Si hay respuestas previas, posicionar en el primer reactivo pendiente
+            // SPEC-036: Reanudar exactamente donde se quedó (primer reactivo sin respuesta O sin evidencia obligatoria)
             if (!this.estado.finalizado && this.estado.reactivos.length > 0) {
                 for (let i = 0; i < this.estado.reactivos.length; i++) {
-                    const clave = this.estado.reactivos[i].clave_reactivo;
-                    if (!this.estado.respuestas[clave]) {
+                    const r = this.estado.reactivos[i];
+                    const clave = r.clave_reactivo;
+                    const faltaResp = !this.estado.respuestas[clave];
+                    const faltaEvi = this.requiereEvidenciaReactivo(r) && !(this.estado.evidencias[clave]?.ruta);
+                    if (faltaResp || faltaEvi) {
                         this.estado.indiceActual = i;
                         break;
                     }
@@ -137,6 +142,29 @@
                     this.cerrarModalFinalizar();
                 } else if (accion === 'confirmar-finalizar') {
                     this.confirmarFinalizarExamen();
+                } else if (accion === 'subir-evidencia') {
+                    const inp = document.getElementById('inputEvidenciaExamen');
+                    if (inp) {
+                        inp.value = '';
+                        inp.click();
+                    }
+                } else if (accion === 'ir-evidencia-pendiente') {
+                    this.cerrarModalFinalizar();
+                    this.irAPrimeraEvidenciaPendiente();
+                } else if (accion === 'siguiente-eje') {
+                    const nextCode = target.getAttribute('data-next-eje') || '';
+                    if (nextCode) {
+                        this.seleccionarEje(nextCode);
+                    }
+                }
+            });
+
+            document.addEventListener('change', (ev) => {
+                if (ev.target && ev.target.id === 'inputEvidenciaExamen') {
+                    const file = ev.target.files?.[0];
+                    if (file) {
+                        this.subirEvidenciaArchivo(file);
+                    }
                 }
             });
         },
@@ -411,8 +439,128 @@
                 });
             }
 
+            this.renderizarPanelEvidencia(reactivo);
             this.actualizarBarraAvance();
             this.renderizarMathJax();
+        },
+
+        requiereEvidenciaReactivo(reactivo) {
+            if (!reactivo) return false;
+            return Boolean(
+                reactivo.requiere_evidencia ||
+                reactivo.codigo_tipo_pregunta === 'EVI' ||
+                reactivo.codigo_tipo_pregunta === 'ABI_EVI' ||
+                reactivo.codigo_tipo_pregunta === 'ABI_JUS'
+            );
+        },
+
+        renderizarPanelEvidencia(reactivo) {
+            const bloque = document.getElementById('bloqueEvidenciaReactivo');
+            const headerBadge = document.getElementById('badgeRequiereEvidenciaHeader');
+            const headerTxt = document.getElementById('textoBadgeEvidenciaHeader');
+
+            const pide = this.requiereEvidenciaReactivo(reactivo);
+            const ev = pide ? (this.estado.evidencias[reactivo.clave_reactivo] || null) : null;
+            const tieneEv = Boolean(ev && ev.ruta);
+
+            if (headerBadge) {
+                headerBadge.classList.toggle('hidden', !pide);
+                if (pide) {
+                    headerBadge.className = tieneEv
+                        ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide bg-emerald-100 text-emerald-900 border border-emerald-300'
+                        : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide bg-amber-100 text-amber-900 border border-amber-300';
+                    if (headerTxt) {
+                        headerTxt.textContent = tieneEv ? 'Evidencia sellada' : 'Requiere evidencia';
+                    }
+                }
+            }
+
+            if (!bloque) return;
+
+            bloque.classList.toggle('hidden', !pide);
+            if (!pide) return;
+
+            const badge = document.getElementById('badgeEstadoEvidencia');
+            const estadoTxt = document.getElementById('estadoEvidenciaReactivo');
+            const preview = document.getElementById('previewEvidenciaReactivo');
+
+            if (tieneEv) {
+                if (badge) {
+                    badge.className = 'ri-badge ri-badge-success text-[10px] font-black';
+                    badge.textContent = 'Evidencia sellada (SHA-256)';
+                }
+                if (estadoTxt) {
+                    estadoTxt.textContent = ev.hash ? `Sello: ${String(ev.hash).slice(0, 16)}…` : 'Archivo cargado';
+                }
+                if (preview) {
+                    preview.replaceChildren();
+                    preview.classList.remove('hidden');
+                    const urlEv = ev.url || this.resolverUrlImagen(`storage/${String(ev.ruta).replace(/^\/+/, '')}`);
+                    if (/\.pdf$/i.test(String(ev.ruta))) {
+                        const a = document.createElement('a');
+                        a.href = urlEv;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        a.className = 'text-xs font-bold text-teal-700 underline';
+                        a.textContent = 'Ver PDF de evidencia adjunto';
+                        preview.appendChild(a);
+                    } else {
+                        const img = document.createElement('img');
+                        img.src = urlEv;
+                        img.alt = 'Evidencia del reactivo';
+                        img.className = 'max-h-36 rounded-xl border border-sky-200 bg-white p-1';
+                        preview.appendChild(img);
+                    }
+                }
+            } else {
+                if (badge) {
+                    badge.className = 'ri-badge ri-badge-warning text-[10px] font-black';
+                    badge.textContent = 'Evidencia obligatoria pendiente';
+                }
+                if (estadoTxt) estadoTxt.textContent = 'Sin archivo adjunto todavía';
+                if (preview) {
+                    preview.replaceChildren();
+                    preview.classList.add('hidden');
+                }
+            }
+        },
+
+        async subirEvidenciaArchivo(archivo) {
+            const reactivo = this.estado.reactivos[this.estado.indiceActual];
+            if (!reactivo || !archivo) return;
+
+            const estadoTxt = document.getElementById('estadoEvidenciaReactivo');
+            if (estadoTxt) estadoTxt.textContent = 'Subiendo y calculando hash SHA-256...';
+
+            try {
+                const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const form = new FormData();
+                form.append('folio_examen', this.estado.folioExamen);
+                form.append('clave_reactivo', reactivo.clave_reactivo);
+                form.append('evidencia', archivo);
+
+                const res = await fetch(`${this.estado.baseUrl}/dashboard/examen/subir-evidencia`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token
+                    },
+                    body: form
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'No se pudo cargar la evidencia.');
+                }
+
+                this.estado.evidencias[reactivo.clave_reactivo] = data.evidencia;
+                this.renderizarPanelEvidencia(reactivo);
+                this.actualizarNavegadorReactivos();
+                this.notificarSala('Evidencia cargada y sellada correctamente.', 'success');
+            } catch (err) {
+                if (estadoTxt) estadoTxt.textContent = err.message || 'Error al subir evidencia.';
+                this.notificarSala(err.message || 'Error al subir evidencia.', 'error');
+            }
         },
 
         escaparHtml(texto) {
@@ -454,7 +602,7 @@
             this.estado.reactivos.forEach((r, idx) => {
                 const respondida = Boolean(this.estado.respuestas[r.clave_reactivo]);
                 const esActual = (idx === this.estado.indiceActual);
-                const pideEvidencia = Boolean(r.requiere_evidencia || r.codigo_tipo_pregunta === 'EVI' || r.codigo_tipo_pregunta === 'ABI_EVI');
+                const pideEvidencia = this.requiereEvidenciaReactivo(r);
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -481,20 +629,32 @@
                     btn.appendChild(chkSpan);
                 }
                 if (pideEvidencia) {
+                    const evCargada = Boolean(this.estado.evidencias[r.clave_reactivo]?.ruta);
                     const evSpan = document.createElement('span');
-                    evSpan.className = 'absolute -top-1 -left-1 size-3.5 bg-sky-600 text-white text-[8px] rounded-full flex items-center justify-center border border-white dark:border-slate-900 shadow-xs pointer-events-none';
-                    evSpan.title = 'Requiere evidencia de cálculo o archivo';
+                    evSpan.className = evCargada
+                        ? 'absolute -top-1 -left-1 size-4 bg-emerald-600 text-white text-[8px] rounded-full flex items-center justify-center border border-white dark:border-slate-900 shadow-xs pointer-events-none'
+                        : 'absolute -top-1 -left-1 size-4 bg-rose-600 text-white text-[8px] rounded-full flex items-center justify-center border border-white dark:border-slate-900 shadow-xs pointer-events-none';
+                    evSpan.title = evCargada ? 'Evidencia adjuntada' : 'Falta adjuntar evidencia obligatoria';
                     const clipIco = document.createElement('i');
-                    clipIco.className = 'fas fa-paperclip';
+                    clipIco.className = evCargada ? 'fas fa-check' : 'fas fa-paperclip';
                     evSpan.appendChild(clipIco);
                     btn.appendChild(evSpan);
                 }
 
-                btn.title = `Pregunta ${idx + 1} (${respondida ? 'Contestada' : 'Pendiente'}${pideEvidencia ? ' · Con evidencia' : ''})`;
+                btn.title = `Pregunta ${idx + 1} (${respondida ? 'Contestada' : 'Pendiente'}${pideEvidencia ? (this.estado.evidencias[r.clave_reactivo]?.ruta ? ' · Evidencia lista' : ' · Evidencia obligatoria pendiente') : ''})`;
                 grid.appendChild(btn);
             });
 
             this.actualizarBarraAvance();
+        },
+
+        irAPrimeraEvidenciaPendiente() {
+            const idx = this.estado.reactivos.findIndex(
+                (r) => this.requiereEvidenciaReactivo(r) && !(this.estado.evidencias[r.clave_reactivo]?.ruta)
+            );
+            if (idx >= 0) {
+                this.cambiarReactivo(idx);
+            }
         },
 
         actualizarBarraAvance() {
@@ -508,7 +668,52 @@
 
             if (bar) bar.style.width = `${pct}%`;
             if (txt) txt.textContent = `${pct}%`;
-            if (cnt) cnt.textContent = `${contestadas} de ${total} reactivos respondidos`;
+            if (cnt) cnt.textContent = `${contestadas} de ${total} respondidos`;
+
+            // Resumen lateral de evidencias obligatorias (SPEC-036)
+            const reqEv = this.estado.reactivos.filter((r) => this.requiereEvidenciaReactivo(r));
+            const okEv = reqEv.filter((r) => Boolean(this.estado.evidencias[r.clave_reactivo]?.ruta));
+            const panelEv = document.getElementById('resumenEvidenciasLateral');
+            const cntEv = document.getElementById('conteoEvidenciasExamen');
+            const btnIrEv = document.getElementById('btnIrEvidenciaPendiente');
+            if (panelEv) {
+                panelEv.classList.toggle('hidden', reqEv.length === 0);
+            }
+            if (cntEv) {
+                cntEv.textContent = `${okEv.length}/${reqEv.length}`;
+            }
+            if (btnIrEv) {
+                const faltanEv = reqEv.length - okEv.length;
+                btnIrEv.classList.toggle('hidden', faltanEv <= 0);
+                if (faltanEv > 0) {
+                    btnIrEv.textContent = `Ir a evidencia pendiente (${faltanEv})`;
+                }
+            }
+
+            // Sincronizar pestaña del eje activo en tiempo real
+            const tabActiva = document.querySelector('.btn-tab-eje-examen[aria-selected="true"]');
+            if (tabActiva) {
+                const progEl = tabActiva.querySelector('.eje-progreso-pill');
+                if (progEl) progEl.textContent = `${contestadas}/${total}`;
+                const stEl = tabActiva.querySelector('.eje-estado-pill');
+                if (stEl) {
+                    const finalizado = this.estado.finalizado || ['ENTR', 'EXPI', 'EVAL'].includes(this.estado.codigoEstado);
+                    if (finalizado) {
+                        tabActiva.setAttribute('data-eje-estado', 'EVAL');
+                        stEl.textContent = 'Finalizado';
+                    } else if (this.estado.codigoEstado === 'INIC') {
+                        tabActiva.setAttribute('data-eje-estado', 'INIC');
+                        stEl.textContent = 'En curso';
+                    }
+                }
+            }
+            const compEl = document.getElementById('conteoEjesCompletadosSala');
+            if (compEl) {
+                const compCount = Array.from(document.querySelectorAll('.btn-tab-eje-examen'))
+                    .filter((b) => ['ENTR', 'EXPI', 'EVAL'].includes((b.getAttribute('data-eje-estado') || '').toUpperCase()))
+                    .length;
+                compEl.textContent = String(compCount);
+            }
         },
 
         async seleccionarOpcion(claveReactivo, letraOpcion) {
@@ -600,20 +805,35 @@
             const total = this.estado.reactivos.length;
             const contestadas = Object.keys(this.estado.respuestas).length;
             const pendientes = total - contestadas;
+            const evidenciasFaltantes = this.estado.reactivos.filter(
+                (r) => this.requiereEvidenciaReactivo(r) && !(this.estado.evidencias[r.clave_reactivo]?.ruta)
+            );
 
             const txtContestadas = document.getElementById('modalResumenContestadas');
             const txtPendientes = document.getElementById('modalResumenPendientes');
             const avisoPendientes = document.getElementById('modalAvisoPendientes');
+            const btnConfirm = document.getElementById('btnConfirmarEnvioDefinitivo');
 
             if (txtContestadas) txtContestadas.textContent = String(contestadas);
             if (txtPendientes) txtPendientes.textContent = String(pendientes);
 
             if (avisoPendientes) {
-                if (pendientes > 0) {
+                if (evidenciasFaltantes.length > 0) {
                     avisoPendientes.classList.remove('hidden');
+                    avisoPendientes.textContent = `Faltan ${evidenciasFaltantes.length} evidencia(s) obligatoria(s) por adjuntar antes de concluir tu examen.`;
+                } else if (pendientes > 0) {
+                    avisoPendientes.classList.remove('hidden');
+                    avisoPendientes.textContent = `Tienes ${pendientes} pregunta(s) sin responder. ¿Deseas concluir de todos modos?`;
                 } else {
                     avisoPendientes.classList.add('hidden');
                 }
+            }
+            const btnIrEvModal = document.getElementById('btnModalIrEvidencia');
+            if (btnIrEvModal) {
+                btnIrEvModal.classList.toggle('hidden', evidenciasFaltantes.length === 0);
+            }
+            if (btnConfirm) {
+                btnConfirm.disabled = evidenciasFaltantes.length > 0;
             }
 
             modal.classList.remove('hidden');
@@ -675,7 +895,7 @@
                         'X-Requested-With': 'XMLHttpRequest',
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({ folio_examen: this.estado.folioExamen })
+                    body: JSON.stringify({ folio_examen: this.estado.folioExamen, por_expiracion: true })
                 });
                 const data = await res.json();
                 if (data.success && data.examen) {
@@ -704,6 +924,26 @@
             } else {
                 if (elPanelCustodia) elPanelCustodia.classList.remove('hidden');
                 if (elPanelPublicados) elPanelPublicados.classList.add('hidden');
+            }
+
+            // Guiar al siguiente eje temático aún no finalizado (SPEC-036)
+            const btnSigEje = document.getElementById('btnSiguienteEjeExamen');
+            const txtSigEje = document.getElementById('textoBtnSiguienteEje');
+            if (btnSigEje) {
+                const tabs = Array.from(document.querySelectorAll('.btn-tab-eje-examen'));
+                const siguientePendiente = tabs.find((b) => {
+                    const est = (b.getAttribute('data-eje-estado') || '').toUpperCase();
+                    return !['ENTR', 'EXPI', 'EVAL'].includes(est) && b.getAttribute('aria-selected') !== 'true';
+                });
+                if (siguientePendiente) {
+                    const codNext = siguientePendiente.getAttribute('data-eje-tab') || '';
+                    const nomNext = siguientePendiente.querySelector('span')?.textContent?.trim() || codNext;
+                    btnSigEje.setAttribute('data-next-eje', codNext);
+                    if (txtSigEje) txtSigEje.textContent = `Continuar con ${nomNext}`;
+                    btnSigEje.classList.remove('hidden');
+                } else {
+                    btnSigEje.classList.add('hidden');
+                }
             }
         },
 

@@ -32,11 +32,21 @@ final class PublicationContentValidator
         'ri-doc-size-md',
         'ri-doc-size-lg',
         'ri-doc-size-xl',
+        'ri-doc-font-sans',
+        'ri-doc-font-serif',
+        'ri-doc-font-display',
+        'ri-doc-font-mono',
         'ri-doc-tone-primary',
         'ri-doc-tone-accent',
         'ri-doc-tone-gold',
         'ri-doc-tone-danger',
         'ri-doc-tone-muted',
+        'ri-doc-mark-gold',
+        'ri-doc-mark-teal',
+        'ri-doc-mark-navy',
+        'ri-doc-lead-tight',
+        'ri-doc-lead-relaxed',
+        'ri-doc-table',
         'ri-doc-quote',
         'ri-doc-divider',
         'ri-doc-list-bullet',
@@ -187,6 +197,21 @@ final class PublicationContentValidator
         if ($val === '' || str_contains($val, '..')) {
             return '';
         }
+
+        // Normalizar prefijo APP_URL / subruta XAMPP (solo si coincide con el host local de la app)
+        $appBase = rtrim((string) config('app.url', ''), '/');
+        if ($appBase !== '' && str_starts_with($val, $appBase . '/')) {
+            $val = substr($val, strlen($appBase));
+        }
+        $appPath = rtrim((string) parse_url($appBase, PHP_URL_PATH), '/');
+        if ($appPath !== '' && $appPath !== '/' && str_starts_with($val, $appPath . '/')) {
+            $val = substr($val, strlen($appPath));
+        }
+        // Rechazar cualquier URL absoluta externa restante
+        if (preg_match('#^https?://#i', $val)) {
+            return '';
+        }
+
         if (preg_match('#^/(storage|images|img)/[A-Za-z0-9/_\.\-]+$#', $val)) {
             return $val;
         }
@@ -229,6 +254,24 @@ final class PublicationContentValidator
         return $this->purificarHtml($html);
     }
 
+    /**
+     * Purifica el HTML editorial y resuelve rutas de imagen locales vía asset()
+     * para garantizar carga sin 404 tanto en raíz como en subruta XAMPP (/retoiguana/api/public).
+     */
+    public function renderizarHtmlEditorialParaWeb(string $html): string
+    {
+        $seguro = $this->purificarHtml($html);
+        if ($seguro === '' || ! str_contains($seguro, '<img')) {
+            return $seguro;
+        }
+
+        return (string) preg_replace_callback(
+            '/(<img\b[^>]*\bsrc=")(\/(?:storage|images|img)\/[A-Za-z0-9\/_\.\-]+)(")/i',
+            static fn (array $m): string => $m[1] . e(asset(ltrim($m[2], '/'))) . $m[3],
+            $seguro
+        );
+    }
+
     private function purificarHtml(string $html): string
     {
         if (trim($html) === '') {
@@ -239,10 +282,10 @@ final class PublicationContentValidator
             $config = HTMLPurifier_Config::createDefault();
             $config->set('Cache.DefinitionImpl', null);
             $config->set('HTML.DefinitionID', 'reto-iguana-word-editor');
-            $config->set('HTML.DefinitionRev', 2);
+            $config->set('HTML.DefinitionRev', 3);
             $config->set(
                 'HTML.Allowed',
-                'h1[class],h2[class],h3[class],h4[class],p[class],br,strong[class],b[class],em[class],i[class],u[class],s[class],blockquote[class],ul[class],ol[class],li[class],hr[class],figure[class],figcaption[class],div[class],span[class],a[href|target|rel|class],img[src|alt|class]'
+                'h1[class],h2[class],h3[class],h4[class],p[class],br,strong[class],b[class],em[class],i[class],u[class],s[class],mark[class],blockquote[class],ul[class],ol[class],li[class],hr[class],table[class],thead,tbody,tr,th[class],td[class],figure[class],figcaption[class],div[class],span[class],a[href|target|rel|class],img[src|alt|class]'
             );
             $config->set('Attr.AllowedClasses', self::CLASES_EDITORIALES_PERMITIDAS);
             $config->set('Attr.AllowedFrameTargets', ['_blank', '_self']);
@@ -251,6 +294,7 @@ final class PublicationContentValidator
             if ($def = $config->maybeGetRawHTMLDefinition()) {
                 $def->addElement('figure', 'Block', 'Flow', 'Common');
                 $def->addElement('figcaption', 'Inline', 'Flow', 'Common');
+                $def->addElement('mark', 'Inline', 'Inline', 'Common');
             }
 
             $this->purifier = new HTMLPurifier($config);

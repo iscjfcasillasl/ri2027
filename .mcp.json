@@ -18,6 +18,14 @@
         "http://127.0.0.1:9222"
       ],
       "description": "Navegación y pruebas visuales sobre la sesión autenticada activa en Chrome (CDP 9222, sin incógnito)."
+    },
+    "colab-mcp": {
+      "command": "uvx",
+      "args": [
+        "git+https://github.com/googlecolab/colab-mcp"
+      ],
+      "timeout": 30000,
+      "description": "Servidor MCP oficial de Google Colab para cómputo GPU remoto bajo demanda (modelos qwen-code en Colab, generación de imágenes/video y cargas pesadas optimizando recursos)."
     }
   }
 }

@@ -167,6 +167,13 @@ final class DynamicTokenHydratorService
         $datos['institucion']['lugar_expedicion'] = $lugarExpedicion;
         $datos['institucion']['director_nombre'] = trim((string) ($director?->nombre_director ?? $perfilBd?->director_nombre ?? ''));
         $datos['institucion']['director_cargo'] = trim((string) ($director?->cargo_director ?? $perfilBd?->director_cargo ?? ''));
+        $firmaOficial = is_file(public_path('img/firma_director.png')) ? public_path('img/firma_director.png') : '';
+        if ($firmaOficial !== '') {
+            $binFirma = @file_get_contents($firmaOficial);
+            if ($binFirma !== false && $binFirma !== '') {
+                $datos['institucion']['director_firma_base64'] = 'data:image/png;base64,' . base64_encode($binFirma);
+            }
+        }
 
         $datos['convocatoria']['codigo'] = $codigoConv;
         $datos['convocatoria']['nombre'] = $nombreConv;
@@ -174,9 +181,19 @@ final class DynamicTokenHydratorService
         $datos['certamen']['nombre'] = $nombreConv;
         $datos['certamen']['anio'] = $anioConv;
 
+        $personaGen = $curpAl !== ''
+            ? DB::table('vw_personas_identidad')->where('curp', $curpAl)->value('codigo_genero')
+            : null;
+        $prefijoGen = match (strtoupper((string) $personaGen)) {
+            'M' => 'Al alumno participante:',
+            'F' => 'A la alumna participante:',
+            default => 'A la persona participante:',
+        };
         $datos['destinatario']['nombre_completo'] = $nombreAl;
         $datos['destinatario']['curp'] = $curpAl;
         $datos['destinatario']['correo'] = $correoAl;
+        $datos['destinatario']['prefijo_genero'] = $prefijoGen;
+        $datos['destinatario']['tipo'] = 'ALUMNO';
         $datos['participante']['nombre'] = $nombreAl;
         $datos['participante']['curp'] = $curpAl;
 
@@ -187,12 +204,17 @@ final class DynamicTokenHydratorService
         $datos['plantel']['subsistema'] = $subsistemaAl;
         $datos['plantel']['municipio'] = $municipioPlantelAl;
 
+        $selloDemo = hash('sha256', ($folioBase ?: 'ITNN') . '|' . $curpAl . '|ITNN2027');
         $datos['registro']['folio_principal'] = $folioBase;
+        $datos['registro']['folio_participante'] = $folioBase;
         $datos['registro']['codigo_corto_qr'] = $codigoQr;
         $datos['registro']['url_verificacion_qr'] = $urlQr;
         $datos['registro']['libro'] = $anioConv;
         $datos['registro']['hoja'] = '001';
+        $datos['registro']['numero_registro'] = '01';
         $datos['registro']['fecha_emision'] = date('d/m/Y');
+        $datos['registro']['sello_corto'] = substr($selloDemo, 0, 12) . '...' . substr($selloDemo, -8);
+        $datos['registro']['fase'] = 'FASE 1';
 
         $datos['documento']['numero_oficio'] = trim($nombreCortoInst, '/') . '/SUB-ACAD/' . $anioConv . '/' . $codigoQr;
         $datos['documento']['asunto'] = 'Kárdex Integral de Resultados y Perfil Vocacional — ' . $nombreConv;

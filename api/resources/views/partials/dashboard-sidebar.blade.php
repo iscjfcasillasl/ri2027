@@ -18,7 +18,10 @@
     $esPlaneacion = in_array($rawRole, ['DPTO_PLAN', 'PLANEACION'], true);
     $esDesarrolloAcad = in_array($rawRole, ['DPTO_ACAD', 'DESARROLLO_ACADEMICO'], true);
     $esSubdireccionAcad = in_array($rawRole, ['SUB_ACAD', 'SUBDIRECCION_ACADEMICA'], true);
-    $esPersonalItnn = $esVinculacion || $esPlaneacion || $esDesarrolloAcad || $esSubdireccionAcad;
+    $esComiteCb = in_array($rawRole, ['COMITE_CB'], true);
+    $esSubdireccionPlanAdm = in_array($rawRole, ['SUB_ADM', 'SUB_PLAN'], true);
+    $esDeptoItnn = in_array($rawRole, ['DPTO_PPP', 'DPTO_DEP', 'DPTO_ESC', 'DPTO_ING', 'DPTO_FIN', 'DPTO_RH', 'DPTO_MAT'], true);
+    $esPersonalItnn = $esVinculacion || $esPlaneacion || $esDesarrolloAcad || $esSubdireccionAcad || $esComiteCb || $esSubdireccionPlanAdm || $esDeptoItnn;
     $enSandboxSidebar = (bool) session('es_sesion_sandbox', false)
         || ($user && str_starts_with(strtoupper((string) $user->curp), 'DEMO'));
 
@@ -180,7 +183,7 @@
             'categoria' => 'SUBDIRECCIÓN ACADÉMICA',
             'submenus' => [
                 ['id' => 'sub-fases', 'titulo' => 'Convocatorias', 'modulo' => 'fases-convocatoria', 'icono' => 'adjustments-horizontal'],
-                ['id' => 'sub-comites', 'titulo' => 'Jurados', 'modulo' => 'coordinadores', 'icono' => 'user-group'],
+                ['id' => 'sub-comites', 'titulo' => 'Comités de Evaluación', 'modulo' => 'comites-evaluacion', 'icono' => 'user-group'],
                 ['id' => 'sub-reprogramaciones', 'titulo' => 'Contingencias', 'modulo' => 'reprogramaciones', 'icono' => 'clock'],
                 ['id' => 'sub-rubricas', 'titulo' => 'Rúbricas', 'modulo' => 'rubricas-dictamenes', 'icono' => 'scale'],
                 ['id' => 'sub-orientador', 'titulo' => 'Orientación', 'modulo' => 'orientador', 'icono' => 'rocket-launch'],
@@ -199,6 +202,53 @@
             'submenus' => [
                 ['id' => 'plantillas-documentos', 'titulo' => 'Plantillas Oficiales', 'modulo' => 'plantillas-documentos', 'icono' => 'document-check'],
             ]
+        ];
+    }
+
+    // 8B. COMITÉ DE CIENCIAS BÁSICAS Y JURADO ITNN (SPEC-035)
+    if ($esComiteCb) {
+        $menuEstructura[] = [
+            'id' => 'comite-cb-evaluacion',
+            'titulo' => 'Comité y Jurado',
+            'icono' => 'user-group',
+            'categoria' => 'COMITÉ DE CIENCIAS BÁSICAS',
+            'submenus' => [
+                ['id' => 'cb-comites', 'titulo' => 'Comités de Evaluación', 'modulo' => 'comites-evaluacion', 'icono' => 'user-group'],
+                ['id' => 'cb-reactivos', 'titulo' => 'Banco de Preguntas', 'modulo' => 'banco-reactivos', 'icono' => 'archive-box'],
+                ['id' => 'cb-criticos', 'titulo' => 'Preguntas Difíciles', 'modulo' => 'reactivos-criticos', 'icono' => 'exclamation-triangle'],
+                ['id' => 'cb-rubricas', 'titulo' => 'Rúbricas y Dictamen', 'modulo' => 'rubricas-dictamenes', 'icono' => 'scale'],
+                ['id' => 'cb-resultados', 'titulo' => 'Resultados', 'modulo' => 'resultados', 'icono' => 'chart-bar'],
+                ['id' => 'cb-publicaciones', 'titulo' => 'Publicaciones', 'modulo' => 'publicaciones', 'icono' => 'megaphone'],
+            ]
+        ];
+    }
+
+    // 8C. SUBDIRECCIONES ADMINISTRATIVA / PLANEACIÓN Y DEPARTAMENTOS ITNN (SPEC-035)
+    if ($esSubdireccionPlanAdm || $esDeptoItnn) {
+        $subDepto = [
+            ['id' => 'dpto-participacion', 'titulo' => 'Participación', 'modulo' => 'participacion', 'icono' => 'chart-bar'],
+            ['id' => 'dpto-reportes', 'titulo' => 'Reportes', 'modulo' => 'reportes', 'icono' => 'document-chart-bar'],
+            ['id' => 'dpto-estado', 'titulo' => 'Estado por Escuela', 'modulo' => 'estado-situacional', 'icono' => 'table-cells'],
+            ['id' => 'dpto-publicaciones', 'titulo' => 'Publicaciones', 'modulo' => 'publicaciones', 'icono' => 'megaphone'],
+        ];
+        if (in_array($rawRole, ['SUB_PLAN', 'DPTO_PPP'], true)) {
+            $subDepto[] = ['id' => 'dpto-subsistemas', 'titulo' => 'Subsistemas', 'modulo' => 'subsistemas', 'icono' => 'building-library'];
+            $subDepto[] = ['id' => 'dpto-conversion', 'titulo' => 'Áreas Vocacionales', 'modulo' => 'conversion', 'icono' => 'arrow-trending-up'];
+        }
+        if ($rawRole === 'DPTO_ESC') {
+            $subDepto[] = ['id' => 'dpto-estudiantes', 'titulo' => 'Alumnos', 'modulo' => 'estudiantes', 'icono' => 'users'];
+            $subDepto[] = ['id' => 'dpto-plantillas', 'titulo' => 'Plantillas Oficiales', 'modulo' => 'plantillas-documentos', 'icono' => 'document-check'];
+        }
+        if ($rawRole === 'DPTO_ING') {
+            $subDepto[] = ['id' => 'dpto-comites', 'titulo' => 'Comités de Evaluación', 'modulo' => 'comites-evaluacion', 'icono' => 'user-group'];
+            $subDepto[] = ['id' => 'dpto-resultados', 'titulo' => 'Resultados', 'modulo' => 'resultados', 'icono' => 'trophy'];
+        }
+        $menuEstructura[] = [
+            'id' => 'gestion-area-itnn',
+            'titulo' => 'Mi Área ITNN',
+            'icono' => 'building-library',
+            'categoria' => 'GESTIÓN DEPARTAMENTAL ITNN',
+            'submenus' => $subDepto,
         ];
     }
 
@@ -223,6 +273,7 @@
             'categoria' => 'GESTIÓN ACADÉMICA',
             'submenus' => [
                 ['id' => 'fases-convocatoria', 'titulo' => 'Convocatorias', 'modulo' => 'fases-convocatoria', 'icono' => 'adjustments-horizontal'],
+                ['id' => 'comites-evaluacion', 'titulo' => 'Comités de Evaluación', 'modulo' => 'comites-evaluacion', 'icono' => 'user-group'],
                 ['id' => 'horarios', 'titulo' => 'Horarios y Ejes', 'modulo' => 'horarios', 'icono' => 'clock'],
                 ['id' => 'reprogramaciones', 'titulo' => 'Contingencias', 'modulo' => 'reprogramaciones', 'icono' => 'document-check'],
                 ['id' => 'aplicacion-fase1', 'titulo' => 'Examen en Vivo', 'modulo' => 'aplicacion-fase1', 'icono' => 'play-circle'],

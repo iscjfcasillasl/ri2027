@@ -164,11 +164,19 @@ Route::post('/usuario/estudiante/actualizar-datos', [\App\Http\Controllers\Prefe
 
 Route::post('/usuario/perfil/actualizar-datos', [\App\Http\Controllers\PreferenciaUsuarioController::class, 'actualizarPerfilGeneral'])->name('usuario.perfil.actualizar_datos')->middleware('auth:web,api');
 
+// Conformación de Comités de Evaluación por Convocatoria y Eje (SPEC-035)
+Route::middleware(['auth:web,api'])->prefix('dashboard/comites-evaluacion')->group(function () {
+    Route::get('/datos', [\App\Http\Controllers\ComitesEvaluacionController::class, 'datos'])->name('dashboard.comites.datos');
+    Route::post('/guardar', [\App\Http\Controllers\ComitesEvaluacionController::class, 'guardar'])->name('dashboard.comites.guardar');
+    Route::post('/desactivar', [\App\Http\Controllers\ComitesEvaluacionController::class, 'desactivar'])->name('dashboard.comites.desactivar');
+});
+
 // Sala Virtual Embebida en Dashboard (PLA-094 / PLA-105)
 Route::middleware(['auth:web,api', 'throttle:api-examen'])->prefix('dashboard/examen')->group(function () {
     Route::post('/seleccionar-eje', [\App\Http\Controllers\PreferenciaUsuarioController::class, 'seleccionarEjeExamen'])->name('dashboard.examen.seleccionar_eje');
     Route::post('/iniciar', [\App\Http\Controllers\PreferenciaUsuarioController::class, 'iniciarExamenSesion'])->name('dashboard.examen.iniciar');
     Route::post('/guardar-respuesta', [\App\Http\Controllers\PreferenciaUsuarioController::class, 'guardarRespuestaExamen'])->name('dashboard.examen.guardar_respuesta');
+    Route::post('/subir-evidencia', [\App\Http\Controllers\PreferenciaUsuarioController::class, 'subirEvidenciaExamen'])->name('dashboard.examen.subir_evidencia');
     Route::post('/finalizar', [\App\Http\Controllers\PreferenciaUsuarioController::class, 'finalizarExamenSesion'])->name('dashboard.examen.finalizar');
 });
 

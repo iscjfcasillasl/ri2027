@@ -32,10 +32,26 @@
         @if($dictamen !== null)
             <section class="card">
                 @if($dictamen === 'VIGENTE')
-                    <span class="badge badge-vigente">DICTAMEN: VIGENTE</span>
-                    <p>{{ $qrConfig['texto_vigente'] ?? 'Documento auténtico registrado en el Libro Maestro Oficial del ITNN.' }}</p>
+                    <div class="badge-row">
+                        <span class="badge badge-vigente">DICTAMEN: VIGENTE</span>
+                        @if(!empty($documento['es_sandbox']))
+                            <span class="badge badge-sandbox">ENTORNO SANDBOX · PRUEBA</span>
+                        @endif
+                    </div>
+                    @if(!empty($documento['es_sandbox']))
+                        <div class="sandbox-notice">
+                            <strong>Documento de Simulación Sandbox:</strong> El folio y el sello criptográfico coinciden con un registro válido del entorno aislado de pruebas Reto Iguana ITNN (sin validez oficial externa).
+                        </div>
+                    @else
+                        <p>{{ $qrConfig['texto_vigente'] ?? 'Documento auténtico registrado en el Libro Maestro Oficial del ITNN.' }}</p>
+                    @endif
                 @elseif($dictamen === 'RECTIFICADO')
-                    <span class="badge badge-rectificado">DICTAMEN: RECTIFICADO</span>
+                    <div class="badge-row">
+                        <span class="badge badge-rectificado">DICTAMEN: RECTIFICADO</span>
+                        @if(!empty($documento['es_sandbox']))
+                            <span class="badge badge-sandbox">ENTORNO SANDBOX · PRUEBA</span>
+                        @endif
+                    </div>
                     <p>{{ $qrConfig['texto_rectificado'] ?? 'Este documento fue sustituido mediante acta de rectificación oficial.' }}</p>
                 @else
                     <span class="badge badge-invalido">DICTAMEN: NO VÁLIDO</span>

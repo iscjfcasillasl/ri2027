@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 180">
+  <rect width="420" height="180" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <circle cx="155" cy="92" r="72" fill="#E0F2FE" fill-opacity="0.7" stroke="#11244D" stroke-width="3"/>
+  <circle cx="132" cy="94" r="36" fill="#0F766E" fill-opacity="0.28" stroke="#0F766E" stroke-width="3"/>
+  <circle cx="278" cy="92" r="62" fill="#FEF3C7" fill-opacity="0.65" stroke="#D97706" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="132" y="99" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="900" fill="#0F766E">A</text>
+  <text x="184" y="42" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="900" fill="#11244D">B</text>
+  <text x="295" y="99" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="900" fill="#B45309">C</text>
+  <text x="220" y="98" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="900" fill="#9D2449">?</text>
+  <text x="210" y="172" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#475569">Todos los A están dentro de B · Algunos B coinciden con C</text>
+</svg>

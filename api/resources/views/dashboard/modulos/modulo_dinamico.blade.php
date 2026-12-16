@@ -105,6 +105,8 @@
         @include('dashboard.modulos.seccion_egresados')
     @elseif(in_array($modulo, ['docentes-plantel'], true))
         @include('dashboard.modulos.seccion_docentes_plantel')
+    @elseif($modulo === 'comites-evaluacion')
+        @include('dashboard.modulos.seccion_comites_evaluacion')
     @elseif(in_array($modulo, ['coordinadores'], true))
         @include('dashboard.modulos.seccion_coordinadores')
     @elseif(in_array($modulo, ['estudiantes', 'mis-alumnos', 'registro'], true))

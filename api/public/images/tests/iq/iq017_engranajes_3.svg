@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170">
+  <rect width="400" height="170" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <path d="M 137.9,80.7 L 137.9,87.3 L 128.1,91.7 L 126.5,96.6 L 131.8,105.9 L 127.9,111.3 L 117.4,109.1 L 113.2,112.1 L 112.1,122.8 L 105.8,124.8 L 98.6,116.9 L 93.4,116.9 L 86.2,124.8 L 79.9,122.8 L 78.8,112.1 L 74.6,109.1 L 64.1,111.3 L 60.2,105.9 L 65.5,96.6 L 63.9,91.7 L 54.1,87.3 L 54.1,80.7 L 63.9,76.3 L 65.5,71.4 L 60.2,62.1 L 64.1,56.7 L 74.6,58.9 L 78.8,55.9 L 79.9,45.2 L 86.2,43.2 L 93.4,51.1 L 98.6,51.1 L 105.8,43.2 L 112.1,45.2 L 113.2,55.9 L 117.4,58.9 L 127.9,56.7 L 131.8,62.1 L 126.5,71.4 L 128.1,76.3 Z" fill="#E0F2FE" stroke="#11244D" stroke-width="2.5"/>
+  <circle cx="96" cy="84" r="14" fill="#FFFFFF" stroke="#11244D" stroke-width="2.5"/>
+  <path d="M80 62 A24 24 0 0 1 114 66" fill="none" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+  <polyline points="108,58 116,68 104,70" fill="none" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="96" y="150" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#11244D">Rueda 1 (↻)</text>
+  <path d="M 233.9,80.7 L 233.9,87.3 L 224.1,91.7 L 222.5,96.6 L 227.8,105.9 L 223.9,111.3 L 213.4,109.1 L 209.2,112.1 L 208.1,122.8 L 201.8,124.8 L 194.6,116.9 L 189.4,116.9 L 182.2,124.8 L 175.9,122.8 L 174.8,112.1 L 170.6,109.1 L 160.1,111.3 L 156.2,105.9 L 161.5,96.6 L 159.9,91.7 L 150.1,87.3 L 150.1,80.7 L 159.9,76.3 L 161.5,71.4 L 156.2,62.1 L 160.1,56.7 L 170.6,58.9 L 174.8,55.9 L 175.9,45.2 L 182.2,43.2 L 189.4,51.1 L 194.6,51.1 L 201.8,43.2 L 208.1,45.2 L 209.2,55.9 L 213.4,58.9 L 223.9,56.7 L 227.8,62.1 L 222.5,71.4 L 224.1,76.3 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="192" cy="84" r="14" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <text x="192" y="150" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#B45309">Rueda 2</text>
+  <path d="M 329.9,80.7 L 329.9,87.3 L 320.1,91.7 L 318.5,96.6 L 323.8,105.9 L 319.9,111.3 L 309.4,109.1 L 305.2,112.1 L 304.1,122.8 L 297.8,124.8 L 290.6,116.9 L 285.4,116.9 L 278.2,124.8 L 271.9,122.8 L 270.8,112.1 L 266.6,109.1 L 256.1,111.3 L 252.2,105.9 L 257.5,96.6 L 255.9,91.7 L 246.1,87.3 L 246.1,80.7 L 255.9,76.3 L 257.5,71.4 L 252.2,62.1 L 256.1,56.7 L 266.6,58.9 L 270.8,55.9 L 271.9,45.2 L 278.2,43.2 L 285.4,51.1 L 290.6,51.1 L 297.8,43.2 L 304.1,45.2 L 305.2,55.9 L 309.4,58.9 L 319.9,56.7 L 323.8,62.1 L 318.5,71.4 L 320.1,76.3 Z" fill="#CCFBF1" stroke="#0F766E" stroke-width="2.5"/>
+  <circle cx="288" cy="84" r="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="2.5"/>
+  <text x="288" y="91" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="900" fill="#0F766E">?</text>
+  <text x="288" y="150" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#0F766E">Rueda 3 (?)</text>
+</svg>

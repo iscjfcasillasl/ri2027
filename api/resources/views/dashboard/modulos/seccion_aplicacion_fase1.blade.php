@@ -82,16 +82,30 @@
                 'ECO' => 'Economía',
             ];
             $codActivoUpper = strtoupper((string) $codigoEje);
+            $foliosTodosEjes = $examenesLocalPorEje->pluck('folio_examen')->filter()->values()->all();
+            $conteoRespondidasPorFolio = [];
+            if ($foliosTodosEjes !== []) {
+                foreach (\Illuminate\Support\Facades\DB::table('vw_examen_evidencias_alumno')
+                    ->whereIn('folio_examen', $foliosTodosEjes)
+                    ->whereNotNull('letra_opcion_seleccionada')
+                    ->selectRaw('folio_examen, COUNT(*) as cnt')
+                    ->groupBy('folio_examen')
+                    ->get() as $cntRow) {
+                    $conteoRespondidasPorFolio[(string) $cntRow->folio_examen] = (int) $cntRow->cnt;
+                }
+            }
             foreach ($ejesActivosLocal as $ejeRow) {
                 $cod = strtoupper((string) $ejeRow->codigo_eje);
                 $exRow = $examenesLocalPorEje->get($cod);
+                $fEje = $exRow?->folio_examen;
                 $ejesExamenLista[] = [
                     'codigo_eje'       => $cod,
                     'nombre'           => (string) ($ejeRow->nombre ?? $cod),
                     'nombre_corto'     => $nombresCortosLocal[$cod] ?? (string) ($ejeRow->nombre ?? $cod),
-                    'folio_examen'     => $exRow?->folio_examen,
+                    'folio_examen'     => $fEje,
                     'codigo_estado'    => $exRow?->codigo_estado ?? 'DISP',
                     'total_reactivos'  => (int) ($exRow?->total_reactivos ?? 0),
+                    'contestadas'      => $fEje ? (int) ($conteoRespondidasPorFolio[(string) $fEje] ?? 0) : 0,
                     'duracion_minutos' => (int) ($exRow?->duracion_minutos ?? 90),
                     'activo_en_sala'   => $cod !== '' && $cod === $codActivoUpper,
                 ];
@@ -100,6 +114,7 @@
             $ejesExamenLista = [];
         }
     }
+    $ejesCompletadosCount = collect($ejesExamenLista)->filter(fn ($e) => in_array(strtoupper((string) ($e['codigo_estado'] ?? '')), ['ENTR', 'EXPI', 'EVAL'], true))->count();
     $nombreEjeActual = collect($ejesExamenLista)->firstWhere('codigo_eje', strtoupper((string) $codigoEje))['nombre_corto'] ?? $codigoEje;
 @endphp
 
@@ -113,10 +128,10 @@
                 </span>
                 <div>
                     <h2 class="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight">
-                        Ejes Temáticos de Participación ({{ count($ejesExamenLista) }})
+                        Ejes Temáticos del Examen (<span id="conteoEjesCompletadosSala">{{ $ejesCompletadosCount ?? 0 }}</span> de {{ count($ejesExamenLista) }} concluidos)
                     </h2>
                     <p class="text-[10px] text-slate-500 dark:text-slate-400">
-                        Selecciona cualquier eje temático para visualizar, iniciar o continuar tu evaluación oficial.
+                        Avanza eje por eje: tu progreso se guarda automáticamente y retomas justo donde te quedaste.
                     </p>
                 </div>
             </div>
@@ -148,10 +163,16 @@
                             role="tab"
                             aria-selected="{{ $esActivoEje ? 'true' : 'false' }}"
                             data-eje-tab="{{ $ejeItem['codigo_eje'] }}"
+                            data-eje-estado="{{ $stEje }}"
                             data-accion-sala="seleccionar-eje"
                             class="btn-tab-eje-examen bs-tab cursor-pointer {{ $esActivoEje ? 'bs-tab-active' : 'bs-tab-inactive' }}">
                         <span class="truncate max-w-[160px]" title="{{ $ejeItem['nombre'] }}">{{ $ejeItem['nombre_corto'] }}</span>
-                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase {{ $esActivoEje ? 'bg-amber-400 text-slate-950' : $claseEstado }}">
+                        @if(($ejeItem['total_reactivos'] ?? 0) > 0)
+                            <span class="eje-progreso-pill font-mono text-[10px] font-bold opacity-85" data-eje-progreso="{{ $ejeItem['codigo_eje'] }}">
+                                {{ (int) ($ejeItem['contestadas'] ?? 0) }}/{{ (int) $ejeItem['total_reactivos'] }}
+                            </span>
+                        @endif
+                        <span class="eje-estado-pill px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase {{ $esActivoEje ? 'bg-amber-400 text-slate-950' : $claseEstado }}">
                             {{ $etiquetaEstado }}
                         </span>
                     </button>
@@ -293,8 +314,12 @@
                             </h2>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <div id="feedbackGuardadoInstantaneo" class="text-[11px] transition-opacity duration-300 opacity-0 flex items-center gap-1 font-mono"></div>
+                        <span id="badgeRequiereEvidenciaHeader" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide bg-amber-100 text-amber-900 border border-amber-300">
+                            <x-ui.heroicon name="paper-clip" class="w-3.5 h-3.5" />
+                            <span id="textoBadgeEvidenciaHeader">Requiere evidencia</span>
+                        </span>
                         <span class="ri-badge ri-badge-accent text-[10px]">Evaluación Oficial</span>
                     </div>
                 </div>
@@ -307,6 +332,33 @@
                 <!-- Opciones Aleatorias (2 columnas en escritorio para evitar scroll vertical, sin letras A/B/C/D) -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1" id="contenedorOpcionesReactivo">
                     <!-- Renderizadas dinámicamente por JS -->
+                </div>
+
+                <!-- Evidencia Obligatoria Selectiva (SPEC-035: visible SOLO cuando reactivo.requiere_evidencia = 1) -->
+                <div id="bloqueEvidenciaReactivo" class="hidden rounded-2xl border-2 border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/30 p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="size-7 rounded-lg bg-sky-600 text-white inline-flex items-center justify-center shrink-0">
+                                <x-ui.heroicon name="paper-clip" class="w-4 h-4" />
+                            </span>
+                            <div>
+                                <p class="text-xs font-black text-sky-950 dark:text-sky-100">Evidencia de Procedimiento Obligatoria</p>
+                                <p class="text-[11px] text-sky-800 dark:text-sky-300">Este reactivo exige adjuntar fotografía clara o PDF de tu desarrollo manuscrito (máx. 5 MB).</p>
+                            </div>
+                        </div>
+                        <span id="badgeEstadoEvidencia" class="ri-badge ri-badge-warning text-[10px] font-black">Evidencia pendiente</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="file" id="inputEvidenciaExamen" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden">
+                        <button type="button" id="btnSubirEvidenciaExamen" data-accion-sala="subir-evidencia"
+                                class="ri-btn ri-btn-primary text-xs px-3.5 py-2 font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                            <x-ui.heroicon name="arrow-up-tray" class="w-4 h-4" />
+                            <span>Adjuntar Evidencia</span>
+                        </button>
+                        <span id="estadoEvidenciaReactivo" class="text-[11px] font-mono text-slate-600 dark:text-slate-300"></span>
+                    </div>
+                    <div id="previewEvidenciaReactivo" class="hidden pt-1"></div>
                 </div>
 
                 <!-- Botones de Navegación del Reactivo -->
@@ -345,6 +397,19 @@
                 <p class="text-[11px] font-bold text-slate-700 dark:text-slate-300" id="conteoAvanceExamen">
                     0 de {{ $totalReactivos }} respondidos
                 </p>
+                <div id="resumenEvidenciasLateral" class="hidden rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 px-2.5 py-2 space-y-1.5">
+                    <div class="flex items-center justify-between gap-1 text-[11px] font-bold text-sky-900 dark:text-sky-200">
+                        <span class="inline-flex items-center gap-1">
+                            <x-ui.heroicon name="paper-clip" class="w-3.5 h-3.5 text-sky-600" />
+                            <span>Evidencias</span>
+                        </span>
+                        <span id="conteoEvidenciasExamen" class="font-mono font-black">0/0</span>
+                    </div>
+                    <button type="button" id="btnIrEvidenciaPendiente" data-accion-sala="ir-evidencia-pendiente"
+                            class="hidden w-full text-[10px] font-black text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg px-2 py-1 transition cursor-pointer">
+                        Ir a evidencia pendiente
+                    </button>
+                </div>
 
                 <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
                     <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">Navegador:</span>
@@ -416,9 +481,14 @@
                 <span class="font-mono font-bold text-slate-900 dark:text-white" id="resFolioCertificacion">{{ $folioFinal }}</span>
             </div>
 
-            <div class="pt-2">
-                <button type="button" data-accion-sala="volver-dashboard" class="ri-btn ri-btn-primary text-xs px-6 py-2.5 cursor-pointer">
-                    <i class="fas fa-home" aria-hidden="true"></i> Volver a mi Dashboard
+            <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+                <button type="button" id="btnSiguienteEjeExamen" data-accion-sala="siguiente-eje" class="hidden ri-btn ri-btn-primary text-xs px-6 py-2.5 cursor-pointer inline-flex items-center gap-1.5">
+                    <span id="textoBtnSiguienteEje">Continuar al siguiente eje</span>
+                    <x-ui.heroicon name="arrow-right" class="w-4 h-4" />
+                </button>
+                <button type="button" data-accion-sala="volver-dashboard" class="ri-btn ri-btn-outline text-xs px-5 py-2.5 cursor-pointer inline-flex items-center gap-1.5">
+                    <x-ui.heroicon name="home" class="w-4 h-4" />
+                    <span>Panel Principal</span>
                 </button>
             </div>
         </div>
@@ -457,12 +527,16 @@
                 </div>
             </div>
 
-            <div class="ri-modal-footer flex items-center justify-between gap-3 px-6 py-3.5 border-t border-slate-200 dark:border-slate-700 shrink-0">
+            <div class="ri-modal-footer flex items-center justify-between gap-2 px-6 py-3.5 border-t border-slate-200 dark:border-slate-700 shrink-0 flex-wrap">
                 <button type="button" data-accion-sala="cerrar-finalizar" class="ri-btn ri-btn-secondary text-xs px-4 py-2 cursor-pointer">
-                    Continuar Resolviendo
+                    Seguir revisando
+                </button>
+                <button type="button" id="btnModalIrEvidencia" data-accion-sala="ir-evidencia-pendiente" class="hidden ri-btn ri-btn-outline text-xs px-3.5 py-2 cursor-pointer border-amber-400 text-amber-800">
+                    Adjuntar evidencia pendiente
                 </button>
                 <button type="button" id="btnConfirmarEnvioDefinitivo" data-accion-sala="confirmar-finalizar" class="ri-btn ri-btn-primary text-xs px-5 py-2.5 flex items-center gap-1.5 shadow-md cursor-pointer">
-                    <i class="fas fa-paper-plane" aria-hidden="true"></i> Sí, Enviar Examen
+                    <x-ui.heroicon name="paper-airplane" class="w-4 h-4" />
+                    <span>Enviar Eje</span>
                 </button>
             </div>
         </div>

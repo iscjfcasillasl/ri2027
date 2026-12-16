@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 170">
+  <defs>
+    <radialGradient id="sph" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="55%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#11244D"/>
+    </radialGradient>
+  </defs>
+  <rect width="460" height="170" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <circle cx="64" cy="82" r="36" fill="#E0F2FE" stroke="#11244D" stroke-width="3.5"/>
+  <text x="64" y="142" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#334155">2D · Círculo</text>
+  <path d="M112 82 H140 M132 74 L142 82 L132 90" fill="none" stroke="#F5AE06" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="186" cy="82" r="36" fill="url(#sph)" stroke="#11244D" stroke-width="2"/>
+  <ellipse cx="186" cy="82" rx="35" ry="12" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-dasharray="4 3" stroke-width="1.5"/>
+  <text x="186" y="142" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#0F766E">3D · Esfera</text>
+  <text x="242" y="90" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="900" fill="#94A3B8">::</text>
+  <rect x="270" y="48" width="68" height="68" rx="4" fill="#FEF3C7" stroke="#11244D" stroke-width="3.5"/>
+  <text x="304" y="142" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#334155">2D · Cuadrado</text>
+  <path d="M350 82 H376 M368 74 L378 82 L368 90" fill="none" stroke="#F5AE06" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="386" y="46" width="58" height="72" rx="12" fill="#FFFFFF" stroke="#0F766E" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="415" y="94" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="900" fill="#0F766E">?</text>
+  <text x="415" y="142" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#0F766E">3D · ¿Cuál?</text>
+</svg>

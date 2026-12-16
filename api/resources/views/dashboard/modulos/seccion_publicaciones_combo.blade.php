@@ -117,291 +117,331 @@
         </div>
 
         @if($esGestion)
-            {{-- PESTAÑA 2: EDITOR ENRIQUECIDO TIPO WORD + VISTA PREVIA FIEL --}}
-            <div id="panelPub_editor" data-pub-panel="editor" role="tabpanel" aria-labelledby="tabBtnPubEditor" class="hidden bs-tab-panel-wrapper pub-panel">
-                <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                    {{-- Columna Izquierda: Editor Documental Word JSON --}}
-                    <div class="xl:col-span-7 ri-card p-5 space-y-5">
-                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--ri-border-subtle)]">
-                            <div>
-                                <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white" id="pubFormModeTitle">Nueva Publicación</h3>
-                                <p class="text-[11px] ri-text-soft">Editor enriquecido guardado en estructura JSON limpia para portal web y correo.</p>
+            @php
+                $portadaDefRel = ltrim((string) ($bootstrap['portada_default_url'] ?? 'images/logos/logo-reto-iguana.png'), '/');
+                $marcoDefRel = ltrim((string) ($bootstrap['marco_oficial_url'] ?? 'images/marcos/marco_oficial_publicacion.svg'), '/');
+            @endphp
+            {{-- PESTAÑA 2: EDITOR DOCUMENTAL TIPO MICROSOFT WORD + VISTA PREVIA FIEL (SPEC-035) --}}
+            <div id="panelPub_editor" data-pub-panel="editor" role="tabpanel" aria-labelledby="tabBtnPubEditor" class="hidden bs-tab-panel-wrapper pub-panel space-y-4">
+                {{-- Barra Superior del Documento (Título + Modos de Vista + Guardar/Publicar) --}}
+                <div class="ri-word-docbar">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="flex-1 min-w-0 space-y-1.5">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#11244D] text-white shrink-0" aria-hidden="true">
+                                    <x-ui.heroicon name="document-text" class="w-4 h-4" />
+                                </span>
+                                <input type="text" id="pubTitulo"
+                                       class="w-full bg-transparent border-0 border-b-2 border-transparent focus:border-teal-600 focus:outline-none text-base sm:text-lg font-black text-slate-900 dark:text-white placeholder:text-slate-400 px-1 py-0.5"
+                                       maxlength="220"
+                                       placeholder="Título del documento oficial, aviso o noticia...">
+                                <span id="pubFormModeTitle" class="hidden">Nueva Publicación</span>
                             </div>
-                            <x-ui.action-icon icon="x-mark" label="Limpiar formulario" data-pub-action="reset-form" />
-                        </div>
-
-                        {{-- 1. Título y Slug --}}
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                            <div class="md:col-span-2">
-                                <label for="pubTitulo" class="ri-label font-bold block mb-1">Título de la Publicación *</label>
-                                <div class="ri-input-icon-wrap">
-                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="document-text" class="w-4 h-4" /></span>
-                                    <input type="text" id="pubTitulo" class="ri-input ri-input-with-icon w-full text-xs font-bold" maxlength="220" placeholder="Escribe el título del aviso, nota o comunicado">
-                                </div>
-                            </div>
-                            <div class="md:col-span-2">
-                                <label for="pubSlug" class="ri-label font-bold block mb-1">Enlace Web (Slug)</label>
-                                <div class="ri-input-icon-wrap">
-                                    <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="link" class="w-4 h-4" /></span>
-                                    <input type="text" id="pubSlug" class="ri-input ri-input-with-icon w-full text-xs font-mono" maxlength="140" placeholder="se-genera-automaticamente">
-                                </div>
-                                <p class="text-[10.5px] text-slate-500 mt-0.5">Ruta pública: <span id="pubSlugPreview" class="font-mono text-teal-700 dark:text-[#ffcd65]">/noticias/...</span></p>
-                            </div>
-                        </div>
-
-                        {{-- 2. Canales y Destinatarios --}}
-                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 space-y-3 text-xs">
-                            <div class="flex flex-wrap items-center gap-5">
-                                <span class="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">Publicar en:</span>
-                                <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pl-10 text-[11px] text-slate-500">
+                                <span class="inline-flex items-center gap-1">
+                                    <x-ui.heroicon name="link" class="w-3.5 h-3.5 text-teal-700" />
+                                    <span id="pubSlugPreview" class="font-mono text-teal-700 dark:text-[#ffcd65]">/noticias/...</span>
+                                </span>
+                                <label class="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                                     <input type="checkbox" id="pubMostrarLanding" checked class="rounded text-teal-700">
                                     <span>Portal Web</span>
                                 </label>
-                                <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
+                                <label class="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                                     <input type="checkbox" id="pubEnviarCorreo" checked class="rounded text-teal-700">
                                     <span>Correo Electrónico (Usuario / Plantel)</span>
                                 </label>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label for="pubTipo" class="ri-label font-bold block mb-1">Tipo *</label>
-                                    <div class="ri-input-icon-wrap">
-                                        <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="megaphone" class="w-4 h-4" /></span>
-                                        <select id="pubTipo" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label for="pubAudiencia" class="ri-label font-bold block mb-1">¿Quién lo verá? *</label>
-                                    <div class="ri-input-icon-wrap">
-                                        <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="users" class="w-4 h-4" /></span>
-                                        <select id="pubAudiencia" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="hidden">
-                                <select id="pubCombo"></select>
-                                <select id="pubConvocatoria"></select>
-                            </div>
-
-                            {{-- Destinatarios específicos (visible solo cuando se segmenta) --}}
-                            <div id="pubSeccionObjetivos" class="hidden pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2">
-                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                                    <select id="pubObjetivoTipo" class="sm:col-span-3 ri-select text-xs"></select>
-                                    <select id="pubObjetivoCatalogo" class="sm:col-span-4 ri-select text-xs"></select>
-                                    <input type="text" id="pubObjetivoClave" class="sm:col-span-3 ri-input text-xs font-mono" placeholder="CURP o Clave">
-                                    <button type="button" data-pub-action="add-objetivo" class="sm:col-span-2 ri-btn ri-btn-outline text-xs py-2 font-bold cursor-pointer">+ Agregar</button>
-                                </div>
-                                <div id="pubObjetivosList" class="flex flex-wrap gap-1.5"></div>
-                                <input type="text" id="pubCorreosManuales" class="ri-input w-full text-xs font-mono" placeholder="Correos adicionales separados por coma (opcional)">
-                            </div>
                         </div>
 
-                        {{-- 3. Portada con Marco Oficial Automático --}}
-                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 space-y-3 text-xs">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="font-black text-slate-800 dark:text-slate-100">Imagen de Portada (Marco Oficial)</span>
-                                <label class="inline-flex items-center gap-1.5 font-bold cursor-pointer">
-                                    <input type="checkbox" id="pubAplicarMarcoOficial" checked class="rounded text-teal-700">
-                                    <span>Aplicar marco oficial</span>
-                                </label>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <div class="ri-word-view-switch" role="group" aria-label="Modo de vista del editor">
+                                <button type="button" class="ri-word-view-btn is-active" data-word-view="word" title="Hoja Word a ancho completo">Hoja Word</button>
+                                <button type="button" class="ri-word-view-btn" data-word-view="split" title="Hoja Word y Vista Previa en paralelo">Dividida</button>
+                                <button type="button" class="ri-word-view-btn" data-word-view="preview" title="Vista Previa Fiel del Publicador">Vista Previa</button>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                                <div class="sm:col-span-5 relative aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center">
-                                    <img id="pubPortadaPreview" src="{{ $bootstrap['portada_default_url'] ?? '/images/logos/logo-reto-iguana.png' }}" alt="Portada" class="w-full h-full object-contain">
-                                    <img id="pubPortadaMarcoOverlay" src="{{ $bootstrap['marco_oficial_url'] ?? '/images/marcos/marco_oficial_publicacion.svg' }}" alt="Marco oficial" class="absolute inset-0 w-full h-full object-fill pointer-events-none">
+
+                            <button type="button" class="ri-btn ri-btn-outline text-xs px-3 py-1.5 font-bold cursor-pointer" data-pub-action="save-draft">
+                                Guardar Borrador
+                            </button>
+                            @if($puedeAprobar)
+                                <button type="button" class="ri-btn ri-btn-primary text-xs px-4 py-1.5 font-black cursor-pointer" data-pub-action="save-and-publish">
+                                    Publicar Ahora
+                                </button>
+                            @endif
+                            <x-ui.action-icon icon="x-mark" label="Limpiar formulario" data-pub-action="reset-form" />
+                        </div>
+                    </div>
+
+                    {{-- Panel Compacto Plegable de Propiedades: Tipo, Audiencia, Slug y Portada Oficial --}}
+                    <details class="ri-word-props-drawer mt-3 pt-3 border-t border-[var(--ri-border-subtle)]" open>
+                        <summary class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 cursor-pointer select-none flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5">
+                                <x-ui.heroicon name="adjustments-horizontal" class="w-4 h-4 text-teal-700" />
+                                <span>Propiedades de Publicación: Audiencia, Enlace y Portada Oficial</span>
+                            </span>
+                            <span id="pubPortadaEstadoBadge" class="ri-badge ri-badge-muted text-[10px]">Por defecto (Logo Reto Iguana)</span>
+                        </summary>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-3 text-xs items-start">
+                            <div class="lg:col-span-7 space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label for="pubTipo" class="ri-label font-bold block mb-1">Tipo *</label>
+                                        <div class="ri-input-icon-wrap">
+                                            <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="megaphone" class="w-4 h-4" /></span>
+                                            <select id="pubTipo" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label for="pubAudiencia" class="ri-label font-bold block mb-1">¿Quién lo verá? *</label>
+                                        <div class="ri-input-icon-wrap">
+                                            <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="users" class="w-4 h-4" /></span>
+                                            <select id="pubAudiencia" class="ri-select ri-input-with-icon w-full text-xs font-bold"></select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label for="pubSlug" class="ri-label font-bold block mb-1">Enlace Web (Slug)</label>
+                                        <div class="ri-input-icon-wrap">
+                                            <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="link" class="w-4 h-4" /></span>
+                                            <input type="text" id="pubSlug" class="ri-input ri-input-with-icon w-full text-xs font-mono" maxlength="140" placeholder="automatico">
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="sm:col-span-7 space-y-2">
+                                <div class="hidden">
+                                    <select id="pubCombo"></select>
+                                    <select id="pubConvocatoria"></select>
+                                </div>
+
+                                <div id="pubSeccionObjetivos" class="hidden pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2">
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                        <select id="pubObjetivoTipo" class="sm:col-span-3 ri-select text-xs"></select>
+                                        <select id="pubObjetivoCatalogo" class="sm:col-span-4 ri-select text-xs"></select>
+                                        <input type="text" id="pubObjetivoClave" class="sm:col-span-3 ri-input text-xs font-mono" placeholder="CURP o Clave">
+                                        <button type="button" data-pub-action="add-objetivo" class="sm:col-span-2 ri-btn ri-btn-outline text-xs py-2 font-bold cursor-pointer">+ Agregar</button>
+                                    </div>
+                                    <div id="pubObjetivosList" class="flex flex-wrap gap-1.5"></div>
+                                    <input type="text" id="pubCorreosManuales" class="ri-input w-full text-xs font-mono" placeholder="Correos adicionales separados por coma (opcional)">
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-5 flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40">
+                                <div class="relative w-32 h-20 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0 flex items-center justify-center">
+                                    <img id="pubPortadaPreview" src="{{ asset($portadaDefRel) }}" alt="Portada oficial" class="w-full h-full object-contain">
+                                    <img id="pubPortadaMarcoOverlay" src="{{ asset($marcoDefRel) }}" alt="Marco oficial" class="absolute inset-0 w-full h-full object-fill pointer-events-none">
+                                </div>
+                                <div class="flex-1 min-w-0 space-y-1.5">
                                     <input type="hidden" id="pubPortadaUrl" value="">
-                                    <input type="file" id="pubPortadaFile" accept="image/png,image/jpeg,image/webp" class="ri-input w-full text-xs py-1.5">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <button type="button" data-pub-action="reset-portada-default" class="ri-btn ri-btn-outline text-[11px] px-2.5 py-1 font-bold cursor-pointer">Usar logo del evento</button>
-                                        <span id="pubPortadaEstadoBadge" class="ri-badge ri-badge-muted text-[10px]">Por defecto (Logo Reto Iguana)</span>
+                                    <input type="file" id="pubPortadaFile" accept="image/png,image/jpeg,image/webp" class="hidden">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <button type="button" data-pub-action="trigger-portada-file" class="ri-btn ri-btn-primary text-[11px] px-2.5 py-1.5 font-bold inline-flex items-center gap-1 cursor-pointer">
+                                            <x-ui.heroicon name="arrow-up-tray" class="w-3.5 h-3.5" />
+                                            <span>Cambiar Portada</span>
+                                        </button>
+                                        <button type="button" data-pub-action="reset-portada-default" class="ri-btn ri-btn-outline text-[11px] px-2.5 py-1.5 font-bold cursor-pointer">
+                                            Logo Evento
+                                        </button>
                                     </div>
+                                    <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                        <input type="checkbox" id="pubAplicarMarcoOficial" checked class="rounded text-teal-700">
+                                        <span>Aplicar marco oficial de publicaciones</span>
+                                    </label>
                                 </div>
                             </div>
                         </div>
+                    </details>
+                </div>
 
-                        {{-- 4. Editor Enriquecido Tipo Documento Word (100% CSP-Safe -> JSON) --}}
-                        <div class="space-y-2 text-xs">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <label for="pubWordEditor" class="ri-label font-bold">Cuerpo del Documento (Editor Enriquecido) *</label>
-                                <span id="pubMediaUploadBadge" class="ri-badge ri-badge-muted text-[10px]">Listo · JSON v1.3</span>
+                {{-- Área Principal: Hoja Word a Ancho Completo (+ Panel Vista Previa según modo) --}}
+                <div id="pubWordWorkspaceGrid" class="ri-word-workspace mode-word">
+                    <div id="pubWordEditorPane" class="ri-word-shell">
+                        {{-- CINTA RIBBON ESTILO MICROSOFT WORD CON GRUPOS E ICONOS SVG --}}
+                        <div class="ri-word-ribbon" role="toolbar" aria-label="Cinta de herramientas tipo Word">
+                            <div class="ri-ribbon-group">
+                                <div class="ri-ribbon-controls">
+                                    <button type="button" class="ri-word-btn" data-word-cmd="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+                                    </button>
+                                    <button type="button" class="ri-word-btn" data-word-cmd="redo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+                                    </button>
+                                </div>
+                                <span class="ri-ribbon-label">Historial</span>
                             </div>
 
-                            <div class="ri-word-shell">
-                                {{-- Barra de Herramientas Estilo Word --}}
-                                <div class="ri-word-toolbar" role="toolbar" aria-label="Formato del documento">
-                                    <button type="button" class="ri-word-btn" data-word-cmd="undo" title="Deshacer">↶</button>
-                                    <button type="button" class="ri-word-btn" data-word-cmd="redo" title="Rehacer">↷</button>
-                                    <span class="ri-word-sep" aria-hidden="true"></span>
+                            <span class="ri-ribbon-divider" aria-hidden="true"></span>
 
+                            <div class="ri-ribbon-group">
+                                <div class="ri-ribbon-controls">
                                     <select id="pubWordBlockStyle" class="ri-word-select" aria-label="Estilo de párrafo">
-                                        <option value="P">Párrafo normal</option>
-                                        <option value="H1">Título Principal</option>
-                                        <option value="H2">Subtítulo Sección</option>
-                                        <option value="H3">Subtítulo Menor</option>
+                                        <option value="P">Normal</option>
+                                        <option value="H1">Título 1</option>
+                                        <option value="H2">Título 2</option>
+                                        <option value="H3">Subtítulo 3</option>
                                         <option value="BLOCKQUOTE">Cita Destacada</option>
                                     </select>
-
-                                    <select id="pubWordFontSize" class="ri-word-select" aria-label="Tamaño de texto">
-                                        <option value="">Tamaño: Normal</option>
-                                        <option value="ri-doc-size-sm">Pequeño</option>
-                                        <option value="ri-doc-size-md">Mediano</option>
-                                        <option value="ri-doc-size-lg">Grande</option>
-                                        <option value="ri-doc-size-xl">Destacado XL</option>
+                                    <select id="pubWordFontFamily" class="ri-word-select" aria-label="Tipografía">
+                                        <option value="">Inter (Oficial)</option>
+                                        <option value="ri-doc-font-display">Montserrat</option>
+                                        <option value="ri-doc-font-serif">Editorial Serif</option>
+                                        <option value="ri-doc-font-mono">Monoespaciada</option>
                                     </select>
-
+                                    <select id="pubWordFontSize" class="ri-word-select" aria-label="Tamaño de fuente">
+                                        <option value="">12 pt</option>
+                                        <option value="ri-doc-size-sm">10 pt</option>
+                                        <option value="ri-doc-size-md">14 pt</option>
+                                        <option value="ri-doc-size-lg">18 pt</option>
+                                        <option value="ri-doc-size-xl">24 pt</option>
+                                    </select>
+                                    <button type="button" class="ri-word-btn font-black" data-word-cmd="bold" title="Negrita (Ctrl+B)">B</button>
+                                    <button type="button" class="ri-word-btn italic font-serif" data-word-cmd="italic" title="Cursiva (Ctrl+I)">I</button>
+                                    <button type="button" class="ri-word-btn underline" data-word-cmd="underline" title="Subrayado (Ctrl+U)">U</button>
+                                    <button type="button" class="ri-word-btn line-through" data-word-cmd="strikeThrough" title="Tachado">S</button>
                                     <select id="pubWordTone" class="ri-word-select" aria-label="Color oficial de texto">
-                                        <option value="">Color: Base</option>
+                                        <option value="">Color A</option>
                                         <option value="ri-doc-tone-primary">Navy ITNN</option>
                                         <option value="ri-doc-tone-accent">Teal Institucional</option>
                                         <option value="ri-doc-tone-gold">Oro / Ámbar</option>
                                         <option value="ri-doc-tone-danger">Guinda Énfasis</option>
                                         <option value="ri-doc-tone-muted">Gris Editorial</option>
                                     </select>
-
-                                    <span class="ri-word-sep" aria-hidden="true"></span>
-
-                                    <button type="button" class="ri-word-btn font-black" data-word-cmd="bold" title="Negrita">B</button>
-                                    <button type="button" class="ri-word-btn italic" data-word-cmd="italic" title="Cursiva">I</button>
-                                    <button type="button" class="ri-word-btn underline" data-word-cmd="underline" title="Subrayado">U</button>
-                                    <button type="button" class="ri-word-btn line-through" data-word-cmd="strikeThrough" title="Tachado">S</button>
-                                    <button type="button" class="ri-word-btn" data-word-cmd="removeFormat" title="Limpiar formato">Tx</button>
-
-                                    <span class="ri-word-sep" aria-hidden="true"></span>
-
-                                    <button type="button" class="ri-word-btn" data-word-align="left" title="Alinear a la izquierda">Izq</button>
-                                    <button type="button" class="ri-word-btn" data-word-align="center" title="Centrar texto">Cen</button>
-                                    <button type="button" class="ri-word-btn" data-word-align="right" title="Alinear a la derecha">Der</button>
-                                    <button type="button" class="ri-word-btn" data-word-align="justify" title="Justificar texto">Just</button>
-
-                                    <span class="ri-word-sep" aria-hidden="true"></span>
-
-                                    <button type="button" class="ri-word-btn" data-word-cmd="insertUnorderedList" title="Lista con viñetas">• Lista</button>
-                                    <button type="button" class="ri-word-btn" data-word-cmd="insertOrderedList" title="Lista numerada">1. Lista</button>
-                                    <button type="button" class="ri-word-btn" data-word-action="insert-hr" title="Insertar línea divisoria">—</button>
-                                    <button type="button" class="ri-word-btn" data-word-action="insert-link" title="Insertar enlace web">URL</button>
-
-                                    <span class="ri-word-sep" aria-hidden="true"></span>
-
-                                    <button type="button" class="ri-word-btn font-mono" data-pub-insert="@{{nombre}}" title="Insertar variable nombre">@{{nombre}}</button>
-                                    <button type="button" class="ri-word-btn font-mono" data-pub-insert="@{{plantel}}" title="Insertar variable plantel">@{{plantel}}</button>
-                                    <button type="button" class="ri-word-btn font-mono" data-pub-insert="@{{fase}}" title="Insertar variable fase">@{{fase}}</button>
-                                    <button type="button" class="ri-word-btn font-mono" data-pub-insert="@{{lugar}}" title="Insertar variable lugar">@{{lugar}}</button>
-                                </div>
-
-                                {{-- Barra para Insertar Imagen en el Texto en la Posición del Cursor --}}
-                                <div class="px-3 py-2 bg-slate-50/80 dark:bg-slate-900/50 border-b border-[var(--ri-border-subtle)] flex flex-wrap items-center gap-2">
-                                    <input type="file" id="pubGaleriaFile" accept="image/png,image/jpeg,image/webp" class="ri-input flex-1 text-xs py-1">
-                                    <select id="pubWordNewImgAlign" class="ri-word-select" aria-label="Alineación inicial de imagen">
-                                        <option value="center">Imagen Centrada</option>
-                                        <option value="left">Flotar a la Izquierda en el texto</option>
-                                        <option value="right">Flotar a la Derecha en el texto</option>
-                                        <option value="full">Ancho Completo (100%)</option>
+                                    <select id="pubWordHighlight" class="ri-word-select" aria-label="Resaltado">
+                                        <option value="">Resaltar</option>
+                                        <option value="ri-doc-mark-gold">Amarillo Oro</option>
+                                        <option value="ri-doc-mark-teal">Teal Suave</option>
+                                        <option value="ri-doc-mark-navy">Azul Marino</option>
                                     </select>
-                                    <button type="button" data-pub-action="agregar-imagen-cuerpo" class="ri-btn ri-btn-outline text-xs px-3 py-1.5 font-bold inline-flex items-center gap-1.5 cursor-pointer">
-                                        <x-ui.heroicon name="photo" class="w-4 h-4" />
-                                        <span>Insertar Imagen en Documento</span>
+                                    <button type="button" class="ri-word-btn" data-word-cmd="removeFormat" title="Borrar formato" aria-label="Borrar formato">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/><path d="M3 21L21 3"/></svg>
                                     </button>
                                 </div>
+                                <span class="ri-ribbon-label">Fuente</span>
+                            </div>
 
-                                {{-- Inspector Contextual de Imagen Seleccionada dentro del Texto --}}
-                                <div id="pubWordImgToolbar" class="ri-word-img-toolbar hidden">
-                                    <span class="font-black text-teal-900">Imagen seleccionada:</span>
-                                    <select id="pubWordImgAlign" class="ri-word-select" aria-label="Alineación de imagen seleccionada">
-                                        <option value="left">Flotar Izquierda (texto rodea)</option>
+                            <span class="ri-ribbon-divider" aria-hidden="true"></span>
+
+                            <div class="ri-ribbon-group">
+                                <div class="ri-ribbon-controls">
+                                    <button type="button" class="ri-word-btn" data-word-align="left" title="Alinear a la izquierda" aria-label="Alinear a la izquierda">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+                                    </button>
+                                    <button type="button" class="ri-word-btn" data-word-align="center" title="Centrar" aria-label="Centrar">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                                    </button>
+                                    <button type="button" class="ri-word-btn" data-word-align="right" title="Alinear a la derecha" aria-label="Alinear a la derecha">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+                                    </button>
+                                    <button type="button" class="ri-word-btn" data-word-align="justify" title="Justificar" aria-label="Justificar">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                                    </button>
+                                    <button type="button" class="ri-word-btn" data-word-cmd="insertUnorderedList" title="Lista con viñetas" aria-label="Lista con viñetas">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+                                    </button>
+                                    <button type="button" class="ri-word-btn" data-word-cmd="insertOrderedList" title="Lista numerada" aria-label="Lista numerada">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+                                    </button>
+                                    <select id="pubWordLineHeight" class="ri-word-select" aria-label="Interlineado">
+                                        <option value="">Interlineado 1.5</option>
+                                        <option value="ri-doc-lead-tight">Compacto 1.15</option>
+                                        <option value="ri-doc-lead-relaxed">Amplio 1.85</option>
+                                    </select>
+                                </div>
+                                <span class="ri-ribbon-label">Párrafo</span>
+                            </div>
+
+                            <span class="ri-ribbon-divider" aria-hidden="true"></span>
+
+                            <div class="ri-ribbon-group">
+                                <div class="ri-ribbon-controls">
+                                    <input type="file" id="pubGaleriaFile" accept="image/png,image/jpeg,image/webp" class="hidden">
+                                    <select id="pubWordNewImgAlign" class="ri-word-select" aria-label="Alineación inicial de imagen">
                                         <option value="center">Centrada</option>
-                                        <option value="right">Flotar Derecha (texto rodea)</option>
+                                        <option value="left">Flotar Izq.</option>
+                                        <option value="right">Flotar Der.</option>
                                         <option value="full">Ancho 100%</option>
                                     </select>
-                                    <select id="pubWordImgWidth" class="ri-word-select" aria-label="Tamaño de imagen seleccionada">
-                                        <option value="25">25%</option>
-                                        <option value="40">40%</option>
-                                        <option value="50">50%</option>
-                                        <option value="75">75%</option>
-                                        <option value="100">100%</option>
+                                    <button type="button" data-pub-action="trigger-galeria-file" class="ri-word-btn ri-word-btn-accent" title="Insertar imagen en el cursor del documento">
+                                        <x-ui.heroicon name="photo" class="w-4 h-4" />
+                                        <span>Imagen</span>
+                                    </button>
+                                    <button type="button" class="ri-word-btn" data-word-action="insert-table" title="Insertar tabla 3×2">
+                                        <x-ui.heroicon name="table-cells" class="w-4 h-4" />
+                                        <span>Tabla</span>
+                                    </button>
+                                    <button type="button" class="ri-word-btn" data-word-action="insert-hr" title="Insertar línea divisoria">—</button>
+                                    <button type="button" class="ri-word-btn" data-word-action="insert-link" title="Insertar enlace web">
+                                        <x-ui.heroicon name="link" class="w-4 h-4" />
+                                    </button>
+                                    <select id="pubWordInsertVar" class="ri-word-select font-mono" aria-label="Insertar variable dinámica">
+                                        <option value="">+ Campo</option>
+                                        <option value="@{{nombre}}">@{{nombre}}</option>
+                                        <option value="@{{plantel}}">@{{plantel}}</option>
+                                        <option value="@{{fase}}">@{{fase}}</option>
+                                        <option value="@{{lugar}}">@{{lugar}}</option>
                                     </select>
-                                    <label class="inline-flex items-center gap-1 font-bold text-slate-700 cursor-pointer">
-                                        <input type="checkbox" id="pubWordImgMarco" checked class="rounded text-teal-700">
-                                        <span>Marco oficial</span>
-                                    </label>
-                                    <input type="text" id="pubWordImgCaption" class="ri-input text-xs py-1 flex-1 min-w-[140px]" placeholder="Pie de foto...">
-                                    <button type="button" id="pubWordImgRemove" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-bold text-rose-700 cursor-pointer">Quitar</button>
                                 </div>
+                                <span class="ri-ribbon-label">Insertar</span>
+                            </div>
+                        </div>
 
-                                {{-- Lienzo Editable WYSIWYG Tipo Word --}}
+                        <div id="pubWordImgToolbar" class="ri-word-img-toolbar hidden">
+                            <span class="font-black text-teal-900">Formato de Imagen:</span>
+                            <select id="pubWordImgAlign" class="ri-word-select" aria-label="Alineación de imagen seleccionada">
+                                <option value="left">Ajuste Cuadrado Izquierda</option>
+                                <option value="center">Centrada en línea</option>
+                                <option value="right">Ajuste Cuadrado Derecha</option>
+                                <option value="full">Ancho Completo (100%)</option>
+                            </select>
+                            <select id="pubWordImgWidth" class="ri-word-select" aria-label="Tamaño de imagen seleccionada">
+                                <option value="25">25%</option>
+                                <option value="40">40%</option>
+                                <option value="50">50%</option>
+                                <option value="75">75%</option>
+                                <option value="100">100%</option>
+                            </select>
+                            <label class="inline-flex items-center gap-1 font-bold text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="pubWordImgMarco" checked class="rounded text-teal-700">
+                                <span>Marco oficial</span>
+                            </label>
+                            <input type="text" id="pubWordImgCaption" class="ri-input text-xs py-1 flex-1 min-w-[140px]" placeholder="Pie de foto...">
+                            <button type="button" id="pubWordImgRemove" class="ri-btn ri-btn-outline text-[11px] px-2 py-1 font-bold text-rose-700 cursor-pointer">Quitar</button>
+                        </div>
+
+                        <div class="ri-word-ruler" aria-hidden="true">
+                            <div class="ri-word-ruler-inner">
+                                @for($cm = 1; $cm <= 17; $cm++)
+                                    <span>{{ $cm }}</span>
+                                @endfor
+                            </div>
+                        </div>
+
+                        <div class="ri-word-desk">
+                            <div class="ri-word-page">
                                 <div id="pubWordEditor"
                                      class="ri-word-editor"
                                      contenteditable="true"
                                      role="textbox"
                                      aria-multiline="true"
-                                     aria-label="Editor visual de publicación"
-                                     data-placeholder="Redacta aquí tu documento institucional con títulos, formatos de texto e imágenes alineadas dentro del texto..."></div>
+                                     aria-label="Hoja editable de publicación estilo Word"
+                                     data-placeholder="Empieza a redactar tu comunicado, aviso o noticia aquí como en un documento de Word. Puedes dar formato al texto, insertar tablas y colocar fotografías con ajuste a la izquierda, derecha o centro..."></div>
                             </div>
-
-                            {{-- Campo oculto sincronizado por compatibilidad --}}
-                            <textarea id="pubParrafo" class="hidden" aria-hidden="true"></textarea>
-                            <div id="pubGaleriaLista" class="hidden"></div>
-
-                            {{-- Transparencia JSON Estructurado --}}
-                            <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs">
-                                <summary class="font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none">Estructura JSON del documento (`content_schema_json`)</summary>
-                                <div class="pt-2 space-y-2">
-                                    <pre id="pubSchemaJsonPreview" class="p-3 rounded-lg bg-slate-950 text-emerald-300 font-mono text-[11px] overflow-x-auto max-h-48"></pre>
-                                </div>
-                            </details>
                         </div>
 
-                        {{-- 5. Opciones Adicionales Colapsables --}}
-                        <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs">
-                            <summary class="font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none">Opciones adicionales (Subtítulo, Resumen, Lista, Recuadro o Botón)</summary>
-                            <div class="pt-3 space-y-3">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label for="pubSubtitulo" class="ri-label font-bold block mb-1">Subtítulo</label>
-                                        <input type="text" id="pubSubtitulo" class="ri-input w-full text-xs" maxlength="260">
-                                    </div>
-                                    <div>
-                                        <label for="pubResumen" class="ri-label font-bold block mb-1">Resumen corto</label>
-                                        <input type="text" id="pubResumen" class="ri-input w-full text-xs" maxlength="400">
-                                    </div>
-                                </div>
-                                <div>
-                                    <label for="pubVinetasTexto" class="ri-label font-bold block mb-1">Lista con viñetas adicional (una línea por punto)</label>
-                                    <textarea id="pubVinetasTexto" rows="2" class="ri-textarea w-full text-xs"></textarea>
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                    <select id="pubCalloutVariante" class="ri-select text-xs">
-                                        <option value="INFO">Recuadro Informativo</option>
-                                        <option value="AVISO">Aviso Importante</option>
-                                        <option value="EXITO">Confirmación</option>
-                                        <option value="ALERTA">Atención Prioritaria</option>
-                                    </select>
-                                    <input type="text" id="pubCalloutTitulo" class="ri-input text-xs" placeholder="Título del recuadro" maxlength="140">
-                                    <input type="text" id="pubCalloutTexto" class="ri-input text-xs" placeholder="Texto del recuadro" maxlength="800">
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <input type="text" id="pubCtaTexto" class="ri-input text-xs" placeholder="Texto del botón (ej. Consultar Bases)" maxlength="80">
-                                    <input type="url" id="pubCtaUrl" class="ri-input text-xs font-mono" placeholder="https://...">
-                                </div>
+                        <div class="ri-word-statusbar">
+                            <div class="flex items-center gap-4">
+                                <span>Hoja 1 de 1</span>
+                                <span id="pubWordCountLabel">0 palabras · 0 caracteres</span>
                             </div>
-                        </details>
-
-                        {{-- Botones de Acción Final --}}
-                        <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[var(--ri-border-subtle)]">
-                            <button type="button" class="ri-btn ri-btn-outline text-xs px-4 py-2 font-bold cursor-pointer" data-pub-action="save-draft">
-                                Guardar Borrador
-                            </button>
-                            @if($puedeAprobar)
-                                <button type="button" class="ri-btn ri-btn-primary text-xs px-5 py-2 font-black cursor-pointer" data-pub-action="save-and-publish">
-                                    Publicar Ahora
-                                </button>
-                            @endif
+                            <div class="flex items-center gap-3">
+                                <span id="pubMediaUploadBadge" class="font-bold text-teal-700 dark:text-teal-300">JSON v1.3 · CSP-Safe</span>
+                                <span>Diseño de Impresión · 100%</span>
+                            </div>
                         </div>
+
+                        <textarea id="pubParrafo" class="hidden" aria-hidden="true"></textarea>
+                        <div id="pubGaleriaLista" class="hidden"></div>
                     </div>
 
-                    {{-- Columna Derecha: Vista Previa Fiel al Publicador --}}
-                    <div class="xl:col-span-5 space-y-4">
+                    <div id="pubWordPreviewPane" class="space-y-4">
                         <div class="ri-card p-5 space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">Vista Previa Fiel al Publicador</h3>
@@ -426,6 +466,49 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+                    <details class="ri-card p-3">
+                        <summary class="font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none">Complementos (Subtítulo, Resumen, Lista, Recuadro o Botón CTA)</summary>
+                        <div class="pt-3 space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="pubSubtitulo" class="ri-label font-bold block mb-1">Subtítulo</label>
+                                    <input type="text" id="pubSubtitulo" class="ri-input w-full text-xs" maxlength="260">
+                                </div>
+                                <div>
+                                    <label for="pubResumen" class="ri-label font-bold block mb-1">Resumen corto</label>
+                                    <input type="text" id="pubResumen" class="ri-input w-full text-xs" maxlength="400">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="pubVinetasTexto" class="ri-label font-bold block mb-1">Lista con viñetas adicional (una línea por punto)</label>
+                                <textarea id="pubVinetasTexto" rows="2" class="ri-textarea w-full text-xs"></textarea>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <select id="pubCalloutVariante" class="ri-select text-xs">
+                                    <option value="INFO">Recuadro Informativo</option>
+                                    <option value="AVISO">Aviso Importante</option>
+                                    <option value="EXITO">Confirmación</option>
+                                    <option value="ALERTA">Atención Prioritaria</option>
+                                </select>
+                                <input type="text" id="pubCalloutTitulo" class="ri-input text-xs" placeholder="Título del recuadro" maxlength="140">
+                                <input type="text" id="pubCalloutTexto" class="ri-input text-xs" placeholder="Texto del recuadro" maxlength="800">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="text" id="pubCtaTexto" class="ri-input text-xs" placeholder="Texto del botón (ej. Consultar Bases)" maxlength="80">
+                                <input type="url" id="pubCtaUrl" class="ri-input text-xs font-mono" placeholder="https://...">
+                            </div>
+                        </div>
+                    </details>
+
+                    <details class="ri-card p-3">
+                        <summary class="font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none">Estructura JSON del documento (`content_schema_json`)</summary>
+                        <div class="pt-2">
+                            <pre id="pubSchemaJsonPreview" class="p-3 rounded-lg bg-slate-950 text-emerald-300 font-mono text-[11px] overflow-x-auto max-h-48"></pre>
+                        </div>
+                    </details>
                 </div>
             </div>
 

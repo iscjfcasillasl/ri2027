@@ -23,6 +23,22 @@
         return !empty($ex?->folio_examen) ? (string) $ex->folio_examen : $fallback;
     };
 
+    $plantelesSandbox = \Illuminate\Support\Facades\DB::table('vw_planteles_sandbox')
+        ->where('clave_plantel', 'like', '18DEMO%')
+        ->orderBy('clave_plantel')
+        ->get()
+        ->keyBy('clave_plantel');
+
+    $cuentasSandbox = \Illuminate\Support\Facades\DB::table('vw_usuarios_seguridad_principal')
+        ->where('activo', 1)
+        ->where('curp', 'like', 'DEMO%')
+        ->orderBy('clave_plantel')
+        ->orderBy('codigo_rol')
+        ->get();
+
+    $cuentasPorPlantelSandbox = $cuentasSandbox->groupBy('clave_plantel');
+    $plantelDemoPrincipal = $plantelesSandbox->get('18DEMO0001D')?->nombre ?? 'Plantel Demo Sandbox (18DEMO0001D)';
+
     $tarjetasAlumnos = [
         [
             'curp' => 'DEMO010101HNNSAL01',
@@ -34,7 +50,7 @@
             'btn_class' => 'text-white bg-teal-600 hover:bg-teal-500',
             'btn_label' => '⚡ Iniciar Examen Matemáticas',
             'nombre_fallback' => 'JUAN CARLOS HERNANDEZ SALAZAR',
-            'plantel_label' => 'CBTIS 100 · Bachillerato Tecnológico',
+            'plantel_label' => $plantelDemoPrincipal,
             'folio_fallback' => 'EX-SIM-DEMO-01',
             'eje_label' => 'Matemáticas y Ciencias Básicas',
         ],
@@ -48,7 +64,7 @@
             'btn_class' => 'text-slate-950 bg-amber-400 hover:bg-amber-300',
             'btn_label' => '⚡ Iniciar Examen Física',
             'nombre_fallback' => 'ALVARO DEMO MONTES CASTILLO',
-            'plantel_label' => 'CBTIS 100 · Bachillerato Tecnológico',
+            'plantel_label' => $plantelDemoPrincipal,
             'folio_fallback' => 'EX-SIM-DEMO-02',
             'eje_label' => 'Física Aplicada',
         ],
@@ -62,7 +78,7 @@
             'btn_class' => 'text-white bg-sky-600 hover:bg-sky-500',
             'btn_label' => '⚡ Iniciar Examen Química',
             'nombre_fallback' => 'BEATRIZ DEMO SANDOVAL LOPEZ',
-            'plantel_label' => 'CBTIS 100 · Bachillerato Tecnológico',
+            'plantel_label' => $plantelDemoPrincipal,
             'folio_fallback' => 'EX-SIM-DEMO-03',
             'eje_label' => 'Química e Innovación',
         ],
@@ -207,7 +223,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-indigo-100 text-indigo-900 font-mono">
                                 DIRECTOR(A) PLANTEL
                             </span>
-                            <span class="text-xs text-slate-500">CBTIS 100</span>
+                            <span class="text-xs text-slate-500">18DEMO0001D</span>
                         </div>
                         <h3 class="font-bold text-sm text-slate-900">
                             {{ $nombreDemo('DEMO010101HNNSDR02', 'FERNANDO SALGADO RIOS') }} (Director Demo)
@@ -230,7 +246,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-900 font-mono">
                                 COORDINADOR(A)
                             </span>
-                            <span class="text-xs text-slate-500">CBTIS 100</span>
+                            <span class="text-xs text-slate-500">18DEMO0001D</span>
                         </div>
                         <h3 class="font-bold text-sm text-slate-900">
                             {{ $nombreDemo('DEMO010101HNNSCO03', 'CARMEN DELGADILLO LOPEZ') }} (Coordinadora Demo)
@@ -253,7 +269,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-teal-100 text-teal-900 font-mono">
                                 DOCENTE PLANTEL
                             </span>
-                            <span class="text-xs text-slate-500">CBTIS 100</span>
+                            <span class="text-xs text-slate-500">18DEMO0001D</span>
                         </div>
                         <h3 class="font-bold text-sm text-slate-900">
                             {{ $nombreDemo('DEMO010101HNNSDO05', 'RICARDO MENDOZA TORRES') }} (Docente Demo)
@@ -299,7 +315,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-sky-100 text-sky-900 font-mono">
                                 ORIENTADOR(A)
                             </span>
-                            <span class="text-xs text-slate-500">CBTIS 100</span>
+                            <span class="text-xs text-slate-500">18DEMO0001D</span>
                         </div>
                         <h3 class="font-bold text-sm text-slate-900">
                             {{ $nombreDemo('DEMO010101HNNSOR07', 'VALERIA RIOS CASTILLO') }} (Orientadora Demo)
@@ -314,6 +330,66 @@
                         <i class="fas fa-sign-in-alt text-[10px]"></i>
                     </a>
                 </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 3: ENTRENAMIENTO INTEGRAL POR SUBSISTEMA EMS (7 SUBSISTEMAS · CONV-SANDBOX-2027 · SPEC-035) -->
+        <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <span class="ri-section-kicker">Convocatoria Aislada CONV-SANDBOX-2027 · 7 Subsistemas EMS</span>
+                    <h2 class="text-lg sm:text-xl font-black text-slate-900">
+                        Entrenamiento por Subsistema de Nivel Medio Superior
+                    </h2>
+                    <p class="text-xs text-slate-600 mt-0.5">
+                        Cada subsistema cuenta con plantel confirmado ficticio, Director, Coordinador, Docente Evaluador, Orientador y Alumnos con exámenes mixtos (reactivos con y sin evidencia obligatoria), Misión Instinto L1/L2 y Kárdex.
+                    </p>
+                </div>
+                <span class="ri-badge ri-badge-primary font-mono">{{ $plantelesSandbox->count() }} Subsistemas · {{ $cuentasSandbox->count() }} Cuentas</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                @foreach($plantelesSandbox as $cctSbx => $plSbx)
+                    @php
+                        $staffSbx = $cuentasPorPlantelSandbox->get($cctSbx, collect())
+                            ->filter(static fn ($c) => str_starts_with(strtoupper((string) $c->curp), 'DEMOD')
+                                || str_starts_with(strtoupper((string) $c->curp), 'DEMOC')
+                                || str_starts_with(strtoupper((string) $c->curp), 'DEMOE')
+                                || str_starts_with(strtoupper((string) $c->curp), 'DEMOO')
+                                || str_starts_with(strtoupper((string) $c->curp), 'DEMOA')
+                                || str_starts_with(strtoupper((string) $c->curp), 'DEMOB'));
+                        $etiquetasRolSbx = [
+                            'DIR_EMS'    => 'Director',
+                            'COORD_EMS'  => 'Coordinador',
+                            'DOC_EVAL'   => 'Evaluador',
+                            'DOC_ORIENT' => 'Orientador',
+                            'ALUM'       => 'Alumno',
+                        ];
+                    @endphp
+                    <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-800 font-mono">{{ $plSbx->codigo_subsistema ?? 'EMS' }}</span>
+                                <span class="text-[10px] font-mono text-teal-700 font-bold">{{ $cctSbx }}</span>
+                            </div>
+                            <h3 class="font-extrabold text-xs sm:text-sm text-slate-900 leading-snug">{{ $plSbx->nombre }}</h3>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            @foreach($staffSbx as $ctaSbx)
+                                @php
+                                    $rolCodSbx = strtoupper((string) ($ctaSbx->codigo_rol ?? 'ALUM'));
+                                    $etRol = $etiquetasRolSbx[$rolCodSbx] ?? $rolCodSbx;
+                                    $esAl = $rolCodSbx === 'ALUM';
+                                @endphp
+                                <a href="{{ url('/simulador?curp=' . $ctaSbx->curp) }}"
+                                   title="Entrar al Sandbox como {{ $ctaSbx->nombre_completo }} ({{ $etRol }})"
+                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition {{ $esAl ? 'bg-teal-50 text-teal-900 border border-teal-200 hover:bg-teal-600 hover:text-white' : 'bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-900 hover:text-white' }}">
+                                    <span>{{ $etRol }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
             </div>
         </div>
 

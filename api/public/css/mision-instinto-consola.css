@@ -89,10 +89,23 @@
         align-items: end;
     }
 
-    /* Clases semánticas CSP-safe para Exploración Vocacional L1 (SPEC-011) */
+    /* Clases semánticas CSP-safe para Exploración Vocacional L1 y Razonamiento (SPEC-011 / SPEC-036) */
     .mi-voc-hero-banner {
         background: linear-gradient(135deg, var(--ri-primary-dark) 0%, var(--ri-primary-light) 55%, var(--ri-accent) 100%);
     }
+    .mi-iq-hero-banner {
+        background: linear-gradient(135deg, var(--ri-primary-dark) 0%, var(--ri-accent) 60%, var(--ri-amber) 100%);
+    }
     .mi-voc-progress-fill {
         background: linear-gradient(90deg, var(--ri-accent) 0%, var(--ri-accent-hover) 60%, var(--ri-amber) 100%);
+    }
+    .mi-iq-progress-fill {
+        background: linear-gradient(90deg, var(--ri-amber) 0%, var(--ri-accent) 100%);
+    }
+    .ri-teki-avatar-frame {
+        transition: transform 180ms ease, box-shadow 180ms ease;
+    }
+    .opcion-likert-label:hover .ri-teki-avatar-frame,
+    .opcion-likert-label.is-selected .ri-teki-avatar-frame {
+        transform: scale(1.06);
     }

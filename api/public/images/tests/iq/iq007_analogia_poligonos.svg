@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 165">
+  <rect width="460" height="165" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <polygon points="64,42 95.2,96 32.8,96" fill="#E0F2FE" stroke="#11244D" stroke-width="3.5"/>
+  <text x="64" y="140" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#334155">3 lados</text>
+  <path d="M108 78 H134 M126 70 L136 78 L126 86" fill="none" stroke="#F5AE06" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="184,42 215.2,60 215.2,96 184,114 152.8,96 152.8,60" fill="#CCFBF1" stroke="#0F766E" stroke-width="3.5"/>
+  <text x="184" y="140" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#0F766E">6 lados (×2)</text>
+  <text x="240" y="86" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="900" fill="#94A3B8">::</text>
+  <rect x="272" y="44" width="66" height="66" fill="#FEF3C7" stroke="#11244D" stroke-width="3.5"/>
+  <text x="305" y="140" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#334155">4 lados</text>
+  <path d="M350 78 H376 M368 70 L378 78 L368 86" fill="none" stroke="#F5AE06" stroke-width="4" stroke-linecap="round"/>
+  <rect x="386" y="44" width="58" height="66" rx="12" fill="#FFFFFF" stroke="#0F766E" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="415" y="89" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="900" fill="#0F766E">?</text>
+  <text x="415" y="140" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#0F766E">¿Cuántos?</text>
+</svg>

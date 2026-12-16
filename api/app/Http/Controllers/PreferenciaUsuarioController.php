@@ -1244,6 +1244,71 @@ class PreferenciaUsuarioController extends Controller
     }
 
     /**
+     * Registra evidencia manuscrita/archivo (JPG/PNG/WebP/PDF) con sello SHA-256
+     * para reactivos marcados con requiere_evidencia = 1 desde la Sala Virtual (SPEC-035).
+     */
+    public function subirEvidenciaExamen(Request $request)
+    {
+        $user = $this->resolverUsuario($request);
+        $request->validate([
+            'folio_examen'   => 'required|string|max:32',
+            'clave_reactivo' => 'required|string|max:25',
+            'evidencia'      => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+        ]);
+
+        $folio = (string) $request->input('folio_examen');
+        $clave = (string) $request->input('clave_reactivo');
+
+        try {
+            $guard = app(\App\Services\SandboxGuardService::class);
+            if ($guard->esSandboxActivo($request, $user) && ! $guard->esExamenSandbox($folio)) {
+                return $guard->respuestaAislamiento('En el entorno Sandbox solo puedes subir evidencias de exámenes Demo.');
+            }
+            if (! $user) {
+                return response()->json(['success' => false, 'message' => 'Sesión no autenticada.'], 401);
+            }
+            if (! str_starts_with($folio, 'EX-SIM-DEMO')) {
+                $ownerCurp = \Illuminate\Support\Facades\DB::table('vw_examenes_asignados')->where('folio_examen', $folio)->value('curp_alumno');
+                $esCuentaDemo = str_starts_with(strtoupper((string) $ownerCurp), 'DEMO') || str_starts_with(strtoupper((string) $ownerCurp), 'SBX');
+                $rolUsuario = strtoupper((string) ($user->codigo_rol ?? ''));
+                $esAdminSimulador = in_array($rolUsuario, ['SUPER_ADMIN', 'ADM'], true) && $esCuentaDemo && $guard->esSandboxActivo($request, $user);
+                if ($ownerCurp && strtoupper((string) $ownerCurp) !== strtoupper((string) $user->curp) && ! $esAdminSimulador) {
+                    return response()->json(['success' => false, 'message' => 'Titularidad estricta: solo el estudiante titular puede cargar evidencias de su examen.'], 403);
+                }
+            }
+
+            $archivo = $request->file('evidencia');
+            $hashSha256 = hash_file('sha256', (string) $archivo->getRealPath());
+            $ext = strtolower((string) $archivo->getClientOriginalExtension() ?: 'png');
+            $dirRel = 'evidencias_examen/' . preg_replace('/[^A-Za-z0-9_\-]/', '_', $folio);
+            $fileName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $clave) . '_' . substr((string) $hashSha256, 0, 10) . '.' . $ext;
+            $rutaRel = \Illuminate\Support\Facades\Storage::disk('public')->putFileAs($dirRel, $archivo, $fileName);
+
+            // Espejo físico XAMPP Windows cuando public/storage no es symlink
+            $mirrorDest = public_path('storage/' . ltrim((string) $rutaRel, '/'));
+            if (! is_link(public_path('storage'))) {
+                @mkdir(dirname($mirrorDest), 0775, true);
+                @copy(\Illuminate\Support\Facades\Storage::disk('public')->path((string) $rutaRel), $mirrorDest);
+            }
+
+            $servicio = app(\App\Services\ExamenCronometradoService::class);
+            $ev = $servicio->guardarEvidencia($folio, $clave, (string) $rutaRel, (string) $hashSha256);
+
+            return response()->json([
+                'success'   => true,
+                'message'   => 'Evidencia recibida y sellada criptográficamente (SHA-256).',
+                'evidencia' => $ev,
+            ]);
+        } catch (\DomainException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error("Error subiendo evidencia examen {$folio}/{$clave}: " . $e->getMessage());
+
+            return response()->json(['success' => false, 'message' => 'No fue posible cargar la evidencia en este momento.'], 500);
+        }
+    }
+
+    /**
      * Concluye y califica formalmente el examen desde la Sala Virtual del dashboard.
      */
     public function finalizarExamenSesion(Request $request)
@@ -1272,7 +1337,15 @@ class PreferenciaUsuarioController extends Controller
                 }
             }
             $servicio = app(\App\Services\ExamenCronometradoService::class);
-            $servicio->finalizarExamen($folio, false);
+            $porExpiracion = false;
+            if ($request->boolean('por_expiracion')) {
+                $exMeta = \App\Models\Examen::where('folio_examen', $folio)->first();
+                if ($exMeta && $exMeta->fecha_inicio) {
+                    $limite = $exMeta->fecha_inicio->copy()->addMinutes((int) ($exMeta->duracion_minutos ?: 90));
+                    $porExpiracion = now()->greaterThanOrEqualTo($limite);
+                }
+            }
+            $servicio->finalizarExamen($folio, $porExpiracion);
             $datos = $servicio->obtenerOSincronizarSesion($folio, false);
 
             return response()->json([
@@ -1280,6 +1353,12 @@ class PreferenciaUsuarioController extends Controller
                 'message' => 'Examen concluido y enviado satisfactoriamente.',
                 'examen'  => $datos,
             ]);
+        } catch (\DomainException $e) {
+            return response()->json([
+                'success'               => false,
+                'evidencias_pendientes' => true,
+                'message'               => $e->getMessage(),
+            ], 422);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("Error finalizando examen {$folio}: " . $e->getMessage());
 

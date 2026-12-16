@@ -4,7 +4,8 @@
     const bootEl = document.getElementById('riTestVocacionalBootstrap');
     const boot = bootEl ? JSON.parse(bootEl.textContent || '{}') : {};
     const RI_VOC_TOTAL_REACTIVOS = Number(boot.totalReactivos || 0);
-    let indiceActualVocacional = 0;
+    let indiceActualVocacional = Number(boot.indiceInicial || 0);
+    const RI_VOC_ABRIR_CONCLUSION = Boolean(boot.abrirConclusion);
     let tiempoInicioPreguntaVoc = Date.now();
     let intervaloTiempoVoc = null;
 
@@ -65,6 +66,20 @@
         const numEl = document.getElementById('numPreguntaActual');
         if (numEl) numEl.innerText = (indice + 1);
 
+        // Sincronizar tira visual de puntos (sin contadores numéricos)
+        document.querySelectorAll('.voc-nav-dot').forEach((dot) => {
+            const dIdx = Number(dot.dataset.vocDot || 0);
+            const resp = dot.dataset.respondida === '1';
+            dot.classList.remove('bg-amber-400', 'ring-2', 'ring-amber-300', 'scale-125', 'bg-teal-600', 'bg-slate-300', 'dark:bg-slate-700');
+            if (dIdx === indice) {
+                dot.classList.add('bg-amber-400', 'ring-2', 'ring-amber-300', 'scale-125');
+            } else if (resp) {
+                dot.classList.add('bg-teal-600');
+            } else {
+                dot.classList.add('bg-slate-300', 'dark:bg-slate-700');
+            }
+        });
+
         iniciarContadorTiempoVoc();
     }
 
@@ -93,12 +108,11 @@
         if (card) {
             card.querySelectorAll('.opcion-likert-label').forEach(lbl => {
                 const radio = lbl.querySelector('input[type="radio"]');
-                const check = lbl.querySelector('.voc-check-icon');
-                const activo = radio && radio.value === letraOpcion;
+                const activo = Boolean(radio && radio.value === letraOpcion);
                 const c = lbl.dataset.color || 'teal';
 
-                // Limpiar posibles estados activos previos
-                lbl.classList.remove('border-rose-500', 'border-amber-500', 'border-sky-500', 'border-teal-600',
+                // Limpiar posibles estados activos previos y garantizar 1 sola paloma visible (.is-selected)
+                lbl.classList.remove('is-selected', 'border-rose-500', 'border-amber-500', 'border-sky-500', 'border-teal-600',
                                      'bg-rose-50/90', 'bg-amber-50/90', 'bg-sky-50/90', 'bg-teal-50/90',
                                      'ring-2', 'ring-rose-400/50', 'ring-amber-400/50', 'ring-sky-400/50', 'ring-teal-500/50');
 
@@ -106,12 +120,11 @@
                     const borderCls = c === 'rose' ? 'border-rose-500' : (c === 'amber' ? 'border-amber-500' : (c === 'sky' ? 'border-sky-500' : 'border-teal-600'));
                     const bgCls = c === 'rose' ? 'bg-rose-50/90' : (c === 'amber' ? 'bg-amber-50/90' : (c === 'sky' ? 'bg-sky-50/90' : 'bg-teal-50/90'));
                     const ringCls = c === 'rose' ? 'ring-rose-400/50' : (c === 'amber' ? 'ring-amber-400/50' : (c === 'sky' ? 'ring-sky-400/50' : 'ring-teal-500/50'));
-                    lbl.classList.add(borderCls, bgCls, 'ring-2', ringCls);
+                    lbl.classList.add('is-selected', borderCls, bgCls, 'ring-2', ringCls);
                     lbl.classList.remove('border-slate-200', 'dark:border-slate-700');
                 } else {
                     lbl.classList.add('border-slate-200', 'dark:border-slate-700');
                 }
-                if (check) check.classList.toggle('hidden', !activo);
             });
         }
         
@@ -119,29 +132,20 @@
         const feedback = document.getElementById(`feedback_voc_${claveReactivo}`);
         if (feedback) feedback.classList.remove('hidden');
 
-        // Marcar pill como respondida de forma explícita
+        // Marcar pill y puntos visuales como respondidos de forma explícita (SPEC-035)
         const pill = document.getElementById(`pill_voc_${index}`);
         if (pill) {
             pill.dataset.respondida = '1';
         }
+        document.querySelectorAll(`.voc-nav-dot[data-voc-dot="${index}"]`).forEach((dot) => {
+            dot.dataset.respondida = '1';
+        });
 
         // Actualizar barra de progreso inmediatamente al seleccionar respuesta
         actualizarProgresoVocacional();
 
-        // Guardado asíncrono en backend con telemetría
+        // Guardado asíncrono en backend con libre arrepentimiento (SIN auto-salto bloqueante · SPEC-035)
         await guardarOpcionVocacional(claveReactivo, letraOpcion, segundos);
-
-        // Auto-avance unitario después de 240ms; al concluir la última pregunta abre la pantalla completa de conclusión
-        setTimeout(() => {
-            if (feedback) feedback.classList.add('hidden');
-            const total = RI_VOC_TOTAL_REACTIVOS;
-            const marcados = document.querySelectorAll('#formTestVocacional input[type="radio"]:checked').length;
-            if (index < total - 1) {
-                siguientePreguntaVocacional();
-            } else if (marcados >= total) {
-                mostrarPantallaConclusionVocacional();
-            }
-        }, 240);
     }
 
     async function guardarOpcionVocacional(claveReactivo, letraOpcion, tiempoSegundos = 0) {
@@ -191,7 +195,12 @@
         if (barraEl) barraEl.style.width = `${porcentaje}%`;
     }
 
-    // Auto-arranque al cargar y sincronización inicial de la barra de progreso
+    // Auto-arranque al cargar: retoma automáticamente donde se quedó el estudiante (SPEC-036)
+    if (RI_VOC_ABRIR_CONCLUSION && RI_VOC_TOTAL_REACTIVOS > 0) {
+        mostrarPantallaConclusionVocacional();
+    } else if (RI_VOC_TOTAL_REACTIVOS > 0) {
+        mostrarPreguntaVocacional(indiceActualVocacional);
+    }
     iniciarContadorTiempoVoc();
     actualizarProgresoVocacional();
 
@@ -286,6 +295,7 @@
             else if (accion === 'navegar' && typeof navegarSidebar === 'function') navegarSidebar(btn.dataset.vocModulo || '');
             else if (accion === 'anterior') anteriorPreguntaVocacional();
             else if (accion === 'siguiente') siguientePreguntaVocacional();
+            else if (accion === 'ir-a') irAPreguntaVocacional(Number(btn.dataset.vocIndex || 0));
             else if (accion === 'mostrar-conclusion') mostrarPantallaConclusionVocacional();
             else if (accion === 'volver-revisar') volverARevisarVocacional();
             else if (accion === 'finalizar') finalizarEvaluacionVocacional();

@@ -221,11 +221,68 @@ function classifyCategory(tpl) {
     return 'RECONOCIMIENTOS';
 }
 
-function parseElements(tpl) {
+function parseSchema(tpl) {
     let schema = tpl?.schema_json;
     if (typeof schema === 'string') {
         try { schema = JSON.parse(schema); } catch { schema = {}; }
     }
+    if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
+        return {};
+    }
+    return schema;
+}
+
+function stripSimpleHtml(raw) {
+    return String(raw || '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"');
+}
+
+function appendRichTextSafely(container, rawHtml, mode) {
+    container.replaceChildren();
+    const src = String(rawHtml || '');
+    if (!/[<>]/.test(src)) {
+        appendTextWithPills(container, src, mode, false);
+        return;
+    }
+    const tokenRegex = /(<br\s*\/?>|<\/?(?:strong|b|em|i|u|span)[^>]*>)/gi;
+    const parts = src.split(tokenRegex);
+    const stack = [container];
+    parts.forEach((part) => {
+        if (!part) return;
+        if (/^<br\s*\/?>$/i.test(part)) {
+            stack[stack.length - 1].appendChild(document.createElement('br'));
+        } else if (/^<(strong|b)\b/i.test(part)) {
+            const el = document.createElement('strong');
+            stack[stack.length - 1].appendChild(el);
+            stack.push(el);
+        } else if (/^<(em|i)\b/i.test(part)) {
+            const el = document.createElement('em');
+            stack[stack.length - 1].appendChild(el);
+            stack.push(el);
+        } else if (/^<u\b/i.test(part)) {
+            const el = document.createElement('u');
+            stack[stack.length - 1].appendChild(el);
+            stack.push(el);
+        } else if (/^<span\b/i.test(part)) {
+            const el = document.createElement('span');
+            stack[stack.length - 1].appendChild(el);
+            stack.push(el);
+        } else if (/^<\/(?:strong|b|em|i|u|span)>$/i.test(part)) {
+            if (stack.length > 1) stack.pop();
+        } else {
+            appendTextWithPills(stack[stack.length - 1], stripSimpleHtml(part), mode, false);
+        }
+    });
+}
+
+function parseElements(tpl) {
+    const schema = parseSchema(tpl);
     const arr = Array.isArray(schema?.elements) ? deepClone(schema.elements) : [];
     return arr.map((el, idx) => normalizeElement(el, idx));
 }
@@ -306,7 +363,7 @@ function getFriendlyElementName(el) {
     if (type === 'line' || type === 'shape' || type === 'shape_block') return 'Línea / Marco Decorativo';
     if (type === 'button') return el.text || 'Botón de Enlace';
     if (type === 'field') return (el.labelText || '').replace(/:$/, '') || getFriendlyTokenLabel(el.token);
-    const raw = String(el.text || el.content || '').replace(/\{\{[^}]+\}\}/g, '').replace(/\s+/g, ' ').trim();
+    const raw = stripSimpleHtml(el.text || el.html || el.content || '').replace(/\{\{[^}]+\}\}/g, '').replace(/\s+/g, ' ').trim();
     return raw ? raw.slice(0, 28) : 'Bloque de Texto';
 }
 
@@ -320,8 +377,8 @@ function getActiveLogoUrl(codigo) {
     return appUrl(found.ruta_archivo);
 }
 
-function appendTextWithPills(container, raw, mode) {
-    container.replaceChildren();
+function appendTextWithPills(container, raw, mode, clear = true) {
+    if (clear) container.replaceChildren();
     const lines = String(mode === 'template' ? (raw || '') : resolveText(raw, mode)).split('\n');
     lines.forEach((line, lIdx) => {
         if (lIdx > 0) container.appendChild(document.createElement('br'));
@@ -621,6 +678,7 @@ function buildElementNode(el, mode, interactive) {
     } else if (type === 'shape' || type === 'shape_block') {
         node.style.height = `${el.h_mm}mm`;
         node.style.background = el.fill || '#FACC15';
+        if (el.borderRadiusMm) node.style.borderRadius = `${Number(el.borderRadiusMm)}mm`;
     } else if (type === 'button') {
         node.style.height = `${el.h_mm}mm`;
         node.style.display = 'flex';
@@ -667,6 +725,18 @@ function buildElementNode(el, mode, interactive) {
         if (!okSvg) {
             qrWrap.textContent = 'QR OFICIAL';
         }
+        if (el.caption) {
+            const capTxt = document.createElement('div');
+            capTxt.style.fontSize = '6.2pt';
+            capTxt.style.fontWeight = '700';
+            capTxt.style.letterSpacing = '0.4px';
+            capTxt.style.textTransform = 'uppercase';
+            capTxt.style.color = '#334155';
+            capTxt.style.textAlign = 'center';
+            capTxt.style.marginTop = '1mm';
+            capTxt.textContent = String(el.caption);
+            qrWrap.appendChild(capTxt);
+        }
         if (el.showUrl) {
             const cap = document.createElement('div');
             cap.className = 'ed-qr-url-cap';
@@ -687,18 +757,45 @@ function buildElementNode(el, mode, interactive) {
         node.textContent = fmt === 'short' ? `${pAct} / ${pTot}` : (fmt === 'sheet' ? `Hoja ${pAct} de ${pTot}` : `Página ${pAct} de ${pTot}`);
     } else if (type === 'signature' || type === 'signature_block') {
         node.style.textAlign = 'center';
-        node.style.paddingTop = '9mm';
+        if (el.firma_src) {
+            const imgWrap = document.createElement('div');
+            imgWrap.style.height = '14mm';
+            imgWrap.style.marginBottom = '1mm';
+            imgWrap.style.display = 'flex';
+            imgWrap.style.alignItems = 'center';
+            imgWrap.style.justifyContent = 'center';
+            const fImg = document.createElement('img');
+            fImg.src = appUrl(el.firma_src);
+            fImg.alt = 'Firma Oficial';
+            fImg.style.maxHeight = '14mm';
+            fImg.style.maxWidth = '48mm';
+            fImg.style.objectFit = 'contain';
+            imgWrap.appendChild(fImg);
+            node.appendChild(imgWrap);
+        } else {
+            node.style.paddingTop = '9mm';
+        }
         const ln = document.createElement('div');
-        ln.style.borderTop = '0.35mm solid #11244D';
-        ln.style.paddingTop = '1.5mm';
-        ln.style.fontWeight = '700';
-        ln.style.fontSize = '9pt';
+        if (!el.firma_src) ln.style.borderTop = '0.35mm solid #11244D';
+        ln.style.paddingTop = '1mm';
+        ln.style.fontWeight = '800';
+        ln.style.fontSize = '8.6pt';
+        ln.style.color = '#0D1B33';
         ln.textContent = resolveText(el.signerName || el.nombre || 'Dirección ITNN', mode);
         const cr = document.createElement('div');
-        cr.style.fontSize = '8pt';
-        cr.style.color = '#475569';
+        cr.style.fontSize = '7.4pt';
+        cr.style.fontWeight = '700';
+        cr.style.color = '#334155';
         cr.textContent = resolveText(el.signerRole || el.cargo || 'Director(a)', mode);
         node.append(ln, cr);
+        if (el.signerSubtitle) {
+            const sub = document.createElement('div');
+            sub.style.fontSize = '6.8pt';
+            sub.style.color = '#64748B';
+            sub.style.marginTop = '0.4mm';
+            sub.textContent = resolveText(el.signerSubtitle, mode);
+            node.appendChild(sub);
+        }
     } else {
         const box = document.createElement('div');
         box.className = 'ed-text-inner';
@@ -707,12 +804,17 @@ function buildElementNode(el, mode, interactive) {
         box.style.fontFamily = style.fontFamily || 'Montserrat, sans-serif';
         box.style.fontSize = `${style.fontSize || 11.5}pt`;
         box.style.color = style.color || '#1E293B';
-        box.style.fontWeight = style.bold ? '700' : '400';
+        box.style.fontWeight = style.fontWeight ? String(style.fontWeight) : (style.bold ? '700' : '400');
         box.style.fontStyle = style.italic ? 'italic' : 'normal';
         box.style.textDecoration = style.underline ? 'underline' : 'none';
         box.style.textAlign = style.align || el.align || 'left';
         box.style.lineHeight = String(style.lineHeight || 1.3);
-        appendTextWithPills(box, el.text || el.content || '', mode);
+        if (style.letterSpacing) box.style.letterSpacing = `${Number(style.letterSpacing)}px`;
+        if (style.textTransform) box.style.textTransform = String(style.textTransform);
+        if (el.paddingMm) box.style.padding = `${Number(el.paddingMm)}mm`;
+        if (el.borderRadiusMm) box.style.borderRadius = `${Number(el.borderRadiusMm)}mm`;
+        const textSource = el.html || el.text || el.content || '';
+        appendRichTextSafely(box, textSource, mode);
         node.appendChild(box);
     }
 
@@ -815,6 +917,21 @@ function renderCatalog() {
         miniSheet.style.transformOrigin = 'top left';
         miniSheet.style.pointerEvents = 'none';
 
+        const plPg = parseSchema(pl).page_config || {};
+        if (plPg.background_image) {
+            const miniBg = document.createElement('img');
+            miniBg.src = appUrl(plPg.background_image);
+            miniBg.alt = '';
+            miniBg.style.position = 'absolute';
+            miniBg.style.inset = '0';
+            miniBg.style.width = '100%';
+            miniBg.style.height = '100%';
+            miniBg.style.objectFit = plPg.background_fit || 'fill';
+            miniBg.style.opacity = String(plPg.background_opacity ?? 1);
+            miniBg.style.pointerEvents = 'none';
+            miniSheet.appendChild(miniBg);
+        }
+
         if (isCorreo) {
             const hdr = document.createElement('div');
             hdr.style.position = 'absolute';
@@ -914,13 +1031,24 @@ function renderCatalog() {
 /* =========================================================================
    PANTALLA 2: EDITOR ICONOGRÁFICO + ZOOM + CAPAS + BARRA CONTEXTUAL
    ========================================================================= */
+function syncFondoRapidoSelect(bgUrl) {
+    const sel = qs('selectFondoRapidoPlantilla');
+    if (!sel) return;
+    const clean = String(bgUrl || '').trim();
+    if (!clean) {
+        sel.value = '';
+    } else if (Array.from(sel.options).some((o) => o.value === clean)) {
+        sel.value = clean;
+    } else {
+        sel.value = '__CUSTOM__';
+    }
+}
+
 function openEditor(tpl) {
     st.currentTpl = deepClone(tpl);
-    st.elements = parseElements(tpl);
-    let schema = tpl?.schema_json;
-    if (typeof schema === 'string') {
-        try { schema = JSON.parse(schema); } catch { schema = {}; }
-    }
+    const schema = parseSchema(st.currentTpl);
+    st.currentTpl.schema_json = schema;
+    st.elements = parseElements(st.currentTpl);
     let maxP = Math.max(1, Number(schema?.total_pages || 1));
     st.elements.forEach((e) => { maxP = Math.max(maxP, Number(e.page || 1)); });
     st.totalPages = maxP;
@@ -955,23 +1083,43 @@ function openEditor(tpl) {
     if (qs('checkBordeDecorativo')) qs('checkBordeDecorativo').checked = Number(st.currentTpl.borde_decorativo ?? 1) === 1;
     if (qs('selectMascaraFolio')) qs('selectMascaraFolio').value = st.currentTpl.mascara_folio_codigo || 'STANDARD_HEX';
 
-    const pgInit = (st.currentTpl?.schema_json && typeof st.currentTpl.schema_json === 'object' && st.currentTpl.schema_json.page_config)
-        ? st.currentTpl.schema_json.page_config
-        : {};
+    const pgInit = parseSchema(st.currentTpl).page_config || {};
     if (qs('inputHeaderHeightMm')) qs('inputHeaderHeightMm').value = String(Number(pgInit.header_height_mm || 0));
     if (qs('inputHeaderBg')) qs('inputHeaderBg').value = pgInit.header_bg || '#11244D';
     if (qs('inputFooterHeightMm')) qs('inputFooterHeightMm').value = String(Number(pgInit.footer_height_mm || 0));
     if (qs('inputFooterBg')) qs('inputFooterBg').value = pgInit.footer_bg || '#11244D';
     if (qs('inputBackgroundImageUrl')) qs('inputBackgroundImageUrl').value = pgInit.background_image || '';
+    syncFondoRapidoSelect(pgInit.background_image || '');
+    if (qs('selectBackgroundFit')) qs('selectBackgroundFit').value = pgInit.background_fit || 'fill';
+    const bgOpPct = Math.round(Math.max(0.1, Math.min(1, Number(pgInit.background_opacity ?? 0.94))) * 100);
+    if (qs('inputBackgroundOpacity')) qs('inputBackgroundOpacity').value = String(bgOpPct);
+    if (qs('labelBackgroundOpacity')) qs('labelBackgroundOpacity').textContent = `${bgOpPct}%`;
     if (qs('inputWatermarkText')) qs('inputWatermarkText').value = pgInit.watermark_text || '';
-    ['inputHeaderHeightMm', 'inputHeaderBg', 'inputFooterHeightMm', 'inputFooterBg', 'inputBackgroundImageUrl', 'inputWatermarkText'].forEach((ctlId) => {
+    ['inputHeaderHeightMm', 'inputHeaderBg', 'inputFooterHeightMm', 'inputFooterBg', 'inputBackgroundImageUrl', 'selectBackgroundFit', 'inputBackgroundOpacity', 'inputWatermarkText'].forEach((ctlId) => {
         const ctl = qs(ctlId);
         if (ctl && ctl.dataset.pgBound !== '1') {
             ctl.dataset.pgBound = '1';
-            ctl.addEventListener('input', () => renderCanvas());
-            ctl.addEventListener('change', () => renderCanvas());
+            const onUpdate = () => {
+                if (ctlId === 'inputBackgroundImageUrl') syncFondoRapidoSelect(ctl.value);
+                if (ctlId === 'inputBackgroundOpacity' && qs('labelBackgroundOpacity')) {
+                    qs('labelBackgroundOpacity').textContent = `${ctl.value}%`;
+                }
+                renderCanvas();
+            };
+            ctl.addEventListener('input', onUpdate);
+            ctl.addEventListener('change', onUpdate);
         }
     });
+    const selFondo = qs('selectFondoRapidoPlantilla');
+    if (selFondo && selFondo.dataset.pgBound !== '1') {
+        selFondo.dataset.pgBound = '1';
+        selFondo.addEventListener('change', () => {
+            if (selFondo.value === '__CUSTOM__') return;
+            if (qs('inputBackgroundImageUrl')) qs('inputBackgroundImageUrl').value = selFondo.value;
+            if (selFondo.value && qs('selectBackgroundFit')) qs('selectBackgroundFit').value = 'fill';
+            renderCanvas();
+        });
+    }
 
     renderDynamicFieldsStrip();
     renderCanvas();
@@ -1720,13 +1868,15 @@ function renderContextualBar() {
 }
 
 function getCurrentPageConfig() {
-    const base = (st.currentTpl?.schema_json && typeof st.currentTpl.schema_json === 'object' && st.currentTpl.schema_json.page_config)
-        ? st.currentTpl.schema_json.page_config
-        : {};
+    const base = parseSchema(st.currentTpl).page_config || {};
+    const opRaw = qs('inputBackgroundOpacity')?.value;
+    const opNum = opRaw !== undefined && opRaw !== ''
+        ? Math.max(0.1, Math.min(1, Number(opRaw) / 100))
+        : Number(base.background_opacity ?? 1.0);
     return {
         background_image: String(qs('inputBackgroundImageUrl')?.value ?? base.background_image ?? '').trim(),
-        background_fit: base.background_fit || 'cover',
-        background_opacity: Number(base.background_opacity ?? 1.0),
+        background_fit: String(qs('selectBackgroundFit')?.value || base.background_fit || 'fill'),
+        background_opacity: Number(opNum.toFixed(2)),
         header_height_mm: Number(qs('inputHeaderHeightMm')?.value ?? base.header_height_mm ?? 0),
         header_bg: String(qs('inputHeaderBg')?.value ?? base.header_bg ?? '#11244D'),
         footer_height_mm: Number(qs('inputFooterHeightMm')?.value ?? base.footer_height_mm ?? 0),
@@ -2013,9 +2163,15 @@ function createTemplateFromModal() {
         },
     ];
 
+    let basePageConfig = {};
+    let baseBorde = 1;
     if (baseId) {
         const found = st.plantillas.find((p) => p.id === baseId);
-        if (found) baseElements = parseElements(found);
+        if (found) {
+            baseElements = parseElements(found);
+            basePageConfig = deepClone(parseSchema(found).page_config || {});
+            baseBorde = Number(found.borde_decorativo ?? 0);
+        }
     }
 
     qs('modalNuevaPlantillaBase')?.classList.add('is-hidden');
@@ -2026,9 +2182,9 @@ function createTemplateFromModal() {
         papel_codigo: papel,
         orientacion: orient,
         color_fondo: '#FFFFFF',
-        borde_decorativo: 1,
+        borde_decorativo: baseBorde,
         mascara_folio_codigo: 'STANDARD_HEX',
-        schema_json: { version: '3.5', elements: baseElements },
+        schema_json: { version: '3.6', page_config: basePageConfig, elements: baseElements },
     });
 }
 
@@ -2202,6 +2358,18 @@ function handleAction(action, triggerEl) {
         case 'add-image': {
             const inp = qs('inputUploadImagenStudio');
             if (inp) { inp.dataset.mode = 'add-image'; inp.click(); }
+            break;
+        }
+        case 'upload-background': {
+            const inp = qs('inputUploadImagenStudio');
+            if (inp) { inp.dataset.mode = 'background-image'; inp.click(); }
+            break;
+        }
+        case 'clear-background': {
+            if (qs('inputBackgroundImageUrl')) qs('inputBackgroundImageUrl').value = '';
+            syncFondoRapidoSelect('');
+            renderCanvas();
+            showToast('Fondo de hoja retirado. Guarda para aplicar el cambio.', 'info');
             break;
         }
         case 'add-logo':
@@ -2450,6 +2618,14 @@ function bindEvents() {
                 showToast(data?.message || 'Formato de imagen no válido.', 'error');
                 return;
             }
+            if (ev.target.dataset.mode === 'background-image') {
+                if (qs('inputBackgroundImageUrl')) qs('inputBackgroundImageUrl').value = data.url;
+                syncFondoRapidoSelect(data.url);
+                if (qs('selectBackgroundFit')) qs('selectBackgroundFit').value = 'fill';
+                renderCanvas();
+                showToast('Imagen de fondo cargada en la hoja. Guarda la plantilla para conservarla.', 'success');
+                return;
+            }
             if (ev.target.dataset.mode === 'replace-image') {
                 const sel = getSel();
                 if (sel && (sel.type === 'image' || sel.type === 'logo')) {
@@ -2518,11 +2694,12 @@ function bindEvents() {
                 if (!box) return;
                 st.editingId = el.id;
                 box.contentEditable = 'true';
-                box.textContent = el.text || '';
+                box.textContent = el.text || stripSimpleHtml(el.html || el.content || '');
                 box.focus();
                 box.addEventListener('blur', () => {
                     pushUndo();
                     el.text = box.textContent || '';
+                    delete el.html;
                     st.editingId = null;
                     renderCanvas();
                 }, { once: true });

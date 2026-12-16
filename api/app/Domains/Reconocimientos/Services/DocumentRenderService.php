@@ -148,6 +148,7 @@ HTML;
             $sheetsHtml .= "<div class=\"doc-sheet\" style=\"{$breakStyle}\">{$pageLayersHtml}{$marcoHtml}{$selloSandbox}{$bloquesHtml}</div>";
         }
 
+        $hSafe = round(max(100.0, $h - 0.6), 2);
         return <<<HTML
 <!DOCTYPE html>
 <html lang="es">
@@ -158,7 +159,7 @@ HTML;
 @page { size: {$w}mm {$h}mm; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; width: {$w}mm; background: {$bg}; font-family: {$fontFamily}; color: {$textColor}; font-size: {$fontSizePt}pt; }
-.doc-sheet { position: relative; width: {$w}mm; height: {$h}mm; overflow: hidden; background: {$bg}; }
+.doc-sheet { position: relative; width: {$w}mm; height: {$hSafe}mm; max-height: {$hSafe}mm; overflow: hidden; background: {$bg}; page-break-inside: avoid; break-inside: avoid; }
 .doc-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .doc-table td { vertical-align: middle; overflow-wrap: break-word; }
 .dyn-token { display: inline; }
@@ -402,10 +403,12 @@ HTML;
             }
         }
 
-        // Renderizado DomPDF: si QPDF existe, cifrar con QPDF AES-256; fallback DomPDF DRM solo si QPDF no existe
+        // Renderizado DomPDF con dimensiones exactas en puntos (evita saltos a hoja 2 en OFICIO/CARTA)
         $dim = $this->resolverDimensiones($plantilla);
+        $wPt = round($dim['ancho_mm'] * 72.0 / 25.4, 2);
+        $hPt = round($dim['alto_mm'] * 72.0 / 25.4, 2);
         $pdf = Pdf::loadHTML($html)
-            ->setPaper($dim['paper_dompdf'], $dim['orientacion_dompdf'])
+            ->setPaper([0, 0, $wPt, $hPt], 'portrait')
             ->setOption('isRemoteEnabled', false)
             ->setOption('isHtml5ParserEnabled', true);
 
@@ -557,11 +560,18 @@ HTML;
                 $codQr = trim($this->hydrator->hidratarTextoPlano('{{registro.codigo_corto_qr}}', $datos)) ?: 'ITNN-2027';
                 $urlQr = url('/verificar-documento/' . urlencode($codQr));
             }
-            $qrSvg = app(CodigoQrService::class)->generarSvg($urlQr, '#11244D', 2);
+            $qrPngUri = trim((string) ($datos['registro']['qr_png_base64'] ?? ''));
+            $qrVisualHtml = $qrPngUri !== ''
+                ? '<img src="' . e($qrPngUri) . '" alt="QR Validación Oficial" style="width:100%;height:auto;max-height:100%;object-fit:contain;display:block;" />'
+                : app(CodigoQrService::class)->generarSvg($urlQr, '#11244D', 2);
+            $caption = trim((string) ($el['caption'] ?? ''));
+            $captionHtml = $caption !== ''
+                ? '<div style="font-size:6.2pt;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:#334155;text-align:center;margin-top:1.2mm;">' . e($caption) . '</div>'
+                : '';
             $urlCaption = ! empty($el['showUrl'])
                 ? '<div style="font-size:5.5pt;color:#334155;text-align:center;word-break:break-all;margin-top:0.5mm;">' . e($urlQr) . '</div>'
                 : '';
-            return "<div style=\"{$posStyle}height:{$h}mm;background:#FFFFFF;border:0.25mm solid #CBD5E1;padding:0.8mm;display:flex;flex-direction:column;align-items:center;justify-content:center;\">{$qrSvg}{$urlCaption}</div>";
+            return "<div style=\"{$posStyle}text-align:center;\"><div style=\"background:#FFFFFF;border:0.3mm solid #CBD5E1;border-radius:1.5mm;padding:1.2mm;display:inline-block;width:{$w}mm;height:{$w}mm;\">{$qrVisualHtml}</div>{$captionHtml}{$urlCaption}</div>";
         }
 
         if ($type === 'pagination') {
@@ -582,14 +592,37 @@ HTML;
         }
 
         if ($type === 'signature_block' || $type === 'signature') {
-            $nombre = e($this->hydrator->hidratarTextoPlano((string) ($el['signerName'] ?? $el['nombre'] ?? 'Dirección ITNN'), $datos));
-            $cargo = e($this->hydrator->hidratarTextoPlano((string) ($el['signerRole'] ?? $el['cargo'] ?? 'Director(a)'), $datos));
-            return "<div style=\"{$posStyle}text-align:center;padding-top:10mm;\"><div style=\"border-top:0.35mm solid #11244D;padding-top:1.5mm;font-size:9pt;font-weight:700;\">{$nombre}</div><div style=\"font-size:8pt;color:#475569;\">{$cargo}</div></div>";
+            $rawNombre = trim((string) ($el['signerName'] ?? $el['nombre'] ?? ''));
+            $rawCargo = trim((string) ($el['signerRole'] ?? $el['cargo'] ?? ''));
+            $rawSubtitulo = trim((string) ($el['signerSubtitle'] ?? 'Tecnológico Nacional de México · Campus Norte de Nayarit'));
+            $dirReal = trim((string) ($datos['institucion']['director_nombre'] ?? ''));
+            $cargoReal = trim((string) ($datos['institucion']['director_cargo'] ?? ''));
+            $esGenerico = $rawNombre === '' || stripos($rawNombre, 'Dirección General del ITNN') !== false || str_contains($rawNombre, '{{');
+            $nombreTxt = $esGenerico && $dirReal !== ''
+                ? $dirReal
+                : $this->hydrator->hidratarTextoPlano($rawNombre !== '' ? $rawNombre : ($dirReal ?: 'Dirección ITNN'), $datos);
+            $cargoTxt = ($rawCargo === '' || str_contains($rawCargo, '{{') || ($esGenerico && $cargoReal !== ''))
+                ? ($cargoReal !== '' ? $cargoReal : $this->hydrator->hidratarTextoPlano($rawCargo ?: 'Director(a) del ITNN', $datos))
+                : $this->hydrator->hidratarTextoPlano($rawCargo, $datos);
+            $firmaSrc = trim((string) ($datos['institucion']['director_firma_base64'] ?? ''));
+            if ($firmaSrc === '' && ! empty($el['firma_src'])) {
+                $firmaSrc = $this->normalizarSrcImagenParaRender((string) $el['firma_src']);
+            }
+            $firmaImgHtml = $firmaSrc !== ''
+                ? '<div style="height:15mm;margin-bottom:1mm;text-align:center;"><img src="' . e($firmaSrc) . '" alt="Firma" style="max-height:15mm;max-width:48mm;object-fit:contain;mix-blend-mode:multiply;" /></div>'
+                : '<div style="height:11mm;"></div>';
+            $nombre = e($nombreTxt);
+            $cargo = e($cargoTxt);
+            $subtituloHtml = $rawSubtitulo !== ''
+                ? '<div style="font-size:6.8pt;color:#64748B;margin-top:0.5mm;">' . e($this->hydrator->hidratarTextoPlano($rawSubtitulo, $datos)) . '</div>'
+                : '';
+            return "<div style=\"{$posStyle}text-align:center;\">{$firmaImgHtml}<div style=\"font-size:8.6pt;font-weight:800;text-transform:uppercase;color:#0D1B33;\">{$nombre}</div><div style=\"font-size:7.3pt;font-weight:700;text-transform:uppercase;color:#334155;margin-top:0.4mm;\">{$cargo}</div>{$subtituloHtml}</div>";
         }
 
         if ($type === 'shape_block' || $type === 'shape') {
             $fill = $this->sanitizarHex((string) ($el['fill'] ?? '#FACC15'), '#FACC15');
-            return "<div style=\"{$posStyle}height:{$h}mm;background:{$fill};\"></div>";
+            $radius = max(0.0, min(20.0, (float) ($el['borderRadiusMm'] ?? 0)));
+            return "<div style=\"{$posStyle}height:{$h}mm;background:{$fill};border-radius:{$radius}mm;\"></div>";
         }
 
         $style = is_array($el['style'] ?? null) ? $el['style'] : [];
@@ -599,12 +632,24 @@ HTML;
             ? (string) ($style['align'] ?? $el['align'] ?? 'left')
             : 'left';
         $color = $this->sanitizarHex((string) ($style['color'] ?? '#1E293B'), '#1E293B');
-        $fontSize = max(7.0, min(42.0, (float) ($style['fontSize'] ?? 11.0)));
+        $fontSize = max(6.0, min(42.0, (float) ($style['fontSize'] ?? 11.0)));
         $weight = ! empty($style['bold']) ? '700' : '400';
+        if (isset($style['fontWeight']) && in_array((string) $style['fontWeight'], ['400', '500', '600', '700', '800', '900'], true)) {
+            $weight = (string) $style['fontWeight'];
+        }
         $italic = ! empty($style['italic']) ? 'italic' : 'normal';
         $family = $this->sanitizarFuente((string) ($style['fontFamily'] ?? 'Montserrat, DejaVu Sans, sans-serif'));
+        $letterSpacing = isset($style['letterSpacing']) ? max(0.0, min(8.0, (float) $style['letterSpacing'])) . 'px' : 'normal';
+        $textTransform = in_array((string) ($style['textTransform'] ?? 'none'), ['none', 'uppercase', 'lowercase', 'capitalize'], true)
+            ? (string) ($style['textTransform'] ?? 'none')
+            : 'none';
+        $lineHeight = isset($style['lineHeight']) ? max(1.0, min(2.2, (float) $style['lineHeight'])) : 1.32;
+        $paddingMm = isset($el['paddingMm']) ? max(0.0, min(10.0, (float) $el['paddingMm'])) : 0.0;
+        $radiusMm = isset($el['borderRadiusMm']) ? max(0.0, min(10.0, (float) $el['borderRadiusMm'])) : 0.0;
+        $extraTxtCss = ($paddingMm > 0 ? "padding:{$paddingMm}mm;" : '')
+            . ($radiusMm > 0 ? "border-radius:{$radiusMm}mm;" : '');
 
-        return "<div style=\"{$posStyle}text-align:{$align};color:{$color};font-size:{$fontSize}pt;font-weight:{$weight};font-style:{$italic};font-family:{$family};overflow:hidden;\">{$hidratado}</div>";
+        return "<div style=\"{$posStyle}{$extraTxtCss}text-align:{$align};color:{$color};font-size:{$fontSize}pt;font-weight:{$weight};font-style:{$italic};font-family:{$family};letter-spacing:{$letterSpacing};text-transform:{$textTransform};line-height:{$lineHeight};overflow:hidden;\">{$hidratado}</div>";
     }
 
     /**
@@ -988,9 +1033,9 @@ HTML;
         if ($bgImg !== '') {
             $bgRender = $this->normalizarSrcImagenParaRender($bgImg);
             if ($bgRender !== '') {
-                $bgFit = in_array((string) ($cfg['background_fit'] ?? 'cover'), ['cover', 'contain'], true) ? (string) $cfg['background_fit'] : 'cover';
+                $bgFit = in_array((string) ($cfg['background_fit'] ?? 'cover'), ['cover', 'contain', 'fill'], true) ? (string) $cfg['background_fit'] : 'cover';
                 $bgOp = max(0.05, min(1.0, (float) ($cfg['background_opacity'] ?? 1.0)));
-                $html .= '<img src="' . e($bgRender) . '" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:' . $bgFit . ';opacity:' . $bgOp . ';z-index:0;pointer-events:none;" />';
+                $html .= '<img src="' . e($bgRender) . '" alt="" aria-hidden="true" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:' . $bgFit . ';opacity:' . $bgOp . ';z-index:0;pointer-events:none;" />';
             }
         }
 
@@ -1030,30 +1075,52 @@ HTML;
         if (str_starts_with($limpio, 'data:image/')) {
             return $limpio;
         }
+
+        $rel = $limpio;
         if (str_starts_with($limpio, 'http://') || str_starts_with($limpio, 'https://')) {
-            return $limpio;
+            $pathUrl = (string) (parse_url($limpio, PHP_URL_PATH) ?? '');
+            if ($pathUrl !== '' && preg_match('#/(storage|images|img)/(.+)$#i', $pathUrl, $mLocal) === 1) {
+                $rel = $mLocal[1] . '/' . $mLocal[2];
+            } else {
+                return $limpio;
+            }
+        } else {
+            $rel = ltrim($limpio, '/');
+            if (preg_match('#^(?:.+?/)?(storage|images|img)/(.+)$#i', $rel, $mSub) === 1) {
+                $rel = $mSub[1] . '/' . $mSub[2];
+            }
         }
 
-        $rel = ltrim($limpio, '/');
+        if (str_contains($rel, '..') || str_contains($rel, "\0")) {
+            return '';
+        }
+
+        $publicRoot = realpath(public_path()) ?: public_path();
+        $storageRoot = realpath(storage_path('app/public')) ?: storage_path('app/public');
         $candidatos = [
             public_path($rel),
-            storage_path('app/public/' . preg_replace('#^storage/#', '', $rel)),
+            storage_path('app/public/' . preg_replace('#^storage/#i', '', $rel)),
         ];
 
         foreach ($candidatos as $rutaFisica) {
-            if (is_file($rutaFisica) && is_readable($rutaFisica)) {
-                $bin = @file_get_contents($rutaFisica);
-                if (is_string($bin) && $bin !== '') {
-                    $ext = strtolower(pathinfo($rutaFisica, PATHINFO_EXTENSION));
-                    $mime = match ($ext) {
-                        'jpg', 'jpeg' => 'image/jpeg',
-                        'webp' => 'image/webp',
-                        'gif' => 'image/gif',
-                        'svg' => 'image/svg+xml',
-                        default => 'image/png',
-                    };
-                    return 'data:' . $mime . ';base64,' . base64_encode($bin);
-                }
+            $real = realpath($rutaFisica);
+            if ($real === false || ! is_file($real) || ! is_readable($real)) {
+                continue;
+            }
+            if (! str_starts_with($real, $publicRoot) && ! str_starts_with($real, $storageRoot)) {
+                continue;
+            }
+            $bin = @file_get_contents($real);
+            if (is_string($bin) && $bin !== '') {
+                $ext = strtolower(pathinfo($real, PATHINFO_EXTENSION));
+                $mime = match ($ext) {
+                    'jpg', 'jpeg' => 'image/jpeg',
+                    'webp' => 'image/webp',
+                    'gif' => 'image/gif',
+                    'svg' => 'image/svg+xml',
+                    default => 'image/png',
+                };
+                return 'data:' . $mime . ';base64,' . base64_encode($bin);
             }
         }
 

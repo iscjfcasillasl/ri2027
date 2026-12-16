@@ -8,7 +8,7 @@
             : strtoupper((string) ($orientacionDocumento ?? 'VERTICAL'));
         $esHorizontal = ($orient === 'HORIZONTAL');
         $wIn = $esHorizontal ? '11in' : '8.5in';
-        $hIn = $esHorizontal ? '8.5in' : '11in';
+        $hIn = $esHorizontal ? '8.42in' : '10.92in';
         $colPrim = $tieneDisenoCapas ? ($disenoDocumento['color_principal'] ?? $colorPrincipal ?? '#0d1b33') : ($colorPrincipal ?? '#0d1b33');
         $colAcc  = $tieneDisenoCapas ? ($disenoDocumento['color_acento'] ?? $colorAcento ?? '#bc955c') : ($colorAcento ?? '#bc955c');
         $fuente  = $fuenteFamilia ?? 'Helvetica, Arial, sans-serif';

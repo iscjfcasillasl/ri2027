@@ -76,6 +76,7 @@ class PsicometricoEstudianteController extends Controller
                 'planteamiento' => $r->planteamiento,
                 'instrucciones' => $r->instrucciones,
                 'ruta_imagen' => $r->ruta_imagen,
+                'texto_alt_imagen' => $r->texto_alt_imagen ?? null,
                 'orden' => $r->orden,
                 'opciones' => ($opciones[$r->clave] ?? collect())->map(function ($op) {
                     return [
@@ -98,6 +99,7 @@ class PsicometricoEstudianteController extends Controller
                 'perfil_resultante' => $evaluacion?->perfil_resultante,
                 'codigo_area_primaria' => $evaluacion?->codigo_area_primaria,
                 'codigo_area_secundaria' => $evaluacion?->codigo_area_secundaria,
+                'ultimo_reactivo_clave' => $evaluacion?->ultimo_reactivo_clave ?? null,
                 'respuestas' => $respuestasRegistradas,
             ],
             'reactivos' => $reactivosFormateados,
@@ -714,10 +716,10 @@ class PsicometricoEstudianteController extends Controller
             ['images/logos/logo-reto-iguana.png']
         );
 
-        // 3B. Imagen de Fondo, Encabezado y Pie de Página oficiales TecNM
-        $fondoPlantillaBase64 = $disenoService->resolverImagenBase64($plantillaCfg?->ruta_fondo ?? ($doc?->ruta_fondo ?? null), ['img/background_frame.jpg', 'img/fondo_diploma_reto_iguana.png']);
-        $encabezadoPlantillaBase64 = $disenoService->resolverImagenBase64($plantillaCfg?->ruta_encabezado ?? ($doc?->ruta_encabezado ?? null), ['img/header_logos.png', 'img/encabezado_documentos_oficiales.png']);
-        $piePlantillaBase64 = $disenoService->resolverImagenBase64($plantillaCfg?->ruta_pie_pagina ?? ($doc?->ruta_pie_pagina ?? null), ['img/footer.png', 'img/pie_documentos_tecnm.png']);
+        // 3B. Imagen de Fondo, Encabezado y Pie de Página: NUNCA inventar fondo si la plantilla diseñada no tiene uno (SPEC-036)
+        $fondoPlantillaBase64 = $disenoService->resolverImagenBase64($plantillaCfg?->ruta_fondo ?? ($doc?->ruta_fondo ?? null), []);
+        $encabezadoPlantillaBase64 = $disenoService->resolverImagenBase64($plantillaCfg?->ruta_encabezado ?? ($doc?->ruta_encabezado ?? null), []);
+        $piePlantillaBase64 = $disenoService->resolverImagenBase64($plantillaCfg?->ruta_pie_pagina ?? ($doc?->ruta_pie_pagina ?? null), []);
         $folioUrlHex = app(\App\Services\FolioHexadecimalService::class)->codificarFolioUrlHex($folioHexDocumento);
         $urlVerificacionHex = url('/verificar-documento/' . $folioUrlHex);
 
@@ -847,6 +849,72 @@ class PsicometricoEstudianteController extends Controller
             'bloquesDiseno'         => $bloquesDiseno,
             'disenoDocumento'       => $disenoDocumento,
         ];
+
+        // SPEC-036: Priorizar SIEMPRE la plantilla oficial activa diseñada en Estudio Visual v3.4 (`vw_doc_plantillas`)
+        // Garantiza paridad 1:1 (sin fondos inventados, 1 sola hoja exacta y diseño editable desde el Estudio).
+        $tiposStudioV34 = match ($codigoTipoDoc) {
+            'CARTA_ACEPTACION'       => ['CARTA_ACEPTACION'],
+            'PASE_DIRECTO_ITNN'      => ['PASE_DIRECTO_ITNN'],
+            'DIPLOMA_GANADOR'        => ['PREMIO_GENERAL', 'PREMIO_SUBSISTEMA', 'PREMIO_PLANTEL'],
+            'CONSTANCIA_ASESOR'      => ['CONSTANCIA_ASESOR'],
+            'RECONOCIMIENTO_PLANTEL' => ['PREMIO_PLANTEL', 'CONSTANCIA_PARTICIPANTE'],
+            default                  => ['CONSTANCIA_PARTICIPANTE'],
+        };
+
+        $plantillaStudioV34 = DB::table('vw_doc_plantillas')
+            ->whereIn('codigo_tipo_documento', $tiposStudioV34)
+            ->where('estado_codigo', 'ACTIVA')
+            ->orderByDesc('updated_at')
+            ->first();
+
+        if ($plantillaStudioV34) {
+            $hydratorV34 = app(\App\Domains\Reconocimientos\Services\DynamicTokenHydratorService::class);
+            $renderV34 = app(\App\Domains\Reconocimientos\Services\DocumentRenderService::class);
+            $drmV34 = app(\App\Domains\Reconocimientos\Services\DrmPasswordService::class);
+
+            $datosV34 = $hydratorV34->obtenerDatosEstudianteReal($curp);
+            $datosV34['destinatario']['nombre_completo'] = $nombreAlumno;
+            $datosV34['destinatario']['curp'] = $curpVisual;
+            $datosV34['destinatario']['prefijo_genero'] = $prefijoParticipante;
+            $datosV34['destinatario']['tipo'] = (string) ($datos['tipoDestinatario'] ?? 'ALUMNO');
+            $datosV34['participante']['nombre'] = $nombreAlumno;
+            $datosV34['participante']['curp'] = $curpVisual;
+            $datosV34['plantel']['nombre_oficial'] = $nombrePlantel;
+            $datosV34['plantel']['nombre'] = $nombrePlantel;
+            $datosV34['plantel']['cct'] = $clavePlantel;
+            $datosV34['plantel']['clave'] = $clavePlantel;
+            $datosV34['plantel']['subsistema'] = (string) ($datos['subsistemaPlantel'] ?? 'Educación Media Superior');
+            $datosV34['plantel']['municipio'] = $municipioPlantel;
+            $datosV34['registro']['folio_principal'] = $folioHexDocumento;
+            $datosV34['registro']['folio_participante'] = $folioParticipanteHex;
+            $datosV34['registro']['codigo_corto_qr'] = $folioUrlHex;
+            $datosV34['registro']['url_verificacion_qr'] = $urlVerificacionHex;
+            $datosV34['registro']['qr_png_base64'] = $qrFinalBase64;
+            $datosV34['registro']['libro'] = (string) $datos['numeroLibro'];
+            $datosV34['registro']['hoja'] = str_pad((string) $datos['numeroHoja'], 3, '0', STR_PAD_LEFT);
+            $datosV34['registro']['numero_registro'] = str_pad((string) $datos['numeroRegistroHoja'], 2, '0', STR_PAD_LEFT);
+            $datosV34['registro']['fecha_emision'] = $fechaExpedicion;
+            $datosV34['registro']['sello_corto'] = substr((string) $selloHash, 0, 12) . '...' . substr((string) $selloHash, -8);
+            $datosV34['registro']['fase'] = str_replace('_', ' ', (string) ($datos['faseEvento'] ?? 'FASE 1'));
+            $datosV34['institucion']['director_nombre'] = $nombreDirector;
+            $datosV34['institucion']['director_cargo'] = $cargoDirector;
+            $datosV34['institucion']['director_firma_base64'] = $firmaDirectorBase64;
+            $datosV34['documento']['asunto'] = (string) ($plantillaStudioV34->titulo ?: $tituloPrincipalDoc);
+            $datosV34['documento']['lugar_y_fecha'] = 'Ruiz, Nayarit, a ' . $fechaExpedicion;
+            $datosV34['eje']['nombre'] = $datosV34['eje']['nombre'] ?: 'Ciencias Básicas Oficiales';
+
+            $ownerPassV34 = $drmV34->descifrarClave((string) ($plantillaStudioV34->drm_owner_password_enc ?? ''));
+            $pdfV34 = $renderV34->renderizarPdfProtegido((array) $plantillaStudioV34, $datosV34, $ownerPassV34, false);
+            $datos['plantilla_v34_id'] = (string) $plantillaStudioV34->id;
+            $datos['plantilla_v34_titulo'] = (string) ($plantillaStudioV34->titulo ?? '');
+
+            return [
+                'folio'         => $folioHexDocumento,
+                'datos'         => $datos,
+                'pdfBytes'      => $pdfV34['bytes'],
+                'nombreArchivo' => "Documento_Oficial_{$folioHexDocumento}.pdf",
+            ];
+        }
 
         $pdfBytes = $disenoService->renderizarPdfProtegido('dashboard.reconocimiento_carta_pdf', $datos, $paperOrientation, $folioHexDocumento);
 

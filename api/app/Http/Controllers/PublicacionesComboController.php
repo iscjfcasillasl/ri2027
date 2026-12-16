@@ -128,6 +128,7 @@ final class PublicacionesComboController extends Controller
                 'publicaciones' => $publicaciones,
                 'outbox' => $outbox,
                 'eventos_directos' => app(NotificacionDirectaEventoService::class)->listarEventosDisponibles(),
+                'base_url' => rtrim(url('/'), '/'),
                 'portada_default_url' => $this->service->resolverPortadaPorDefectoEvento(),
                 'marco_oficial_url' => '/images/marcos/marco_oficial_publicacion.svg',
                 'endpoints' => [

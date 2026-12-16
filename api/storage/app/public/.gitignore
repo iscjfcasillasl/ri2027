@@ -1,2 +1,5 @@
 *
 !.gitignore
+!plantillas_media/
+!plantillas_media/oficiales/
+!plantillas_media/oficiales/*

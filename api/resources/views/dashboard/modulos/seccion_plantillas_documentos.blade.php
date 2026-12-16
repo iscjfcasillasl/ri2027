@@ -343,10 +343,29 @@
                         <span>Pie</span>
                         <input type="color" id="inputFooterBg" class="ed-ctl-color" value="#11244D">
                     </label>
-                    <label class="ed-inline-field" title="URL o ruta pública de imagen de fondo del documento">
-                        <span>Fondo Img:</span>
-                        <input type="text" id="inputBackgroundImageUrl" class="ed-ctl-input w-36" placeholder="/img/fondo.png">
-                    </label>
+                    <div class="ed-inline-field" title="Fondo gráfico oficial de la hoja">
+                        <span>Fondo Hoja:</span>
+                        <select id="selectFondoRapidoPlantilla" class="ed-ctl-select">
+                            <option value="">Sin fondo</option>
+                            <option value="/storage/plantillas_media/oficiales/fondo_marco_tecnm.jpg">Marco Oficial TecNM / ITNN</option>
+                            <option value="__CUSTOM__">Personalizado</option>
+                        </select>
+                        <button type="button" id="btnSubirFondoPlantilla" class="ed-ctl-btn" data-studio-action="upload-background" title="Subir imagen de fondo (PNG, JPG o WEBP)">
+                            <x-ui.heroicon name="photo" class="w-3.5 h-3.5" />
+                            <span>Subir</span>
+                        </button>
+                        <select id="selectBackgroundFit" class="ed-ctl-select" title="Ajuste de imagen de fondo">
+                            <option value="fill">Estirar</option>
+                            <option value="cover">Cubrir</option>
+                            <option value="contain">Contener</option>
+                        </select>
+                        <input type="range" id="inputBackgroundOpacity" class="w-16" min="10" max="100" step="2" value="94" title="Opacidad del fondo">
+                        <span id="labelBackgroundOpacity" class="text-[11px] font-bold text-slate-600">94%</span>
+                        <button type="button" id="btnQuitarFondoPlantilla" class="ed-ctl-btn" data-studio-action="clear-background" title="Quitar imagen de fondo">
+                            <x-ui.heroicon name="trash" class="w-3.5 h-3.5" />
+                        </button>
+                        <input type="text" id="inputBackgroundImageUrl" class="ed-ctl-input w-32" placeholder="/storage/plantillas_media/..." title="Ruta o URL de imagen de fondo">
+                    </div>
                     <label class="ed-inline-field" title="Texto de marca de agua diagonal (opcional)">
                         <span>Marca agua:</span>
                         <input type="text" id="inputWatermarkText" class="ed-ctl-input w-28" placeholder="Opcional">

@@ -482,6 +482,7 @@
     <script src="{{ asset('js/modulos/psicometrico-vocacional.js') }}?v={{ file_exists(public_path('js/modulos/psicometrico-vocacional.js')) ? filemtime(public_path('js/modulos/psicometrico-vocacional.js')) : '1' }}"></script>
     <script src="{{ asset('js/modulos/reprogramaciones.js') }}?v={{ file_exists(public_path('js/modulos/reprogramaciones.js')) ? filemtime(public_path('js/modulos/reprogramaciones.js')) : '1' }}"></script>
     <script src="{{ asset('js/modulos/rubricas-dictamenes.js') }}?v={{ file_exists(public_path('js/modulos/rubricas-dictamenes.js')) ? filemtime(public_path('js/modulos/rubricas-dictamenes.js')) : '1' }}"></script>
+    <script src="{{ asset('js/modulos/comites-evaluacion.js') }}?v={{ file_exists(public_path('js/modulos/comites-evaluacion.js')) ? filemtime(public_path('js/modulos/comites-evaluacion.js')) : '1' }}"></script>
     <script type="module" src="{{ asset('js/modulos/mapa-fortalezas-vocacional.js') }}?v={{ file_exists(public_path('js/modulos/mapa-fortalezas-vocacional.js')) ? filemtime(public_path('js/modulos/mapa-fortalezas-vocacional.js')) : '1' }}"></script>
     <script type="module" src="{{ asset('js/modulos/orientador-vocacional.js') }}?v={{ file_exists(public_path('js/modulos/orientador-vocacional.js')) ? filemtime(public_path('js/modulos/orientador-vocacional.js')) : '1' }}"></script>
     <script type="module" src="{{ asset('js/modulos/estudio-visual-v34.js') }}?v={{ file_exists(public_path('js/modulos/estudio-visual-v34.js')) ? filemtime(public_path('js/modulos/estudio-visual-v34.js')) : '1' }}"></script>

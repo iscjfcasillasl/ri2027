@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 155">
+  <rect width="460" height="155" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <g transform="translate(14,14)">
+    <polygon points="68,18 22,102 114,102" fill="none" stroke="#CBD5E1" stroke-width="3"/>
+    <circle cx="68" cy="24" r="20" fill="#0F766E"/><text x="68" y="30" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#FFFFFF">25</text>
+    <circle cx="24" cy="100" r="18" fill="#11244D"/><text x="24" y="106" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">4</text>
+    <circle cx="112" cy="100" r="18" fill="#11244D"/><text x="112" y="106" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">9</text>
+  </g>
+  <g transform="translate(162,14)">
+    <polygon points="68,18 22,102 114,102" fill="none" stroke="#CBD5E1" stroke-width="3"/>
+    <circle cx="68" cy="24" r="20" fill="#0F766E"/><text x="68" y="30" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#FFFFFF">49</text>
+    <circle cx="24" cy="100" r="18" fill="#11244D"/><text x="24" y="106" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">9</text>
+    <circle cx="112" cy="100" r="18" fill="#11244D"/><text x="112" y="106" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">16</text>
+  </g>
+  <g transform="translate(310,14)">
+    <polygon points="68,18 22,102 114,102" fill="none" stroke="#F5AE06" stroke-width="3" stroke-dasharray="5 3"/>
+    <circle cx="68" cy="24" r="20" fill="#F5AE06"/><text x="68" y="31" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="900" fill="#11244D">X</text>
+    <circle cx="24" cy="100" r="18" fill="#11244D"/><text x="24" y="106" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">16</text>
+    <circle cx="112" cy="100" r="18" fill="#11244D"/><text x="112" y="106" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">25</text>
+  </g>
+</svg>

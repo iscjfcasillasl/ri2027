@@ -132,29 +132,26 @@
         'images/logos/logo-reto-iguana.png'
     );
 
-    // Fondo, Encabezado y Pie Oficiales TecNM (siempre con respaldo real en disco)
+    // SPEC-036: Respetar estrictamente el diseño de la plantilla — NUNCA inventar fondo si la plantilla no tiene uno
     $fondoPlantillaUrl = null;
-    foreach (array_filter([$doc?->ruta_fondo ?? null, 'img/background_frame.jpg', 'img/fondo_diploma_reto_iguana.png']) as $candFondo) {
-        $relFondo = ltrim((string) $candFondo, '/');
+    if (!empty($doc?->ruta_fondo)) {
+        $relFondo = ltrim((string) $doc->ruta_fondo, '/');
         if (is_file(public_path($relFondo))) {
             $fondoPlantillaUrl = asset($relFondo);
-            break;
         }
     }
     $encabezadoPlantillaUrl = null;
-    foreach (array_filter([$doc?->ruta_encabezado ?? null, 'img/header_logos.png', 'img/encabezado_documentos_oficiales.png']) as $candEnc) {
-        $relEnc = ltrim((string) $candEnc, '/');
+    if (!empty($doc?->ruta_encabezado)) {
+        $relEnc = ltrim((string) $doc->ruta_encabezado, '/');
         if (is_file(public_path($relEnc))) {
             $encabezadoPlantillaUrl = asset($relEnc);
-            break;
         }
     }
     $piePlantillaUrl = null;
-    foreach (array_filter([$doc?->ruta_pie_pagina ?? null, 'img/footer.png', 'img/pie_documentos_tecnm.png']) as $candPie) {
-        $relPie = ltrim((string) $candPie, '/');
+    if (!empty($doc?->ruta_pie_pagina)) {
+        $relPie = ltrim((string) $doc->ruta_pie_pagina, '/');
         if (is_file(public_path($relPie))) {
             $piePlantillaUrl = asset($relPie);
-            break;
         }
     }
 
@@ -179,20 +176,21 @@
             </p>
         </div>
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
-            <a href="{{ route('reconocimiento.pdf', ['folio' => $folio]) }}" class="ri-btn ri-btn-primary text-xs cursor-pointer shadow-md inline-flex items-center gap-1.5" title="Descargar Reconocimiento Oficial en formato Tamaño Carta">
-                <i class="fas fa-file-pdf"></i>
-                <span>Descargar Reconocimiento PDF (Carta)</span>
+            <a href="{{ route('reconocimiento.pdf', ['folio' => $folio]) }}" class="ri-btn ri-btn-primary text-xs cursor-pointer shadow-md inline-flex items-center gap-1.5" title="Descargar Reconocimiento Oficial en PDF">
+                <x-ui.heroicon name="arrow-down-tray" class="w-4 h-4" />
+                <span>Reconocimiento PDF</span>
             </a>
-            <a href="{{ route('reconocimientos.v34.kardex_estudiante') }}" target="_blank" rel="noopener noreferrer" class="ri-btn ri-btn-outline text-xs cursor-pointer inline-flex items-center gap-1.5" title="Descargar Kárdex Integral Oficial (Oficio con resultados y perfil orientativo)">
-                <i class="fas fa-file-lines"></i>
-                <span>Descargar Kárdex Oficial (Oficio PDF)</span>
+            <a href="{{ route('reconocimientos.v34.kardex_estudiante') }}" target="_blank" rel="noopener noreferrer" class="ri-btn ri-btn-outline text-xs cursor-pointer inline-flex items-center gap-1.5" title="Descargar Kárdex Integral Oficial">
+                <x-ui.heroicon name="document-text" class="w-4 h-4" />
+                <span>Kárdex PDF</span>
             </a>
-            <button type="button" id="btnImprimirReconocimientoAlumno" data-ri-action="print" class="ri-btn ri-btn-outline text-xs cursor-pointer inline-flex items-center gap-1.5">
-                <i class="fas fa-print"></i>
-                <span>Imprimir Reconocimiento (Carta)</span>
+            <button type="button" id="btnImprimirReconocimientoAlumno" data-ri-action="print" class="ri-btn ri-btn-outline text-xs cursor-pointer inline-flex items-center gap-1.5" title="Imprimir documento">
+                <x-ui.heroicon name="printer" class="w-4 h-4" />
+                <span class="sr-only sm:not-sr-only">Imprimir</span>
             </button>
-            <a href="{{ $urlQrProtegida }}" target="_blank" rel="noopener noreferrer" class="ri-btn ri-btn-ghost text-xs cursor-pointer">
-                <i class="fas fa-qrcode mr-1"></i> Verificar en Libro Maestro
+            <a href="{{ $urlQrProtegida }}" target="_blank" rel="noopener noreferrer" class="ri-btn ri-btn-ghost text-xs cursor-pointer inline-flex items-center gap-1.5" title="Verificar autenticidad en Libro Maestro">
+                <x-ui.heroicon name="qr-code" class="w-4 h-4" />
+                <span>QR</span>
             </a>
         </div>
     </div>
@@ -254,7 +252,61 @@
         </section>
     @endif
 
-    <!-- LIENZO OFICIAL UNIFICADO (IDÉNTICO A PDF TAMAÑO CARTA Y A IMPRESIÓN) -->
+    <!-- LIENZO OFICIAL UNIFICADO 1:1 CON ESTUDIO VISUAL v3.4 (VISTA PREVIA = PDF = IMPRESIÓN · SPEC-037) -->
+    @php
+        $htmlPreviewV34 = null;
+        try {
+            $pltV34Rec = \Illuminate\Support\Facades\DB::table('vw_doc_plantillas')
+                ->where('codigo_tipo_documento', 'CONSTANCIA_PARTICIPANTE')
+                ->where('estado_codigo', 'ACTIVA')
+                ->orderByDesc('updated_at')
+                ->first();
+            if ($pltV34Rec) {
+                $hydV34Rec = app(\App\Domains\Reconocimientos\Services\DynamicTokenHydratorService::class);
+                $renV34Rec = app(\App\Domains\Reconocimientos\Services\DocumentRenderService::class);
+                $datosPrevV34 = $hydV34Rec->obtenerDatosEstudianteReal($curp);
+                $datosPrevV34['destinatario']['nombre_completo'] = (string) ($doc?->nombre_impreso_destinatario ?? ($user?->name ?? 'Aspirante Sustentante'));
+                $datosPrevV34['destinatario']['curp'] = $curp;
+                $datosPrevV34['destinatario']['prefijo_genero'] = $prefijoParticipante;
+                $datosPrevV34['destinatario']['tipo'] = (string) ($doc?->tipo_destinatario ?? 'ALUMNO');
+                $datosPrevV34['plantel']['nombre_oficial'] = $nombrePlantelReco;
+                $datosPrevV34['plantel']['cct'] = $clavePlantel;
+                $datosPrevV34['plantel']['subsistema'] = $subsistemaReco;
+                $datosPrevV34['plantel']['municipio'] = $municipioReco;
+                $datosPrevV34['registro']['folio_principal'] = $folio;
+                $datosPrevV34['registro']['folio_participante'] = $folioParticipante;
+                $datosPrevV34['registro']['codigo_corto_qr'] = $folioUrlHex;
+                $datosPrevV34['registro']['url_verificacion_qr'] = $urlQrProtegida;
+                $qrRespPrev = app(\App\Http\Controllers\PsicometricoEstudianteController::class)->generarQrConLogo($folio);
+                $datosPrevV34['registro']['qr_png_base64'] = 'data:image/png;base64,' . base64_encode((string) $qrRespPrev->getContent());
+                $datosPrevV34['registro']['libro'] = (string) $numeroLibro;
+                $datosPrevV34['registro']['hoja'] = str_pad((string) $numeroHoja, 3, '0', STR_PAD_LEFT);
+                $datosPrevV34['registro']['numero_registro'] = str_pad((string) $numeroRegistroHoja, 2, '0', STR_PAD_LEFT);
+                $datosPrevV34['registro']['fecha_emision'] = $fechaExpedicionFmt;
+                $datosPrevV34['registro']['sello_corto'] = substr($selloHash, 0, 12) . '...' . substr($selloHash, -8);
+                $datosPrevV34['registro']['fase'] = str_replace('_', ' ', (string) ($doc?->fase_premiacion ?? 'FASE 1'));
+                $datosPrevV34['institucion']['director_nombre'] = $nombreDirector;
+                $datosPrevV34['institucion']['director_cargo'] = $cargoDirector;
+                $datosPrevV34['documento']['lugar_y_fecha'] = 'Ruiz, Nayarit, a ' . $fechaExpedicionFmt;
+
+                $htmlPreviewV34 = $renV34Rec->renderizarHtmlDocumento((array) $pltV34Rec, $datosPrevV34, false);
+            }
+        } catch (\Throwable) {
+            $htmlPreviewV34 = null;
+        }
+    @endphp
+
+    @if(!empty($htmlPreviewV34))
+        <div id="lienzoReconocimiento"
+             data-origen-plantilla="studio-v34"
+             class="ri-doc-preview-shell bg-white shadow-xl rounded-2xl relative mx-auto overflow-hidden border border-slate-200">
+            <iframe
+                id="iframeLienzoReconocimiento"
+                title="Vista previa oficial del Reconocimiento"
+                srcdoc="{{ $htmlPreviewV34 }}"
+                class="ri-doc-preview-frame"></iframe>
+        </div>
+    @else
     <div id="lienzoReconocimiento"
          class="bg-white text-slate-900 shadow-lg rounded-xl relative mx-auto overflow-hidden border border-slate-200"
          style="width: 100%; max-width: 816px; min-height: 1056px;">
@@ -423,6 +475,7 @@
             </footer>
         </div>
     </div>
+    @endif
 
 </div>
 

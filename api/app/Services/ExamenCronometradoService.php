@@ -66,13 +66,42 @@ class ExamenCronometradoService
             $segundosRestantes = 0;
         }
 
-        // 3. Recuperación de avance: obtener respuestas previamente registradas
+        // 3. Recuperación de avance: obtener respuestas y evidencias previamente registradas (SPEC-035)
         $respuestasPrevias = RespuestaAlumno::where('folio_examen', $folioExamen)
+            ->whereNotNull('letra_opcion_seleccionada')
             ->pluck('letra_opcion_seleccionada', 'clave_reactivo')
             ->toArray();
 
+        $evidenciasPrevias = [];
+        foreach (DB::table('vw_examen_evidencias_alumno')->where('folio_examen', $folioExamen)->whereNotNull('ruta_evidencia_imagen')->get() as $evRow) {
+            $evidenciasPrevias[(string) $evRow->clave_reactivo] = [
+                'ruta' => (string) $evRow->ruta_evidencia_imagen,
+                'url'  => asset('storage/' . ltrim((string) $evRow->ruta_evidencia_imagen, '/')),
+                'hash' => (string) ($evRow->hash_sha256_evidencia ?? ''),
+            ];
+        }
+
         // 4. Preparar lista de reactivos con orden determinista y opciones barajadas
         $reactivosFormateados = $this->prepararReactivosConAleatorizacion($examen);
+
+        $evidenciasRequeridas = 0;
+        $evidenciasCargadas = 0;
+        $evidenciasPendientesClaves = [];
+        $evidenciasPendientesNumeros = [];
+        foreach ($reactivosFormateados as $idxR => $rItem) {
+            $pideEv = (bool) ($rItem['requiere_evidencia'] ?? false)
+                || in_array((string) ($rItem['codigo_tipo_pregunta'] ?? ''), ['EVI', 'ABI_EVI', 'ABI_JUS'], true);
+            if ($pideEv) {
+                $evidenciasRequeridas++;
+                $claveR = (string) $rItem['clave_reactivo'];
+                if (! empty($evidenciasPrevias[$claveR]['ruta'])) {
+                    $evidenciasCargadas++;
+                } else {
+                    $evidenciasPendientesClaves[] = $claveR;
+                    $evidenciasPendientesNumeros[] = $idxR + 1;
+                }
+            }
+        }
 
         $aciertos = 0;
         if ($finalizado) {
@@ -111,6 +140,39 @@ class ExamenCronometradoService
             ],
             'reactivos' => $reactivosFormateados,
             'respuestas' => $respuestasPrevias,
+            'evidencias' => $evidenciasPrevias,
+            'resumen_evidencias' => [
+                'requeridas'         => $evidenciasRequeridas,
+                'cargadas'           => $evidenciasCargadas,
+                'pendientes_claves'  => $evidenciasPendientesClaves,
+                'pendientes_numeros' => $evidenciasPendientesNumeros,
+            ],
+        ];
+    }
+
+    /**
+     * Registra evidencia fotográfica/PDF con hash SHA-256 para reactivos con requiere_evidencia = 1 (SPEC-035).
+     */
+    public function guardarEvidencia(string $folioExamen, string $claveReactivo, string $rutaEvidencia, string $hashSha256): array
+    {
+        $examen = Examen::findOrFail($folioExamen);
+        if (in_array($examen->codigo_estado, ['TERM', 'EVAL', 'EXPI'], true)) {
+            throw new \DomainException('El examen ya ha finalizado; no es posible adjuntar nuevas evidencias.');
+        }
+
+        DB::statement('CALL sp_guardar_evidencia_respuesta_hash(?, ?, ?, ?)', [
+            $folioExamen,
+            $claveReactivo,
+            $rutaEvidencia,
+            $hashSha256,
+        ]);
+
+        return [
+            'folio_examen'   => $folioExamen,
+            'clave_reactivo' => $claveReactivo,
+            'ruta'           => $rutaEvidencia,
+            'url'            => asset('storage/' . ltrim($rutaEvidencia, '/')),
+            'hash'           => $hashSha256,
         ];
     }
 
@@ -190,6 +252,37 @@ class ExamenCronometradoService
 
             if (in_array($examen->codigo_estado, ['ENTR', 'EXPI', 'EVAL'], true)) {
                 return $examen;
+            }
+
+            // SPEC-036: Validar en backend que todos los reactivos con requiere_evidencia = 1 tengan archivo cargado
+            // antes de permitir cierre manual (solo se omite cuando el reloj oficial expiró).
+            if (! $porExpiracion) {
+                $examenCompleto = $this->recargarExamen($folioExamen);
+                $reactivosOrdenados = $this->prepararReactivosConAleatorizacion($examenCompleto);
+                $evidenciasRegistradas = DB::table('vw_examen_evidencias_alumno')
+                    ->where('folio_examen', $folioExamen)
+                    ->whereNotNull('ruta_evidencia_imagen')
+                    ->where('ruta_evidencia_imagen', '<>', '')
+                    ->pluck('clave_reactivo')
+                    ->all();
+                $evidenciasSet = array_flip($evidenciasRegistradas);
+
+                $faltantesNums = [];
+                foreach ($reactivosOrdenados as $idxEv => $itemEv) {
+                    $exige = (bool) ($itemEv['requiere_evidencia'] ?? false)
+                        || in_array((string) ($itemEv['codigo_tipo_pregunta'] ?? ''), ['EVI', 'ABI_EVI', 'ABI_JUS'], true);
+                    if ($exige && ! isset($evidenciasSet[$itemEv['clave_reactivo']])) {
+                        $faltantesNums[] = '#' . ($idxEv + 1);
+                    }
+                }
+
+                if ($faltantesNums !== []) {
+                    throw new DomainException(
+                        'Falta adjuntar evidencia obligatoria en ' . count($faltantesNums)
+                        . ' pregunta(s) (' . implode(', ', $faltantesNums)
+                        . ') antes de concluir este eje.'
+                    );
+                }
             }
 
             $nuevoEstado = $porExpiracion ? 'EXPI' : 'EVAL';
