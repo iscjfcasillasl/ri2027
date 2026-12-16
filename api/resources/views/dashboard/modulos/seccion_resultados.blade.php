@@ -9,36 +9,41 @@
         $maxPuntos = count($puntajes) > 0 ? max($puntajes) : 0;
         $totalFinalistas = count(array_filter($resultados, fn($r) => !empty($r['es_finalista']) || (($r['posicion_ranking'] ?? 99) <= 3)));
 
-        // Historial personal y Pase Directo para el estudiante (PLA-128)
+        // Historial personal y Pase Directo para el estudiante (SPEC-026: 100 % CQRS View-Only, cero CURP/plantel quemado)
+        $ejesCatalogoResultados = \Illuminate\Support\Facades\DB::table('vw_cat_ejes_conocimiento_activos')
+            ->where('codigo_eje', '<>', 'MATEMATICAS')
+            ->orderBy('nombre')
+            ->get();
         $historialExamenes = collect();
         $documentosHistorial = collect();
         $paseDirectoDoc = null;
         if ($esAlumno && !empty($curpActual)) {
-            $historialExamenes = \Illuminate\Support\Facades\DB::table('examenes_hechos as eh')
-                ->leftJoin('convocatorias as c', 'c.codigo_convocatoria', '=', 'eh.codigo_convocatoria')
-                ->leftJoin('cat_ejes_conocimiento as eje', 'eje.codigo_eje', '=', 'eh.codigo_eje')
-                ->leftJoin('cat_estados_examen as est', 'est.codigo_estado', '=', 'eh.codigo_estado')
-                ->where('eh.curp', $curpActual)
-                ->select([
-                    'eh.folio_examen',
-                    'eh.codigo_convocatoria',
-                    'c.nombre as nombre_convocatoria',
-                    'eh.codigo_eje',
-                    'eje.nombre as nombre_eje',
-                    'eh.fecha_programada',
-                    'eh.calificacion_obtenida',
-                    'eh.codigo_estado',
-                    'est.nombre as nombre_estado',
-                ])
-                ->orderByDesc('eh.fecha_programada')
-                ->get();
+            $ejesMapaRes = $ejesCatalogoResultados->pluck('nombre', 'codigo_eje')->all();
+            $convActualRes = \Illuminate\Support\Facades\DB::table('vw_convocatorias_catalogo')
+                ->where('activo', 1)
+                ->orderByDesc('anio')
+                ->first();
+            $historialExamenes = \Illuminate\Support\Facades\DB::table('vw_resultados_alumnos_detalle')
+                ->where('curp_alumno', $curpActual)
+                ->orderByDesc('folio_examen')
+                ->get()
+                ->map(static function ($row) use ($ejesMapaRes, $convActualRes) {
+                    $row->codigo_convocatoria = $row->codigo_convocatoria ?? ($convActualRes?->codigo_convocatoria ?? '');
+                    $row->nombre_convocatoria = $row->nombre_convocatoria ?? ($convActualRes?->nombre ?? '');
+                    $row->nombre_eje = $ejesMapaRes[$row->codigo_eje ?? ''] ?? ($row->codigo_eje ?? '');
+                    $row->calificacion_obtenida = $row->puntaje_total ?? null;
+                    $row->codigo_estado = $row->codigo_estado_examen ?? 'EVAL';
+                    $row->nombre_estado = $row->codigo_estado_examen ?? 'Evaluado';
+                    $row->fecha_programada = $row->fecha_programada ?? null;
+                    return $row;
+                });
             $documentosHistorial = \Illuminate\Support\Facades\DB::table('vw_documentos_expedidos_detalle')
                 ->where('curp_destinatario', $curpActual)
                 ->orderByDesc('fecha_expedicion')
                 ->get();
             $paseDirectoDoc = $documentosHistorial->firstWhere('codigo_tipo_documento', 'PASE_DIRECTO_ITNN');
 
-            // Expedición automática de Pase Directo si el estudiante califica por mérito (PLA-128)
+            // Expedición automática de Pase Directo si el estudiante califica por mérito
             if (!$paseDirectoDoc) {
                 $esAcreedorPase = $documentosHistorial->contains('codigo_tipo_documento', 'DIPLOMA_GANADOR')
                     || $historialExamenes->where('calificacion_obtenida', '>=', 80)->isNotEmpty()
@@ -46,22 +51,29 @@
 
                 if ($esAcreedorPase) {
                     try {
-                        $nombreAspirante = (string) ($user?->name ?? 'Estudiante Sustentante');
-                        $cvePlantelAsp = (string) ($user?->clave_plantel_asignada ?? '18DCT0100F');
-                        \Illuminate\Support\Facades\DB::statement('CALL sp_expedir_documento_foliado(?, ?, ?, ?, ?, ?, ?, @p_folio, @p_sello, @p_qr)', [
-                            'PLANTILLA-PASE-ITNN',
-                            'ALUMNO',
-                            $curpActual,
-                            $cvePlantelAsp,
-                            $nombreAspirante,
-                            'Acreditación Oficial de Pase Directo al Instituto Tecnológico del Norte de Nayarit por Mérito y Rendimiento Sobresaliente en los Ejes de Conocimiento Oficiales',
-                            'DITN010101HNNDIR01'
-                        ]);
-                        $documentosHistorial = \Illuminate\Support\Facades\DB::table('vw_documentos_expedidos_detalle')
-                            ->where('curp_destinatario', $curpActual)
-                            ->orderByDesc('fecha_expedicion')
-                            ->get();
-                        $paseDirectoDoc = $documentosHistorial->firstWhere('codigo_tipo_documento', 'PASE_DIRECTO_ITNN');
+                        $nombreAspirante = (string) ($user?->name ?? '');
+                        $cvePlantelAsp = (string) ($user?->clave_plantel_asignada
+                            ?? \Illuminate\Support\Facades\DB::table('vw_alumnos_perfil')->where('curp', $curpActual)->value('clave_plantel_actual')
+                            ?? '');
+                        $curpFirmante = (string) (\Illuminate\Support\Facades\DB::table('vw_historial_directores_itnn')->where('vigente', 'S')->orderByDesc('fecha_inicio')->value('curp_director') ?? '');
+                        $perfilInstRes = \Illuminate\Support\Facades\DB::table('vw_perfil_institucional_completo')->first();
+                        $nomInstRes = trim((string) ($perfilInstRes?->nombre_oficial ?? ''));
+                        if ($cvePlantelAsp !== '' && $curpFirmante !== '') {
+                            \Illuminate\Support\Facades\DB::statement('CALL sp_expedir_documento_foliado(?, ?, ?, ?, ?, ?, ?, @p_folio, @p_sello, @p_qr)', [
+                                'PLANTILLA-PASE-ITNN',
+                                'ALUMNO',
+                                $curpActual,
+                                $cvePlantelAsp,
+                                $nombreAspirante,
+                                'Acreditación Oficial de Pase Directo al ' . $nomInstRes . ' por Mérito y Rendimiento Sobresaliente',
+                                $curpFirmante,
+                            ]);
+                            $documentosHistorial = \Illuminate\Support\Facades\DB::table('vw_documentos_expedidos_detalle')
+                                ->where('curp_destinatario', $curpActual)
+                                ->orderByDesc('fecha_expedicion')
+                                ->get();
+                            $paseDirectoDoc = $documentosHistorial->firstWhere('codigo_tipo_documento', 'PASE_DIRECTO_ITNN');
+                        }
                     } catch (\Throwable) {}
                 }
             }
@@ -423,13 +435,15 @@
     <div class="ri-card overflow-hidden">
         <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200">
             <h3 class="ri-section-title text-sm">Listado Oficial de Sustentantes y Calificaciones</h3>
-            <select id="filtroEjeResultados" class="ri-select text-xs sm:w-64" aria-label="Filtrar resultados por eje temático">
-                <option value="">Todos los Ejes Temáticos</option>
-                <option value="MAT">Matemáticas</option>
-                <option value="FIS">Física</option>
-                <option value="QUI">Química</option>
-                <option value="BIO">Biología</option>
-            </select>
+            <div class="ri-input-icon-wrap sm:w-64">
+                <span class="ri-input-icon-slot" aria-hidden="true"><x-ui.heroicon name="funnel" class="w-4 h-4" /></span>
+                <select id="filtroEjeResultados" class="ri-select ri-input-with-icon text-xs w-full" aria-label="Filtrar resultados por eje temático">
+                    <option value="">Todos los Ejes Temáticos</option>
+                    @foreach($ejesCatalogoResultados as $ejeCat)
+                        <option value="{{ $ejeCat->codigo_eje }}">{{ $ejeCat->nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
         </div>
 
         @if(empty($resultados))

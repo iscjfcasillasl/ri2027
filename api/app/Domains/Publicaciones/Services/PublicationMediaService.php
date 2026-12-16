@@ -83,6 +83,18 @@ final class PublicationMediaService
             );
         }
 
+        // SPEC-025: Espejo físico en public/storage/ cuando public/storage no es symlink (Windows/XAMPP)
+        if (! is_link(public_path('storage'))) {
+            foreach ([$pathWeb, $pathThumb, $pathEmail] as $rel) {
+                $origen = storage_path('app/public/' . ltrim($rel, '/'));
+                $destino = public_path('storage/' . ltrim($rel, '/'));
+                $dirDest = dirname($destino);
+                if (is_file($origen) && (is_dir($dirDest) || @mkdir($dirDest, 0755, true))) {
+                    @copy($origen, $destino);
+                }
+            }
+        }
+
         $row = DB::selectOne(
             'CALL sp_pub_registrar_media_asset(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
@@ -101,7 +113,12 @@ final class PublicationMediaService
             ]
         );
 
-        return $row ? (array) $row : ['id' => $assetId];
+        $resultado = $row ? (array) $row : ['id' => $assetId];
+        $resultado['url_web'] = '/storage/' . ltrim($pathWeb, '/');
+        $resultado['url_thumb'] = '/storage/' . ltrim($pathThumb, '/');
+        $resultado['url_email'] = '/storage/' . ltrim($pathEmail, '/');
+
+        return $resultado;
     }
 
     /**

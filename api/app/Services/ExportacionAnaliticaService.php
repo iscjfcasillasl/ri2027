@@ -212,15 +212,20 @@ class ExportacionAnaliticaService
         $fechaHoy = date('d/m/Y H:i');
 
         // Document.xml
+        $perfilDocx = \Illuminate\Support\Facades\DB::table('vw_perfil_institucional_completo')->first();
+        $convDocx = \Illuminate\Support\Facades\DB::table('vw_convocatorias_catalogo')->where('activo', 1)->orderByDesc('anio')->first();
+        $institucionEsc = htmlspecialchars(mb_strtoupper(trim((string) ($perfilDocx?->nombre_oficial ?? '')), 'UTF-8'), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $certamenEsc = htmlspecialchars(mb_strtoupper(trim((string) ($convDocx?->nombre ?? 'RETO IGUANA')), 'UTF-8'), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+
         $docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
             . '<w:body>'
             . '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>'
             . '<w:r><w:rPr><w:b/><w:sz w:val="32"/><w:color w:val="1B396A"/></w:rPr>'
-            . '<w:t>INSTITUTO TECNOLÓGICO DEL NORTE DE NAYARIT</w:t></w:r></w:p>'
+            . "<w:t>{$institucionEsc}</w:t></w:r></w:p>"
             . '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>'
             . '<w:r><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="0F766E"/></w:rPr>'
-            . "<w:t>RETO IGUANA 2027 · {$tituloEsc}</w:t></w:r></w:p>"
+            . "<w:t>{$certamenEsc} · {$tituloEsc}</w:t></w:r></w:p>"
             . '<w:p><w:pPr><w:jc w:val="right"/></w:pPr>'
             . '<w:r><w:rPr><w:i/><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr>'
             . "<w:t>Generado el: {$fechaHoy}</w:t></w:r></w:p>"

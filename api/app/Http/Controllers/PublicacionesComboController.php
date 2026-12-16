@@ -513,7 +513,7 @@ final class PublicacionesComboController extends Controller
             $claveP = strtoupper(trim((string) $request->input('clave_plantel')));
             $plantel = DB::table('vw_planteles_detalle_completo')->where('clave_plantel', $claveP)->first();
             if ($plantel) {
-                $correoDestino = trim((string) ($plantel->correo_institucional ?? $plantel->director_correo ?? ''));
+                $correoDestino = trim((string) ($plantel->correo_contacto ?? $plantel->director_correo ?? ''));
                 $variables['plantel'] = $variables['plantel'] ?? trim((string) ($plantel->nombre ?? $claveP));
                 $variables['clave_plantel'] = $variables['clave_plantel'] ?? $claveP;
                 $variables['nombre'] = $variables['nombre'] ?? trim((string) ($plantel->director_nombre_completo ?? $plantel->nombre ?? 'Autoridad del Plantel'));

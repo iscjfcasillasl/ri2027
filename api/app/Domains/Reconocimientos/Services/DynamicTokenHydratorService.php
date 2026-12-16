@@ -44,34 +44,160 @@ final class DynamicTokenHydratorService
     }
 
     /**
-     * Construye datos realistas para Vista Previa Sandbox desde `vw_cat_campos_dinamicos`
-     * y el perfil institucional ITNN vigente.
+     * SPEC-026: Construye datos de Vista Previa Sandbox 100 % originados en BD real (`es_sandbox = 1`):
+     * `vw_planteles_sandbox`, `vw_alumnos_inscritos_resultados`, `vw_convocatorias_catalogo`,
+     * `vw_perfil_institucional_completo` y `vw_historial_directores_itnn`.
      *
      * @return array<string, mixed>
      */
     public function obtenerDatosSandbox(): array
     {
         $perfil = $this->perfilProvider->obtenerPerfilInstitucional();
-        $datos = [];
+        $perfilBd = DB::table('vw_perfil_institucional_completo')->first();
+        $director = DB::table('vw_historial_directores_itnn')->where('vigente', 'S')->orderByDesc('fecha_inicio')->first();
 
+        $conv = DB::table('vw_convocatorias_catalogo')
+            ->where('codigo_convocatoria', 'like', '%SANDBOX%')
+            ->orderByDesc('anio')
+            ->first()
+            ?? DB::table('vw_convocatorias_catalogo')->where('activo', 1)->orderByDesc('anio')->first()
+            ?? DB::table('vw_convocatorias_catalogo')->orderByDesc('anio')->first();
+
+        $clavesSandbox = DB::table('vw_planteles_sandbox')->pluck('clave_plantel')->all();
+        $plantelSbx = DB::table('vw_planteles_sandbox')->orderBy('clave_plantel')->first();
+        $alumnoSbx = $clavesSandbox !== []
+            ? DB::table('vw_alumnos_inscritos_resultados')->whereIn('clave_plantel', $clavesSandbox)->orderBy('curp_alumno')->first()
+            : null;
+        if (! $alumnoSbx) {
+            $alumnoSbx = DB::table('vw_alumnos_inscritos_resultados')->orderByDesc('fecha_inscripcion')->first();
+        }
+        if ($alumnoSbx && ! empty($alumnoSbx->clave_plantel)) {
+            $plantelSbx = DB::table('vw_planteles_sandbox')->where('clave_plantel', $alumnoSbx->clave_plantel)->first() ?? $plantelSbx;
+        }
+
+        return $this->construirContextoDesdeBd($perfil, $perfilBd, $director, $conv, $alumnoSbx, $plantelSbx);
+    }
+
+    /**
+     * SPEC-026: Construye datos oficiales 100 % reales para un estudiante específico desde vistas BD
+     * (nunca mezcla ni parte de datos ficticios del sandbox).
+     *
+     * @return array<string, mixed>
+     */
+    public function obtenerDatosEstudianteReal(string $curp): array
+    {
+        $curpNorm = strtoupper(trim($curp));
+        $perfil = $this->perfilProvider->obtenerPerfilInstitucional();
+        $perfilBd = DB::table('vw_perfil_institucional_completo')->first();
+        $director = DB::table('vw_historial_directores_itnn')->where('vigente', 'S')->orderByDesc('fecha_inicio')->first();
+
+        $alumno = DB::table('vw_alumnos_inscritos_resultados')
+            ->where('curp_alumno', $curpNorm)
+            ->orderByDesc('fecha_inscripcion')
+            ->first();
+
+        $conv = null;
+        if ($alumno && ! empty($alumno->codigo_convocatoria)) {
+            $conv = DB::table('vw_convocatorias_catalogo')
+                ->where('codigo_convocatoria', $alumno->codigo_convocatoria)
+                ->first();
+        }
+        $conv = $conv
+            ?? DB::table('vw_convocatorias_catalogo')->where('activo', 1)->orderByDesc('anio')->first()
+            ?? DB::table('vw_convocatorias_catalogo')->orderByDesc('anio')->first();
+
+        $plantel = ($alumno && ! empty($alumno->clave_plantel))
+            ? DB::table('vw_planteles_participantes_postal')->where('clave_plantel', $alumno->clave_plantel)->first()
+            : null;
+
+        return $this->construirContextoDesdeBd($perfil, $perfilBd, $director, $conv, $alumno, $plantel, $curpNorm);
+    }
+
+    /**
+     * @param array<string, mixed> $perfil
+     * @return array<string, mixed>
+     */
+    private function construirContextoDesdeBd(
+        array $perfil,
+        ?object $perfilBd,
+        ?object $director,
+        ?object $conv,
+        ?object $alumno,
+        ?object $plantel,
+        string $curpFallback = ''
+    ): array {
+        $datos = [];
         foreach ($this->listarCatalogoCampos() as $campo) {
             $token = trim((string) ($campo['placeholder_token'] ?? ''));
             $clave = trim($token, '{} ');
-            if ($clave === '') {
-                continue;
+            if ($clave !== '') {
+                $this->asignarPorRuta($datos, $clave, '');
             }
-            $this->asignarPorRuta($datos, $clave, (string) ($campo['valor_ejemplo_sandbox'] ?? ''));
         }
 
-        $datos['institucion']['nombre_oficial'] = $perfil['nombre_oficial'] ?? 'Instituto Tecnológico del Norte de Nayarit';
-        $datos['institucion']['leyenda_anual'] = $perfil['lema'] ?? 'Tecnología y Conocimiento para el Desarrollo Regional';
-        $datos['institucion']['lugar_expedicion'] = $perfil['lugar_expedicion'] ?? 'Ruiz, Nayarit, México';
-        $codigoQr = (string) ($datos['registro']['codigo_corto_qr'] ?? 'KDX-01A4');
-        $datos['registro']['url_verificacion_qr'] = url('/verificar-documento/' . urlencode($codigoQr));
-        $datos['documento']['numero_oficio'] = $datos['documento']['numero_oficio'] ?? ('ITNN/SUB-ACAD/RI-' . date('Y') . '/0042');
-        $datos['documento']['asunto'] = $datos['documento']['asunto'] ?? 'Kárdex Integral de Resultados y Perfil Vocacional — Reto Iguana 2027';
-        $datos['documento']['acuse_destinatario'] = $datos['documento']['acuse_destinatario'] ?? 'A QUIEN CORRESPONDA:';
-        $datos['documento']['lugar_y_fecha'] = ($datos['institucion']['lugar_expedicion'] ?? 'Ruiz, Nayarit') . ', a ' . date('d/m/Y');
+        $nombreCortoInst = trim((string) ($perfilBd?->nombre_corto ?? $perfil['nombre_corto'] ?? ''));
+        $nombreOficialInst = trim((string) ($perfilBd?->nombre_oficial ?? $perfil['nombre_oficial'] ?? ''));
+        $lemaInst = trim((string) ($perfilBd?->lema ?? $perfil['lema'] ?? ''));
+        $municipioInst = trim((string) ($perfilBd?->nombre_municipio ?? $perfilBd?->municipio ?? ''));
+        $estadoInst = trim((string) ($perfilBd?->nombre_estado ?? $perfilBd?->estado ?? ''));
+        $lugarExpedicion = trim(implode(', ', array_filter([$municipioInst, $estadoInst])));
+        if ($lugarExpedicion === '') {
+            $lugarExpedicion = trim((string) ($perfil['lugar_expedicion'] ?? ''));
+        }
+
+        $anioConv = (string) ($conv?->anio ?? date('Y'));
+        $nombreConv = trim((string) ($conv?->nombre ?? ''));
+        $codigoConv = trim((string) ($conv?->codigo_convocatoria ?? ''));
+
+        $curpAl = strtoupper(trim((string) ($alumno?->curp_alumno ?? $curpFallback)));
+        $nombreAl = trim((string) ($alumno?->nombre_completo ?? ''));
+        $correoAl = trim((string) ($alumno?->correo_electronico ?? ''));
+        $clavePlantelAl = trim((string) ($alumno?->clave_plantel ?? $plantel?->clave_plantel ?? ''));
+        $nombrePlantelAl = trim((string) ($alumno?->nombre_plantel ?? $plantel?->nombre ?? ''));
+        $subsistemaAl = trim((string) ($plantel?->codigo_subsistema ?? $plantel?->siglas_subsistema ?? ''));
+        $municipioPlantelAl = trim((string) ($plantel?->municipio ?? $plantel?->nombre_municipio ?? $municipioInst));
+
+        $folioBase = trim((string) ($alumno?->folio_participante_evento ?: $alumno?->folio_inscripcion ?: ($nombreCortoInst . '-' . $anioConv . '-' . substr($curpAl ?: '000001', -6))));
+        $codigoQr = strtoupper(substr(preg_replace('/[^A-Z0-9]/i', '', $folioBase) ?: ($anioConv . '0001'), -8));
+        $urlQr = url('/verificar-documento/' . urlencode($codigoQr));
+
+        $datos['institucion']['nombre_oficial'] = $nombreOficialInst;
+        $datos['institucion']['nombre_corto'] = $nombreCortoInst;
+        $datos['institucion']['leyenda_anual'] = $lemaInst;
+        $datos['institucion']['lugar_expedicion'] = $lugarExpedicion;
+        $datos['institucion']['director_nombre'] = trim((string) ($director?->nombre_director ?? $perfilBd?->director_nombre ?? ''));
+        $datos['institucion']['director_cargo'] = trim((string) ($director?->cargo_director ?? $perfilBd?->director_cargo ?? ''));
+
+        $datos['convocatoria']['codigo'] = $codigoConv;
+        $datos['convocatoria']['nombre'] = $nombreConv;
+        $datos['convocatoria']['anio'] = $anioConv;
+        $datos['certamen']['nombre'] = $nombreConv;
+        $datos['certamen']['anio'] = $anioConv;
+
+        $datos['destinatario']['nombre_completo'] = $nombreAl;
+        $datos['destinatario']['curp'] = $curpAl;
+        $datos['destinatario']['correo'] = $correoAl;
+        $datos['participante']['nombre'] = $nombreAl;
+        $datos['participante']['curp'] = $curpAl;
+
+        $datos['plantel']['cct'] = $clavePlantelAl;
+        $datos['plantel']['clave'] = $clavePlantelAl;
+        $datos['plantel']['nombre_oficial'] = $nombrePlantelAl;
+        $datos['plantel']['nombre'] = $nombrePlantelAl;
+        $datos['plantel']['subsistema'] = $subsistemaAl;
+        $datos['plantel']['municipio'] = $municipioPlantelAl;
+
+        $datos['registro']['folio_principal'] = $folioBase;
+        $datos['registro']['codigo_corto_qr'] = $codigoQr;
+        $datos['registro']['url_verificacion_qr'] = $urlQr;
+        $datos['registro']['libro'] = $anioConv;
+        $datos['registro']['hoja'] = '001';
+        $datos['registro']['fecha_emision'] = date('d/m/Y');
+
+        $datos['documento']['numero_oficio'] = trim($nombreCortoInst, '/') . '/SUB-ACAD/' . $anioConv . '/' . $codigoQr;
+        $datos['documento']['asunto'] = 'Kárdex Integral de Resultados y Perfil Vocacional — ' . $nombreConv;
+        $datos['documento']['acuse_destinatario'] = $nombreAl !== '' ? $nombreAl : 'A QUIEN CORRESPONDA:';
+        $datos['documento']['lugar_y_fecha'] = ($lugarExpedicion !== '' ? $lugarExpedicion . ', a ' : '') . date('d/m/Y');
         $datos['documento']['pagina_actual'] = '1';
         $datos['documento']['total_paginas'] = '1';
         $datos['documento']['paginacion_texto'] = 'Página 1 de 1';

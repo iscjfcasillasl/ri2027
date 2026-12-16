@@ -11,11 +11,16 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
-#[Title('Comunicado Oficial — Reto Iguana 2027 | ITNN')]
+#[Title('Comunicado Oficial — Reto Iguana | ITNN')]
 class NoticiaEditorial extends Component
 {
     public string $codigo;
     public ?object $noticia = null;
+    public array $bloquesEditorial = [];
+    public array $metaEditorial = [];
+    public bool $esPublicacionV34 = false;
+    public string $nombreCertamenVigente = '';
+    public int $minutosLectura = 1;
     public array $comentarios = [];
     public array $relacionadas = [];
     public int $totalReacciones = 0;
@@ -36,9 +41,70 @@ class NoticiaEditorial extends Component
             ->where('codigo_noticia', $this->codigo)
             ->first();
 
+        // SPEC-025: Si no existe en catálogo legado, resolver desde `vw_pub_publicaciones_gestion` (por ID o meta.slug)
+        if (! $this->noticia) {
+            $slugSeguro = str_replace(['%', '_', '"', '\\'], '', $this->codigo);
+            $haySesion = (bool) (auth('web')->check() || auth('api')->check());
+            $pubQuery = DB::table('vw_pub_publicaciones_gestion')
+                ->where('estado_cod', 'PUBLICADA')
+                ->where(function ($q) use ($slugSeguro) {
+                    $q->where('id', $this->codigo)
+                      ->orWhere('content_schema_json', 'like', '%"slug":"' . $slugSeguro . '"%');
+                });
+            if (! $haySesion) {
+                $pubQuery->where('audiencia_cod', 'TODOS_PUBLICO');
+            }
+            $pub = $pubQuery->first();
+
+            if ($pub) {
+                $schema = is_string($pub->content_schema_json ?? null)
+                    ? json_decode((string) $pub->content_schema_json, true)
+                    : (is_array($pub->content_schema_json ?? null) ? $pub->content_schema_json : []);
+                $meta = is_array($schema['meta'] ?? null) ? $schema['meta'] : [];
+                $bloques = is_array($schema['bloques'] ?? null) ? $schema['bloques'] : [];
+                $perfilBd = DB::table('vw_perfil_institucional_completo')->first();
+                $directorBd = DB::table('vw_historial_directores_itnn')->where('vigente', 'S')->orderByDesc('fecha_inicio')->first();
+
+                $this->esPublicacionV34 = true;
+                $this->metaEditorial = [
+                    'slug'                  => (string) ($meta['slug'] ?? $pub->id),
+                    'portada_url'           => (string) ($meta['portada_url'] ?? '/images/logos/logo-reto-iguana.png'),
+                    'aplicar_marco_oficial' => array_key_exists('aplicar_marco_oficial', $meta) ? (bool) $meta['aplicar_marco_oficial'] : true,
+                    'marco_oficial_url'     => (string) ($meta['marco_oficial_url'] ?? '/images/marcos/marco_oficial_publicacion.svg'),
+                ];
+                $this->bloquesEditorial = $bloques;
+
+                $this->noticia = (object) [
+                    'codigo_noticia'      => (string) $pub->id,
+                    'titulo'              => (string) ($pub->titulo ?? 'Comunicado Oficial'),
+                    'resumen'             => (string) ($pub->resumen_corto ?? $pub->subtitulo ?? ''),
+                    'contenido'           => '',
+                    'imagen_portada'      => ltrim($this->metaEditorial['portada_url'], '/'),
+                    'nombre_departamento' => (string) ($pub->departamento_emisor_nombre ?? $perfilBd?->nombre_oficial ?? $pub->departamento_emisor_cod ?? ''),
+                    'nombre_autor'        => trim((string) ($directorBd?->nombre_director ?? $perfilBd?->director_nombre ?? $perfilBd?->nombre_oficial ?? '')),
+                    'fecha_publicacion'   => (string) ($pub->publicado_at ?? $pub->updated_at ?? now()->toDateTimeString()),
+                    'total_reacciones'    => 0,
+                ];
+            }
+        }
+
         if (!$this->noticia) {
             abort(404, 'El comunicado o publicación solicitada no existe o no se encuentra disponible.');
         }
+
+        $convActiva = DB::table('vw_convocatorias_catalogo')->where('activo', 1)->orderByDesc('anio')->first();
+        $this->nombreCertamenVigente = trim((string) ($convActiva?->nombre ?? 'Reto Iguana'));
+
+        // Calcular tiempo de lectura real a 200 palabras/min
+        $textoPlano = trim((string) ($this->noticia->contenido ?? '') . ' ' . (string) ($this->noticia->resumen ?? ''));
+        foreach ($this->bloquesEditorial as $b) {
+            $textoPlano .= ' ' . strip_tags((string) ($b['html'] ?? $b['texto'] ?? ''));
+            if (is_array($b['items'] ?? null)) {
+                $textoPlano .= ' ' . implode(' ', $b['items']);
+            }
+        }
+        $palabras = str_word_count(trim($textoPlano));
+        $this->minutosLectura = max(1, (int) ceil($palabras / 200));
 
         $this->totalReacciones = (int) ($this->noticia->total_reacciones ?? 0);
 

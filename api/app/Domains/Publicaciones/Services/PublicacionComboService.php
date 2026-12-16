@@ -358,9 +358,20 @@ final class PublicacionComboService
             ->get();
 
         $curpsObjetivo = [];
+        $plantelesObjetivo = [];
+        $subsistemasObjetivo = [];
         foreach ($objetivos as $obj) {
-            if ((string) $obj->tipo_objetivo_cod === 'USUARIO_CURP') {
-                $curpsObjetivo[] = (string) $obj->clave_objetivo;
+            $tipoObj = strtoupper((string) $obj->tipo_objetivo_cod);
+            $claveObj = strtoupper(trim((string) $obj->clave_objetivo));
+            if ($claveObj === '') {
+                continue;
+            }
+            if ($tipoObj === 'USUARIO_CURP') {
+                $curpsObjetivo[] = $claveObj;
+            } elseif ($tipoObj === 'PLANTEL') {
+                $plantelesObjetivo[] = $claveObj;
+            } elseif ($tipoObj === 'SUBSISTEMA') {
+                $subsistemasObjetivo[] = $claveObj;
             }
         }
 
@@ -374,6 +385,27 @@ final class PublicacionComboService
                 $email = strtolower(trim((string) $persona->correo_electronico));
                 if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
                     $correos[$email] = true;
+                }
+            }
+        }
+
+        // SPEC-026: Resolver correos oficiales de objetivos PLANTEL y SUBSISTEMA desde vista CQRS
+        if ($plantelesObjetivo !== [] || $subsistemasObjetivo !== []) {
+            $qPlanteles = DB::table('vw_planteles_detalle_completo')->whereNull('deleted_at');
+            $qPlanteles->where(function ($sub) use ($plantelesObjetivo, $subsistemasObjetivo) {
+                if ($plantelesObjetivo !== []) {
+                    $sub->whereIn('clave_plantel', $plantelesObjetivo);
+                }
+                if ($subsistemasObjetivo !== []) {
+                    $sub->orWhereIn('codigo_subsistema', $subsistemasObjetivo);
+                }
+            });
+            foreach ($qPlanteles->limit(250)->get(['correo_contacto', 'director_correo']) as $pl) {
+                foreach ([(string) ($pl->correo_contacto ?? ''), (string) ($pl->director_correo ?? '')] as $cand) {
+                    $em = strtolower(trim($cand));
+                    if ($em !== '' && filter_var($em, FILTER_VALIDATE_EMAIL) !== false) {
+                        $correos[$em] = true;
+                    }
                 }
             }
         }
@@ -452,7 +484,7 @@ final class PublicacionComboService
     {
         $rol = strtoupper((string) ($user->codigo_rol ?? ''));
         $curp = strtoupper(trim((string) ($user->curp ?? '')));
-        $plantel = strtoupper(trim((string) ($user->clave_plantel ?? '')));
+        $plantel = strtoupper(trim((string) ($user->clave_plantel_asignada ?? $user->clave_plantel ?? '')));
 
         $subsistema = '';
         if ($plantel !== '') {

@@ -406,7 +406,10 @@
     </div>
 
     @php
-        $ejesCatAlum = \Illuminate\Support\Facades\DB::table('ejes_conocimiento')->orderBy('nombre')->get();
+        $ejesCatAlum = \Illuminate\Support\Facades\DB::table('vw_cat_ejes_conocimiento_activos')
+            ->where('codigo_eje', '<>', 'MATEMATICAS')
+            ->orderBy('nombre')
+            ->get();
         $esActorDemoAlum = str_starts_with(strtoupper((string) ($user?->curp ?? '')), 'DEMO')
             || str_starts_with(strtoupper((string) ($user?->curp ?? '')), 'SBX');
         $plantelesQueryAlum = \Illuminate\Support\Facades\DB::table('vw_planteles_medio_superior_detalle')

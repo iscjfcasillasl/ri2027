@@ -1,11 +1,16 @@
 @php
     $resumenMacro = $analiticaConsolidada['resumen'] ?? null;
     $macroAreasStats = $analiticaConsolidada['macroAreas'] ?? collect();
-    $totalInscritosMacro = (int) ($resumenMacro->total_alumnos_reales ?? 0);
+    $totalInscritosMacro = (int) ($resumenMacro->total_inscripciones_reales ?? $resumenMacro->total_alumnos_reales ?? 0);
     $totalExamenesFin = (int) ($resumenMacro->examenes_finalizados ?? 0);
     $totalPsi = (int) ($resumenMacro->total_evaluaciones_psi ?? 0);
     $totalRondasMision = (int) ($resumenMacro->total_rondas_mision_instinto ?? 0);
     $totalMacroDistrib = max(1, (int) $macroAreasStats->sum('total_estudiantes'));
+    $tasaConversionExamen = $totalInscritosMacro > 0 ? round(($totalExamenesFin / $totalInscritosMacro) * 100, 1) : 0.0;
+    $carrerasItnn = \Illuminate\Support\Facades\DB::table('vw_catalogo_carreras_orientacion')
+        ->where('ofertada_itnn', 1)
+        ->where('activa', 1)
+        ->get();
 @endphp
 
 <div class="space-y-4">
@@ -18,21 +23,21 @@
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
             <span class="ri-badge ri-badge-accent">{{ number_format($totalInscritosMacro) }} estudiantes registrados</span>
             <span class="ri-badge ri-badge-muted">{{ count($macroAreasStats) }} áreas con actividad</span>
-            <a href="{{ route('dashboard.exportar', ['modulo' => 'conversion', 'formato' => 'pdf']) }}" target="_blank" class="ri-btn ri-btn-outline text-xs px-3 py-1.5">
-                <i class="fas fa-file-pdf text-rose-600 mr-1"></i> Oficio PDF
+            <a href="{{ route('dashboard.exportar', ['modulo' => 'conversion', 'formato' => 'xlsx']) }}" target="_blank" title="Exportar tasa de conversión en Excel (.xlsx)" aria-label="Exportar tasa de conversión en Excel" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition">
+                <x-ui.heroicon name="arrow-down-tray" class="w-4 h-4" />
             </a>
-            <a href="{{ route('dashboard.exportar', ['modulo' => 'conversion', 'formato' => 'xlsx']) }}" target="_blank" class="ri-btn ri-btn-outline text-xs px-3 py-1.5">
-                <i class="fas fa-file-excel text-emerald-600 mr-1"></i> Excel
+            <a href="{{ route('dashboard.exportar', ['modulo' => 'conversion', 'formato' => 'pdf']) }}" target="_blank" title="Exportar tasa de conversión en PDF" aria-label="Exportar tasa de conversión en PDF" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                <x-ui.heroicon name="eye" class="w-4 h-4" />
             </a>
         </div>
     </div>
 
     <!-- Indicadores reales sin sesgo de oferta educativa -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="ri-stat-card">
-            <span class="ri-stat-label">Estudiantes Participantes</span>
+            <span class="ri-stat-label">Inscripciones Reales</span>
             <span class="ri-stat-value text-xl">{{ number_format($totalInscritosMacro) }}</span>
-            <span class="ri-help">Padrón total de aspirantes en planteles EMS</span>
+            <span class="ri-help">Sustentantes acreditados (`es_sandbox = 0`)</span>
         </div>
         <div class="ri-stat-card">
             <span class="ri-stat-label">Exámenes Finalizados</span>
@@ -40,9 +45,14 @@
             <span class="ri-help">Participación efectiva en evaluación académica</span>
         </div>
         <div class="ri-stat-card">
+            <span class="ri-stat-label">Tasa de Conversión a Examen</span>
+            <span class="ri-stat-value text-xl text-teal-700 dark:text-[#ffcd65]">{{ number_format($tasaConversionExamen, 1) }}%</span>
+            <span class="ri-help">Inscritos reales que concluyen evaluación</span>
+        </div>
+        <div class="ri-stat-card">
             <span class="ri-stat-label">Exploración Vocacional y Juego</span>
             <span class="ri-stat-value text-xl">{{ number_format($totalPsi + $totalRondasMision) }}</span>
-            <span class="ri-help">{{ number_format($totalPsi) }} cuestionarios · {{ number_format($totalRondasMision) }} etapas de Misión Instinto</span>
+            <span class="ri-help">{{ number_format($totalPsi) }} cuestionarios · {{ number_format($totalRondasMision) }} etapas · {{ count($carrerasItnn) }} carreras orientativas</span>
         </div>
     </div>
 

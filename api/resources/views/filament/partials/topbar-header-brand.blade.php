@@ -56,6 +56,5 @@
          alt="Logo Reto Iguana"
          width="56"
          height="44"
-         class="h-10 w-auto object-contain"
-         style="height: 38px; width: auto; max-width: 58px; object-fit: contain;">
+         class="h-10 max-w-[58px] w-auto object-contain">
 </div>

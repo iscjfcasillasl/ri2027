@@ -174,9 +174,10 @@
                     <h3 class="ri-section-title text-sm">Sección en Proceso de Convocatoria</h3>
                     <p class="ri-help">El contenido se actualiza conforme a las fechas del cronograma oficial de la Olimpiada del Conocimiento Reto Iguana ITNN.</p>
                     <div class="flex flex-wrap items-center gap-2 mt-3">
-                        <button type="button" onclick="cargarModuloAsincrono('dashboard')" class="ri-btn ri-btn-primary">
-                            Volver al Dashboard
-                        </button>
+                        <a href="#dashboard" data-nav-modulo="dashboard" class="ri-btn ri-btn-primary inline-flex items-center gap-1.5">
+                            <x-ui.heroicon name="arrow-left" class="w-4 h-4" />
+                            <span>Volver al Dashboard</span>
+                        </a>
                     </div>
                 </div>
             </div>

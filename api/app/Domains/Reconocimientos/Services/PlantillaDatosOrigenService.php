@@ -194,16 +194,32 @@ final class PlantillaDatosOrigenService
                 $rows = $rows->concat($extra);
             }
 
+            $perfilBd = DB::table('vw_perfil_institucional_completo')->first();
+            $convActiva = DB::table('vw_convocatorias_catalogo')->where('activo', 1)->orderByDesc('anio')->first()
+                ?? DB::table('vw_convocatorias_catalogo')->orderByDesc('anio')->first();
+            $nombreCortoInst = trim((string) ($perfilBd?->nombre_corto ?? ''));
+            $nombreOficialInst = trim((string) ($perfilBd?->nombre_oficial ?? ''));
+            $lugarExp = trim(implode(', ', array_filter([
+                trim((string) ($perfilBd?->nombre_municipio ?? $perfilBd?->municipio ?? '')),
+                trim((string) ($perfilBd?->nombre_estado ?? $perfilBd?->estado ?? '')),
+            ])));
+            $anioConv = (string) ($convActiva?->anio ?? date('Y'));
+            $nombreConv = trim((string) ($convActiva?->nombre ?? ''));
+
             $idx = 1;
             foreach ($rows as $al) {
                 $curp = (string) ($al->curp_alumno ?? '');
                 if ($curp === '') {
                     continue;
                 }
-                $nombre = trim((string) ($al->nombre_completo ?? 'Estudiante Participante'));
-                $plantel = trim((string) ($al->nombre_plantel ?? 'Plantel Participante EMS'));
-                $folioBase = trim((string) ($al->folio_participante_evento ?: $al->folio_inscripcion ?: ('ITNN-2027-KDX-' . str_pad((string) $idx, 4, '0', STR_PAD_LEFT))));
-                $codigoCorto = strtoupper(substr(preg_replace('/[^A-Z0-9]/i', '', $folioBase) ?: 'KDX001', -8));
+                $nombre = trim((string) ($al->nombre_completo ?? ''));
+                $plantel = trim((string) ($al->nombre_plantel ?? ''));
+                $plantelInfo = ! empty($al->clave_plantel)
+                    ? DB::table('vw_planteles_participantes_postal')->where('clave_plantel', $al->clave_plantel)->first()
+                    : null;
+                $subsistemaAl = trim((string) ($plantelInfo?->codigo_subsistema ?? $plantelInfo?->siglas_subsistema ?? ''));
+                $folioBase = trim((string) ($al->folio_participante_evento ?: $al->folio_inscripcion ?: ($nombreCortoInst . '-' . $anioConv . '-KDX-' . str_pad((string) $idx, 4, '0', STR_PAD_LEFT))));
+                $codigoCorto = strtoupper(substr(preg_replace('/[^A-Z0-9]/i', '', $folioBase) ?: ($anioConv . '001'), -8));
                 $urlQr = url('/verificar-documento/' . $codigoCorto);
 
                 $ctx = ['destinatario' => ['curp' => $curp]];
@@ -224,29 +240,26 @@ final class PlantillaDatosOrigenService
                         'participante.curp' => $curp,
                         'plantel.nombre_oficial' => $plantel,
                         'plantel.nombre' => $plantel,
-                        'plantel.subsistema' => 'EMS',
-                        'certamen.nombre' => 'Olimpiada del Conocimiento Reto Iguana 2027',
-                        'institucion.nombre_oficial' => 'Instituto Tecnológico del Norte de Nayarit',
+                        'plantel.subsistema' => $subsistemaAl,
+                        'certamen.nombre' => $nombreConv,
+                        'institucion.nombre_oficial' => $nombreOficialInst,
                         'registro.folio_principal' => $folioBase,
                         'registro.codigo_corto_qr' => $codigoCorto,
                         'registro.url_verificacion_qr' => $urlQr,
-                        'registro.libro' => '2027',
+                        'registro.libro' => $anioConv,
                         'registro.hoja' => '001',
                         'registro.numero' => str_pad((string) $idx, 2, '0', STR_PAD_LEFT),
                         'registro.fecha_emision' => date('d/m/Y'),
-                        'documento.numero_oficio' => 'ITNN/SUB-ACAD/RI-2027/' . str_pad((string) $idx, 4, '0', STR_PAD_LEFT),
-                        'documento.asunto' => 'Kárdex Integral de Resultados y Perfil Vocacional — Reto Iguana 2027',
-                        'documento.acuse_destinatario' => 'A QUIEN CORRESPONDA:',
-                        'documento.lugar_y_fecha' => 'Ruiz, Nayarit, a ' . date('d/m/Y'),
+                        'documento.numero_oficio' => trim($nombreCortoInst, '/') . '/SUB-ACAD/' . $anioConv . '/' . str_pad((string) $idx, 4, '0', STR_PAD_LEFT),
+                        'documento.asunto' => 'Kárdex Integral de Resultados y Perfil Vocacional — ' . $nombreConv,
+                        'documento.acuse_destinatario' => $nombre !== '' ? $nombre : 'A QUIEN CORRESPONDA:',
+                        'documento.lugar_y_fecha' => ($lugarExp !== '' ? $lugarExp . ', a ' : '') . date('d/m/Y'),
                         'documento.titulo' => 'Kárdex Integral de Resultados y Perfil Vocacional',
                         'documento.pagina_actual' => '1',
                         'documento.total_paginas' => '1',
                         'documento.paginacion_texto' => 'Página 1 de 1',
                         'documento.paginacion_corta' => '1 / 1',
-                        'correo.codigo_mfa' => '482910',
-                        'correo.minutos_vigencia' => '15',
-                        'correo.usuario_acceso' => strtolower(str_replace(' ', '.', $nombre)) . '@plantel.edu.mx',
-                        'correo.clave_temporal' => 'Iguana#2027',
+                        'correo.usuario_acceso' => trim((string) ($al->correo_electronico ?? '')),
                         'correo.enlace_accion' => $urlQr,
                         'correo.estado_registro' => (string) ($al->codigo_estado ?? 'VALIDADO'),
                         'resultados.resumen' => count($origenes['RESULTADOS_EJE']) . ' ejes evaluados · Consulta disponible en portal oficial',

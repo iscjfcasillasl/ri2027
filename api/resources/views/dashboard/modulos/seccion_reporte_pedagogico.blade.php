@@ -25,12 +25,12 @@
             <h2 class="text-base sm:text-lg font-black uppercase tracking-wide text-slate-800 dark:text-white">Reporte Pedagógico</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Síntesis curricular por eje temático, subsistema, brechas por asignatura y orientaciones académicas.</p>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-            <a href="{{ url('/dashboard/exportar/estado-situacional?formato=pdf') }}" target="_blank" class="ri-btn ri-btn-outline text-xs px-3 py-1.5 inline-flex items-center gap-1.5">
-                <i class="fas fa-file-pdf text-rose-600"></i> Oficio PDF
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <a href="{{ url('/dashboard/exportar/reporte-pedagogico?formato=xlsx') }}" target="_blank" title="Exportar Reporte Pedagógico en Excel (.xlsx)" aria-label="Exportar Reporte Pedagógico en Excel" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition">
+                <x-ui.heroicon name="arrow-down-tray" class="w-4 h-4" />
             </a>
-            <a href="{{ url('/dashboard/exportar/estado-situacional?formato=xlsx') }}" target="_blank" class="ri-btn ri-btn-outline text-xs px-3 py-1.5 inline-flex items-center gap-1.5">
-                <i class="fas fa-file-excel text-emerald-600"></i> Excel
+            <a href="{{ url('/dashboard/exportar/reporte-pedagogico?formato=pdf') }}" target="_blank" title="Exportar Oficio PDF del Reporte Pedagógico" aria-label="Exportar Oficio PDF del Reporte Pedagógico" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                <x-ui.heroicon name="eye" class="w-4 h-4" />
             </a>
         </div>
     </div>
@@ -152,62 +152,5 @@
     );
 @endphp
 
-<script>
-    (function () {
-        const ejes = @json($ejesChartRp);
-        const subs = @json($subsChartRp);
-
-        function dibujarGraficasPedagogico() {
-            if (typeof window.Chart !== 'function') {
-                setTimeout(dibujarGraficasPedagogico, 180);
-                return;
-            }
-            const c1 = document.getElementById('chartPedagogicoEjes');
-            if (c1) {
-                if (c1._riChart) c1._riChart.destroy();
-                c1._riChart = new window.Chart(c1, {
-                    type: 'bar',
-                    data: {
-                        labels: ejes.length ? ejes.map(x => x.nombre) : ['Sin datos'],
-                        datasets: [{
-                            label: 'Promedio (pts)',
-                            data: ejes.length ? ejes.map(x => x.promedio) : [0],
-                            backgroundColor: '#0f766e',
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: { y: { beginAtZero: true, max: 100 } },
-                        plugins: { legend: { display: false } }
-                    }
-                });
-            }
-
-            const c2 = document.getElementById('chartPedagogicoSubsistemas');
-            if (c2) {
-                if (c2._riChart) c2._riChart.destroy();
-                c2._riChart = new window.Chart(c2, {
-                    type: 'bar',
-                    data: {
-                        labels: subs.length ? subs.map(x => x.nombre) : ['Sin datos'],
-                        datasets: [{
-                            label: 'Promedio (pts)',
-                            data: subs.length ? subs.map(x => x.promedio) : [0],
-                            backgroundColor: '#0d1b33',
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: { y: { beginAtZero: true, max: 100 } },
-                        plugins: { legend: { display: false } }
-                    }
-                });
-            }
-        }
-        dibujarGraficasPedagogico();
-    })();
-</script>
+<script type="application/json" id="reportePedagogicoChartsData">@json(['ejes' => $ejesChartRp, 'subs' => $subsChartRp])</script>
+<script src="{{ asset('js/modulos/reporte-pedagogico.js') }}?v={{ file_exists(public_path('js/modulos/reporte-pedagogico.js')) ? filemtime(public_path('js/modulos/reporte-pedagogico.js')) : '1' }}" defer></script>

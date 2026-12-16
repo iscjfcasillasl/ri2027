@@ -875,7 +875,12 @@ class FasesYDictamenesController extends Controller
             $codConv = (string) (DB::table('vw_convocatorias_activas')
                 ->where('activo', 1)
                 ->orderByDesc('anio')
-                ->value('codigo_convocatoria') ?? 'CONV2027');
+                ->value('codigo_convocatoria')
+                ?? DB::table('vw_convocatorias_catalogo')->orderByDesc('anio')->value('codigo_convocatoria')
+                ?? '');
+        }
+        if ($codConv === '') {
+            return response()->json(['success' => false, 'message' => 'No existe una convocatoria activa registrada en la base de datos.'], 422);
         }
 
         if ($this->esConvocatoriaCerrada($codConv)) {
@@ -982,16 +987,13 @@ class FasesYDictamenesController extends Controller
                 ], 422);
             }
             $clavePlantel = strtoupper(trim((string) $request->input('clave_plantel')));
-            if (
-                str_starts_with($clavePlantel, 'TEST')
-                || str_starts_with($clavePlantel, 'DEMO')
-                || str_starts_with($clavePlantel, '18DEMO')
-                || str_starts_with($clavePlantel, 'SBX')
-                || str_starts_with($clavePlantel, 'PRUEBA')
-            ) {
+            $esPlantelSandbox = DB::table('vw_planteles_sandbox')
+                ->where('clave_plantel', $clavePlantel)
+                ->exists();
+            if ($esPlantelSandbox) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'No es posible incorporar planteles de prueba o demostración a la convocatoria oficial vigente.',
+                    'message' => 'No es posible incorporar planteles de la zona sandbox a la convocatoria oficial vigente.',
                 ], 422);
             }
             $servicio = app(\App\Services\Planteles\InscripcionPlantelConvocatoriaService::class);
@@ -1272,7 +1274,10 @@ class FasesYDictamenesController extends Controller
         }
 
         $codigoAsignacion = trim((string) $request->input('codigo_asignacion', ''));
-        $codigoConv = strtoupper(trim((string) $request->input('codigo_convocatoria', 'CONV2027')));
+        $codigoConv = strtoupper(trim((string) $request->input('codigo_convocatoria', '')));
+        if ($codigoConv === '') {
+            $codigoConv = (string) (DB::table('vw_convocatorias_activas')->where('activo', 1)->orderByDesc('anio')->value('codigo_convocatoria') ?? '');
+        }
         $codigoEje = strtoupper(trim((string) $request->input('codigo_eje')));
         $curpSustentante = strtoupper((string) $request->input('curp_sustentante'));
         $curpArbitro = strtoupper((string) ($user?->curp ?? ''));

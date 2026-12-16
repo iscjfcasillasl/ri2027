@@ -62,6 +62,7 @@ class ExportacionMultiformatoController extends Controller
             'avance-evaluaciones'    => $this->exportarAvanceEvaluaciones($formato),
             'emision-documentos'     => $this->exportarEmisionDocumentos($formato, $clavePlantel, $esAmbitoGlobal),
             'integridad-datos'       => $this->exportarIntegridadDatos($formato, $esAmbitoGlobal),
+            'reporte-pedagogico'     => $this->exportarReportePedagogico($formato, $clavePlantel, $esAmbitoGlobal, $user),
             'conversion'             => $this->exportarConversionVocacional($formato, $clavePlantel, $esAmbitoGlobal),
             default                  => abort(404, 'Módulo de exportación no reconocido.'),
         };
@@ -343,6 +344,7 @@ class ExportacionMultiformatoController extends Controller
             abort(403, 'Exclusivo para la Dirección General y Super-Admin ITNN.');
         }
 
+        $anioLibro = (int) (DB::table('vw_convocatorias_catalogo')->where('activo', 1)->orderByDesc('anio')->value('anio') ?? date('Y'));
         $registros = DB::table('vw_documentos_expedidos_detalle')->orderBy('numero_registro_consecutivo', 'asc')->get();
         $encabezados = ['Folio Digital', 'Libro', 'Hoja', 'Registro', 'Titular', 'CURP', 'Tipo Documento', 'Sello SHA-256'];
         $filas = [];
@@ -350,7 +352,7 @@ class ExportacionMultiformatoController extends Controller
         foreach ($registros as $r) {
             $filas[] = [
                 'folio'     => $r->folio_documento,
-                'libro'     => $r->numero_libro ?? 2027,
+                'libro'     => $r->numero_libro ?? $anioLibro,
                 'hoja'      => $r->numero_hoja ?? 1,
                 'registro'  => $r->numero_registro_hoja ?? 1,
                 'titular'   => $r->nombre_impreso_destinatario,
@@ -360,7 +362,7 @@ class ExportacionMultiformatoController extends Controller
             ];
         }
 
-        return $this->exportService->exportarPorFormato($formato, 'Libro Maestro Oficial 2027', $encabezados, $filas);
+        return $this->exportService->exportarPorFormato($formato, 'Libro Maestro Oficial ' . $anioLibro, $encabezados, $filas);
     }
 
     /**
@@ -465,5 +467,53 @@ class ExportacionMultiformatoController extends Controller
         }
 
         return $this->exportService->exportarPorFormato($formato, 'Verificación de Integridad de Datos Requisitados (Real vs. Sandbox)', $encabezados, $filas);
+    }
+
+    /**
+     * SPEC-023: Exportación dedicada del Reporte Pedagógico Diferenciado (ejes, subsistemas y brechas).
+     */
+    private function exportarReportePedagogico(string $formato, ?string $clavePlantel, bool $esAmbitoGlobal, \App\Models\User $user): Response|StreamedResponse
+    {
+        $srv = app(\App\Services\ResultadosInstitucionalesService::class);
+        $rp = $srv->obtenerReportePedagogicoDiferenciado($esAmbitoGlobal ? null : $clavePlantel, $user);
+
+        $encabezados = ['Dimensión', 'Concepto / Eje / Asignatura', 'Métrica Principal', 'Observación Pedagógica'];
+        $filas = [];
+
+        foreach ($rp['por_eje'] ?? [] as $eje) {
+            $e = (array) $eje;
+            $filas[] = [
+                'Eje Temático',
+                (string) ($e['nombre_eje'] ?? $e['codigo_eje'] ?? ''),
+                'Promedio: ' . number_format((float) ($e['promedio'] ?? $e['promedio_calificacion'] ?? 0), 1) . ' / 100',
+                'Inscritos: ' . (int) ($e['total_inscritos'] ?? $e['inscritos'] ?? 0) . ' · Finalizados: ' . (int) ($e['examenes_finalizados'] ?? $e['finalizados'] ?? 0),
+            ];
+        }
+
+        foreach ($rp['por_subsistema'] ?? [] as $sub) {
+            $s = (array) $sub;
+            $filas[] = [
+                'Subsistema',
+                (string) ($s['nombre_subsistema'] ?? $s['codigo_subsistema'] ?? ''),
+                'Promedio: ' . number_format((float) ($s['promedio'] ?? $s['promedio_calificacion'] ?? 0), 1) . ' / 100',
+                'Planteles: ' . (int) ($s['planteles_activos'] ?? $s['planteles'] ?? 0) . ' · Alumnos: ' . (int) ($s['alumnos_inscritos'] ?? $s['alumnos'] ?? 0),
+            ];
+        }
+
+        foreach ($rp['por_asignatura'] ?? [] as $asig) {
+            $a = (array) $asig;
+            $filas[] = [
+                'Brecha Curricular',
+                (string) ($a['nombre_asignatura'] ?? $a['asignatura'] ?? $a['nombre'] ?? 'Asignatura'),
+                'Error: ' . number_format((float) ($a['promedio_error_pct'] ?? $a['tasa_error_promedio'] ?? $a['tasa_error'] ?? 0), 1) . '%',
+                'Reactivos analizados: ' . (int) ($a['total_reactivos'] ?? 1),
+            ];
+        }
+
+        if ($filas === []) {
+            $filas[] = ['Resumen', 'Sin registros evaluados suficientes', '0', 'En espera de aplicación de exámenes reales'];
+        }
+
+        return $this->exportService->exportarPorFormato($formato, 'Reporte Pedagógico Diferenciado — Reto Iguana ITNN', $encabezados, $filas);
     }
 }

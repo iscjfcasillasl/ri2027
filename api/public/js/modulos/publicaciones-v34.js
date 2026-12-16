@@ -475,6 +475,7 @@ function crearHeroiconAccion(nombre) {
         'pencil-square': 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10',
         'check-badge': 'M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z',
         'x-circle': 'm9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+        'eye': 'M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
     };
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -538,6 +539,23 @@ function renderTablaPublicaciones() {
 
         const tdAcc = createEl('td', 'p-3 text-center');
         const accWrap = createEl('div', 'inline-flex items-center justify-center gap-1.5');
+
+        if (estado === 'PUBLICADA') {
+            let schemaObj = pub.content_schema_json;
+            if (typeof schemaObj === 'string') {
+                try { schemaObj = JSON.parse(schemaObj); } catch { schemaObj = {}; }
+            }
+            const slugPub = schemaObj?.meta?.slug || pub.id;
+            const linkVer = document.createElement('a');
+            linkVer.href = `${window.location.origin}${window.location.pathname.replace(/\/dashboard.*$/, '')}/noticias/${encodeURIComponent(slugPub)}`;
+            linkVer.target = '_blank';
+            linkVer.rel = 'noopener noreferrer';
+            linkVer.title = 'Ver publicación en el portal web';
+            linkVer.setAttribute('aria-label', 'Ver publicación en el portal web');
+            linkVer.className = 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition';
+            linkVer.appendChild(crearHeroiconAccion('eye'));
+            accWrap.appendChild(linkVer);
+        }
 
         if (state.usuario?.puede_crear && estado !== 'CANCELADA') {
             const btnEdit = createEl('button', 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer');

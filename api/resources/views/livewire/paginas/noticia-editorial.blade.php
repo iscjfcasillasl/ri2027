@@ -48,7 +48,7 @@
 
                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-500 bg-slate-100">
                         <i class="far fa-clock text-[10px]"></i>
-                        <span>3 min de lectura</span>
+                        <span>{{ $minutosLectura }} min de lectura</span>
                     </span>
                 </div>
 
@@ -84,7 +84,7 @@
                         </div>
                         <div>
                             <p class="font-bold text-slate-800">{{ $noticia->nombre_autor ?? 'Dirección General ITNN' }}</p>
-                            <p class="text-[11px] text-slate-500">Comité Organizador · Reto Iguana 2027</p>
+                            <p class="text-[11px] text-slate-500">Comité Organizador · {{ $nombreCertamenVigente }}</p>
                         </div>
                     </div>
 
@@ -106,9 +106,85 @@
 
 
             <!-- Contenido Editorial Enriquecido -->
-            <div class="prose prose-slate max-w-none text-slate-800 leading-relaxed text-sm sm:text-base space-y-4">
-                {!! nl2br(e($noticia->contenido)) !!}
-            </div>
+            @if($esPublicacionV34)
+                {{-- Portada Oficial con Marco Automático (SPEC-025) --}}
+                @if(!empty($metaEditorial['portada_url']))
+                    <figure class="relative max-w-3xl mx-auto rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs aspect-video flex items-center justify-center">
+                        <img src="{{ asset(ltrim($metaEditorial['portada_url'], '/')) }}"
+                             alt="{{ $noticia->titulo }}"
+                             class="w-full h-full object-contain">
+                        @if(!empty($metaEditorial['aplicar_marco_oficial']))
+                            <img src="{{ asset(ltrim($metaEditorial['marco_oficial_url'] ?? 'images/marcos/marco_oficial_publicacion.svg', '/')) }}"
+                                 alt="Marco Oficial de Publicaciones"
+                                 class="absolute inset-0 w-full h-full object-fill pointer-events-none">
+                        @endif
+                    </figure>
+                @endif
+
+                <div class="prose prose-slate max-w-none text-slate-800 leading-relaxed text-sm sm:text-base space-y-5">
+                    @foreach($bloquesEditorial as $bloque)
+                        @php $tipoB = strtoupper((string) ($bloque['tipo'] ?? '')); @endphp
+                        @if($tipoB === 'ENCABEZADO' && !empty($bloque['texto']))
+                            <h2 class="text-xl font-black text-slate-900 pt-2">{{ $bloque['texto'] }}</h2>
+                        @elseif($tipoB === 'PARRAFO' && !empty($bloque['html']))
+                            <div>{!! nl2br(e(strip_tags((string) $bloque['html']))) !!}</div>
+                        @elseif($tipoB === 'LISTA_VINETAS' && !empty($bloque['items']))
+                            <ul class="list-disc pl-6 space-y-1.5">
+                                @foreach($bloque['items'] as $itemLista)
+                                    <li>{{ $itemLista }}</li>
+                                @endforeach
+                            </ul>
+                        @elseif($tipoB === 'RECUADRO_DESTACADO')
+                            <div class="p-4 rounded-2xl border-l-4 border-teal-700 bg-teal-50/60 space-y-1">
+                                @if(!empty($bloque['titulo']))
+                                    <div class="font-black text-slate-900">{{ $bloque['titulo'] }}</div>
+                                @endif
+                                @if(!empty($bloque['texto']))
+                                    <p class="text-slate-700 m-0">{{ $bloque['texto'] }}</p>
+                                @endif
+                            </div>
+                        @elseif($tipoB === 'IMAGEN_MARCO' && !empty($bloque['url']))
+                            @php
+                                $al = (string) ($bloque['alineacion'] ?? 'center');
+                                $esc = max(25, min(100, (int) ($bloque['escala_pct'] ?? 75)));
+                                $widthCls = match (true) {
+                                    $al === 'full' || $esc >= 90 => 'w-full',
+                                    $esc >= 65 => 'w-full sm:w-3/4',
+                                    $esc >= 45 => 'w-full sm:w-1/2',
+                                    default => 'w-full sm:w-2/5',
+                                };
+                                $alignCls = $al === 'left' ? 'mr-auto text-left' : ($al === 'right' ? 'ml-auto text-right' : 'mx-auto text-center');
+                            @endphp
+                            <figure class="{{ $widthCls }} {{ $alignCls }} space-y-1.5">
+                                <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-white">
+                                    <img src="{{ asset(ltrim((string) $bloque['url'], '/')) }}"
+                                         alt="{{ $bloque['alt'] ?? $noticia->titulo }}"
+                                         class="w-full h-auto block">
+                                    @if(($bloque['aplicar_marco'] ?? true) !== false)
+                                        <img src="{{ asset(ltrim($metaEditorial['marco_oficial_url'] ?? 'images/marcos/marco_oficial_publicacion.svg', '/')) }}"
+                                             alt="Marco Oficial"
+                                             class="absolute inset-0 w-full h-full object-fill pointer-events-none">
+                                    @endif
+                                </div>
+                                @if(!empty($bloque['leyenda']))
+                                    <figcaption class="text-xs text-slate-500 italic">{{ $bloque['leyenda'] }}</figcaption>
+                                @endif
+                            </figure>
+                        @elseif($tipoB === 'BOTON_CTA' && !empty($bloque['url']) && preg_match('#^(https?://|/)#i', (string) $bloque['url']))
+                            <div class="pt-2">
+                                <a href="{{ $bloque['url'] }}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold transition">
+                                    <span>{{ $bloque['texto'] ?? 'Consultar' }}</span>
+                                </a>
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
+            @else
+                <div class="prose prose-slate max-w-none text-slate-800 leading-relaxed text-sm sm:text-base space-y-4">
+                    {!! nl2br(e($noticia->contenido)) !!}
+                </div>
+            @endif
 
             <!-- =========================================================================
                  3. BARRA INTERACTIVA: REACCIONES ("ME GUSTA") Y COMPARTIR

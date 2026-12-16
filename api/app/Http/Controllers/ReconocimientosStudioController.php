@@ -1323,29 +1323,12 @@ final class ReconocimientosStudioController extends Controller
             return response()->json(['success' => false, 'message' => 'No hay plantilla activa de Kárdex Integral.'], 404);
         }
 
-        $alumno = DB::table('vw_alumnos_inscritos_resultados')
-            ->where('curp_alumno', $curpObjetivo)
-            ->first();
-
-        $nombre = trim((string) ($alumno->nombre_completo ?? $user->name ?? 'Estudiante Participante'));
-        $plantel = trim((string) ($alumno->nombre_plantel ?? 'Plantel EMS Participante'));
-        $folioBase = trim((string) ($alumno->folio_participante_evento ?? $alumno->folio_inscripcion ?? ('ITNN-' . date('Y') . '-KDX-' . substr($curpObjetivo, -6))));
-        $codigoQr = strtoupper(substr(preg_replace('/[^A-Z0-9]/i', '', $folioBase) ?: 'KDX2027', -8));
-        $urlQr = url('/verificar-documento/' . urlencode($codigoQr));
-
-        $datos = $this->hydrator->obtenerDatosSandbox();
-        $datos['destinatario']['nombre_completo'] = $nombre;
-        $datos['destinatario']['curp'] = $curpObjetivo;
-        $datos['participante']['nombre'] = $nombre;
-        $datos['participante']['curp'] = $curpObjetivo;
-        $datos['plantel']['nombre_oficial'] = $plantel;
-        $datos['registro']['folio_principal'] = $folioBase;
-        $datos['registro']['codigo_corto_qr'] = $codigoQr;
-        $datos['registro']['url_verificacion_qr'] = $urlQr;
-        $datos['documento']['numero_oficio'] = 'ITNN/SUB-ACAD/RI-' . date('Y') . '/' . $codigoQr;
-        $datos['documento']['asunto'] = 'Kárdex Integral de Resultados y Perfil Vocacional — Reto Iguana ' . date('Y');
-        $datos['documento']['acuse_destinatario'] = 'A QUIEN CORRESPONDA:';
-        $datos['documento']['lugar_y_fecha'] = 'Ruiz, Nayarit, a ' . date('d/m/Y');
+        // SPEC-026: Hidratar 100 % desde vistas reales del estudiante en BD (nunca desde obtenerDatosSandbox)
+        $datos = $this->hydrator->obtenerDatosEstudianteReal($curpObjetivo);
+        if (trim((string) ($datos['destinatario']['nombre_completo'] ?? '')) === '') {
+            $datos['destinatario']['nombre_completo'] = trim((string) ($user->name ?? ''));
+            $datos['participante']['nombre'] = $datos['destinatario']['nombre_completo'];
+        }
 
         if ($request->boolean('html')) {
             $html = $this->renderService->renderizarHtmlDocumento((array) $plantilla, $datos, false);

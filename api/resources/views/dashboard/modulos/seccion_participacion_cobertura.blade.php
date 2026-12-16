@@ -2,9 +2,14 @@
     $resumenPart = $analiticaConsolidada['resumen'] ?? null;
     $subsistemasPart = $analiticaConsolidada['subsistemas'] ?? collect();
     $plantelesPart = (int) ($analiticaConsolidada['plantelesTotal'] ?? ($resumenPart->total_planteles_participantes ?? 0));
-    $alumnosPart = (int) ($resumenPart->total_alumnos_reales ?? 0);
+    $alumnosPart = (int) ($resumenPart->total_inscripciones_reales ?? $resumenPart->total_alumnos_reales ?? 0);
     $docentesPart = (int) ($resumenPart->total_docentes_reales ?? 0);
     $examenesFinPart = (int) ($resumenPart->examenes_finalizados ?? 0);
+    $plantelesDetallePart = \Illuminate\Support\Facades\DB::table('vw_reporte_participacion_plantel')
+        ->orderByDesc('alumnos_inscritos')
+        ->orderBy('nombre_plantel')
+        ->limit(50)
+        ->get();
 @endphp
 
 <div class="space-y-4">
@@ -22,11 +27,11 @@
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
             <span class="ri-badge ri-badge-muted">{{ number_format($docentesPart) }} docentes registrados</span>
             <span class="ri-badge ri-badge-gold">{{ number_format($examenesFinPart) }} evaluaciones concluidas</span>
-            <a href="{{ route('dashboard.exportar', ['modulo' => 'participacion', 'formato' => 'pdf']) }}" target="_blank" class="ri-btn ri-btn-outline text-xs px-3 py-1.5">
-                <i class="fas fa-file-pdf text-rose-600 mr-1"></i> Oficio PDF
+            <a href="{{ route('dashboard.exportar', ['modulo' => 'participacion-plantel', 'formato' => 'xlsx']) }}" target="_blank" title="Exportar cobertura por plantel en Excel (.xlsx)" aria-label="Exportar cobertura por plantel en Excel" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition">
+                <x-ui.heroicon name="arrow-down-tray" class="w-4 h-4" />
             </a>
-            <a href="{{ route('dashboard.exportar', ['modulo' => 'participacion', 'formato' => 'xlsx']) }}" target="_blank" class="ri-btn ri-btn-outline text-xs px-3 py-1.5">
-                <i class="fas fa-file-excel text-emerald-600 mr-1"></i> Excel
+            <a href="{{ route('dashboard.exportar', ['modulo' => 'participacion-plantel', 'formato' => 'pdf']) }}" target="_blank" title="Exportar cobertura por plantel en PDF" aria-label="Exportar cobertura por plantel en PDF" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                <x-ui.heroicon name="eye" class="w-4 h-4" />
             </a>
         </div>
     </div>
@@ -74,5 +79,44 @@
             @endforelse
         </div>
         @include('partials.ri-datagrid-footer', ['gridId' => 'gridParticipacionCobertura', 'etiqueta' => 'subsistemas'])
+    </div>
+
+    {{-- SPEC-024: Desglose individual por Plantel EMS (Operación Real, es_sandbox = 0) --}}
+    <div class="ri-card overflow-hidden">
+        <div class="ri-card-header flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <x-ui.heroicon name="building-library" class="w-4 h-4 ri-text-accent" />
+                <span>Desglose de Participación por Plantel EMS (Operación Real)</span>
+            </div>
+            <span class="ri-badge ri-badge-muted">{{ count($plantelesDetallePart) }} planteles</span>
+        </div>
+        <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+            <table class="ri-table text-xs w-full">
+                <thead>
+                    <tr>
+                        <th class="p-3 text-left">Plantel EMS</th>
+                        <th class="p-3 text-left">Subsistema</th>
+                        <th class="p-3 text-center">Inscritos</th>
+                        <th class="p-3 text-center">Finalizados</th>
+                        <th class="p-3 text-center">% Avance</th>
+                        <th class="p-3 text-center">Promedio</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--ri-border-subtle)]">
+                    @forelse($plantelesDetallePart as $pl)
+                        <tr>
+                            <td class="p-3 font-bold text-slate-900 dark:text-slate-100">{{ $pl->nombre_plantel }} <span class="font-mono text-[10px] text-slate-400">({{ $pl->clave_plantel }})</span></td>
+                            <td class="p-3">{{ $pl->nombre_subsistema }}</td>
+                            <td class="p-3 text-center font-mono font-bold">{{ (int) $pl->alumnos_inscritos }}</td>
+                            <td class="p-3 text-center font-mono">{{ (int) $pl->examenes_finalizados }}</td>
+                            <td class="p-3 text-center font-mono font-bold ri-text-accent">{{ number_format((float) $pl->pct_avance_evaluacion, 1) }}%</td>
+                            <td class="p-3 text-center font-mono font-bold">{{ number_format((float) $pl->promedio_calificacion, 1) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="p-5 text-center text-slate-400 italic">Sin planteles participantes en convocatoria real vigente.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
